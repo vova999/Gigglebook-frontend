@@ -1,0 +1,195 @@
+'use client'
+
+import { useForm, Controller } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { SourceSelector } from '@/components/forms/source-selector'
+import { useCreateCitation } from '@/hooks/use-citations'
+import { CitationFormSchema, type CitationForm } from '@/lib/schemas/citation'
+
+// Confidence level labels
+const CONFIDENCE_LABELS: Record<number, string> = {
+  0: 'Very Low',
+  1: 'Low',
+  2: 'Normal',
+  3: 'High',
+  4: 'Very High',
+}
+
+export default function NewCitationPage() {
+  const router = useRouter()
+  const createCitationMutation = useCreateCitation()
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<CitationForm>({
+    resolver: zodResolver(CitationFormSchema),
+    defaultValues: {
+      source_handle: '',
+      page: '',
+      date: '',
+      confidence: 2,
+      private: false,
+    },
+  })
+
+  const confidence = watch('confidence')
+  const isPrivate = watch('private')
+
+  const onSubmit = async (data: CitationForm) => {
+    const result = await createCitationMutation.mutateAsync(data)
+    if ('data' in result && result.data) {
+      router.push(`/citations/${result.data.handle}`)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/citations">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Citations
+              </Link>
+            </Button>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">Create Citation</h1>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Citation Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Source */}
+            <div className="space-y-2">
+              <Controller
+                name="source_handle"
+                control={control}
+                render={({ field }) => (
+                  <SourceSelector
+                    value={field.value}
+                    onChange={field.onChange}
+                    label="Source"
+                    placeholder="Select a source..."
+                  />
+                )}
+              />
+              {errors.source_handle && (
+                <p className="text-sm text-destructive">{errors.source_handle.message}</p>
+              )}
+            </div>
+
+            {/* Page */}
+            <div className="space-y-2">
+              <Label htmlFor="page">Page / Location</Label>
+              <Input
+                id="page"
+                placeholder="e.g., p. 42, vol. 3, or Record 123"
+                {...register('page')}
+              />
+              {errors.page && (
+                <p className="text-sm text-destructive">{errors.page.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Specify where in the source this citation refers to
+              </p>
+            </div>
+
+            {/* Date */}
+            <div className="space-y-2">
+              <Label htmlFor="date">Date</Label>
+              <Input
+                id="date"
+                placeholder="e.g., 1850-01-15"
+                {...register('date')}
+              />
+              {errors.date && (
+                <p className="text-sm text-destructive">{errors.date.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Optional date associated with this citation
+              </p>
+            </div>
+
+            {/* Confidence */}
+            <div className="space-y-2">
+              <Label htmlFor="confidence">Confidence Level</Label>
+              <Select
+                value={confidence.toString()}
+                onValueChange={(value) => setValue('confidence', parseInt(value))}
+              >
+                <SelectTrigger id="confidence">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.confidence && (
+                <p className="text-sm text-destructive">{errors.confidence.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                How confident you are in this citation's accuracy
+              </p>
+            </div>
+
+            {/* Private */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="private"
+                checked={isPrivate}
+                onCheckedChange={(checked) => setValue('private', checked as boolean)}
+              />
+              <Label
+                htmlFor="private"
+                className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                Mark as private
+              </Label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="mt-6 flex justify-end gap-3">
+          <Button type="button" variant="outline" asChild>
+            <Link href="/citations">Cancel</Link>
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating...' : 'Create Citation'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}

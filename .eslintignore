@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+dist/
+
+# Test files
+coverage/
+.vitest/
+
+# Environment files
+.env*.local
+

@@ -1,0 +1,235 @@
+import { jwtDecode } from 'jwt-decode'
+import { STORAGE_KEYS } from '@/lib/constants'
+import type { TokenClaims } from '@/types/api'
+
+/**
+ * Store authentication tokens in localStorage
+ */
+export function storeAuthTokens(accessToken: string, refreshToken?: string): void {
+  try {
+    const decoded = jwtDecode<TokenClaims>(accessToken)
+    const expiresAt = decoded.exp * 1000 // Convert to milliseconds
+
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken)
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN_EXPIRES, expiresAt.toString())
+
+    if (refreshToken) {
+      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken)
+    }
+  } catch (error) {
+    console.error('Error storing tokens:', error)
+    throw error
+  }
+}
+
+/**
+ * Get access token
+ */
+export function getAccessToken(): string | null {
+  return localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)
+}
+
+/**
+ * Get refresh token
+ */
+export function getRefreshToken(): string | null {
+  return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN)
+}
+
+/**
+ * Check if access token is expired
+ */
+export function isTokenExpired(token?: string): boolean {
+  const accessToken = token || getAccessToken()
+  if (!accessToken) return true
+
+  try {
+    const decoded = jwtDecode<TokenClaims>(accessToken)
+    const now = Date.now()
+    const expiresAt = decoded.exp * 1000
+
+    // Consider token expired if it expires within 1 minute
+    return expiresAt - now < 60000
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Decode JWT token and get claims
+ */
+export function getTokenClaims(): TokenClaims | null {
+  const accessToken = getAccessToken()
+  if (!accessToken) return null
+
+  try {
+    return jwtDecode<TokenClaims>(accessToken)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Get tree ID from token
+ */
+export function getTreeId(): string | null {
+  const claims = getTokenClaims()
+  return claims?.tree || null
+}
+
+/**
+ * Get permissions array from token (raw format from gramps-web)
+ */
+export function getPermissionsRaw(): string[] | null {
+  const claims = getTokenClaims()
+  return claims?.permissions || null
+}
+
+/**
+ * Get permissions object from token (mapped to Next.js format)
+ */
+export function getPermissions(): { canAdd: boolean; canEdit: boolean; canViewPrivate: boolean; canManageUsers: boolean; canUseChat: boolean; canUpgradeTree: boolean } | null {
+  const rawPermissions = getPermissionsRaw()
+  if (!rawPermissions) return null
+
+  // Map gramps-web permission strings to Next.js permission object (matches appStateUpdatePermissions)
+  return {
+    canAdd: rawPermissions.includes('AddObject'),
+    canEdit: rawPermissions.includes('EditObject'),
+    canViewPrivate: rawPermissions.includes('ViewPrivate'),
+    canManageUsers: rawPermissions.includes('EditOtherUser'),
+    canUseChat: rawPermissions.includes('UseChat'),
+    canUpgradeTree: rawPermissions.includes('UpgradeSchema'),
+  }
+}
+
+/**
+ * Clear all auth tokens
+ */
+export function clearAuthTokens(): void {
+  localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN)
+  localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN_EXPIRES)
+  localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN)
+  localStorage.removeItem(STORAGE_KEYS.ID_TOKEN)
+}
+
+/**
+ * Fire logout event
+ */
+export function fireLogoutEvent(): void {
+  window.dispatchEvent(new CustomEvent('user:loggedout', { bubbles: true, composed: true }))
+}
+
+/**
+ * Logout user
+ */
+export function logout(): void {
+  clearAuthTokens()
+  fireLogoutEvent()
+}
+
+/**
+ * Check if user is authenticated
+ */
+export function isAuthenticated(): boolean {
+  const accessToken = getAccessToken()
+  return accessToken !== null && !isTokenExpired(accessToken)
+}
+
+/**
+ * Settings Management (matches gramps-web)
+ */
+
+export interface AppSettings {
+  lang?: string
+  theme?: string
+  serverLang?: string
+  [key: string]: any
+}
+
+export interface TreeSettings {
+  homePerson?: string
+  [key: string]: any
+}
+
+/**
+ * Get global settings from localStorage
+ */
+export function getSettings(): AppSettings {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS)
+    return stored ? JSON.parse(stored) : {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Get tree-specific settings from localStorage
+ */
+export function getTreeSettings(treeId?: string): TreeSettings {
+  try {
+    const id = treeId || getTreeId()
+    if (!id) return {}
+
+    const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS_TREE)
+    if (!stored) return {}
+
+    const allTreeSettings = JSON.parse(stored)
+    return allTreeSettings[id] || {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Update global settings (matches gramps-web updateSettings)
+ */
+export function updateSettings(settings: AppSettings): void {
+  try {
+    const current = getSettings()
+    const updated = { ...current, ...settings }
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updated))
+
+    // Fire settings changed event
+    window.dispatchEvent(new CustomEvent('settings:changed', { bubbles: true, composed: true }))
+  } catch (error) {
+    console.error('Error updating settings:', error)
+  }
+}
+
+/**
+ * Update tree-specific settings (matches gramps-web updateSettings with tree=true)
+ */
+export function updateTreeSettings(settings: TreeSettings, treeId?: string): void {
+  try {
+    const id = treeId || getTreeId()
+    if (!id) return
+
+    const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS_TREE)
+    const allTreeSettings = stored ? JSON.parse(stored) : {}
+
+    allTreeSettings[id] = { ...allTreeSettings[id], ...settings }
+    localStorage.setItem(STORAGE_KEYS.SETTINGS_TREE, JSON.stringify(allTreeSettings))
+
+    // Fire settings changed event
+    window.dispatchEvent(new CustomEvent('settings:changed', { bubbles: true, composed: true }))
+  } catch (error) {
+    console.error('Error updating tree settings:', error)
+  }
+}
+
+/**
+ * Get home person (from tree settings)
+ */
+export function getHomePerson(): string | null {
+  const treeSettings = getTreeSettings()
+  return treeSettings.homePerson || null
+}
+
+/**
+ * Set home person (in tree settings)
+ */
+export function setHomePerson(grampsId: string): void {
+  updateTreeSettings({ homePerson: grampsId })
+}
