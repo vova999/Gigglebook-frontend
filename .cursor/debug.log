@@ -1,0 +1,126 @@
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985035600,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985035602,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985035865,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765985035866,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985035981,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985036046,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765985036046,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985036049,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985046747,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985046748,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985047077,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765985047077,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985047174,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985047254,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765985047254,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985047257,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985711970,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765985711971,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985712245,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:parentGen","message":"Parent generation detected","data":{"siblingCount":15,"siblings":["I2162","I2163","I2168","I2169","I2170","I2165","I2166","I2157","I2160","I2167","I2161","I2159","I2174","I2158","I2164"]},"timestamp":1765985712248,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":9739},"timestamp":1765985712249,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985712364,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985712526,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:parentGen","message":"Parent generation detected","data":{"siblingCount":15,"siblings":["I2162","I2163","I2168","I2169","I2170","I2165","I2166","I2157","I2160","I2167","I2161","I2159","I2174","I2158","I2164"]},"timestamp":1765985712527,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":9739},"timestamp":1765985712527,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765985712529,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986099062,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986099063,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986099384,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:filteredParentGen","message":"Filtered parent generation","data":{"original":7,"filtered":7,"centerPersonId":"I2157","excluded":[]},"timestamp":1765986099385,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:parentGen","message":"Parent generation detected","data":{"siblingCount":15,"siblings":["I2162","I2163","I2168","I2169","I2170","I2165","I2166","I2157","I2160","I2167","I2161","I2159","I2174","I2158","I2164"]},"timestamp":1765986099385,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":9739},"timestamp":1765986099385,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986099500,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986099568,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:filteredParentGen","message":"Filtered parent generation","data":{"original":7,"filtered":7,"centerPersonId":"I2157","excluded":[]},"timestamp":1765986099568,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:parentGen","message":"Parent generation detected","data":{"siblingCount":15,"siblings":["I2162","I2163","I2168","I2169","I2170","I2165","I2166","I2157","I2160","I2167","I2161","I2159","I2174","I2158","I2164"]},"timestamp":1765986099568,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":9739},"timestamp":1765986099568,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986099570,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986140111,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986140112,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986140579,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765986140580,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986140693,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986140770,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":8379},"timestamp":1765986140770,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986140773,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986601355,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765986601356,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986601669,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765986601670,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986601790,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986601958,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765986601958,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765986601960,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987303765,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987303766,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987304116,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765987304116,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987304242,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987304320,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765987304320,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987304322,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987462346,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987462347,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987462850,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7091},"timestamp":1765987462852,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987462960,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987463032,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7091},"timestamp":1765987463032,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987463034,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987481888,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987481888,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987482506,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765987482507,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987482602,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987482845,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7069},"timestamp":1765987482845,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987482848,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987718203,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765987718204,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987720133,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7080},"timestamp":1765987720134,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987720309,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987720567,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7080},"timestamp":1765987720567,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765987720569,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988124895,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988124896,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988125203,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7071},"timestamp":1765988125204,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988125316,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988125494,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7071},"timestamp":1765988125494,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988125496,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988785306,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988785307,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988785590,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765988785591,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988785695,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988785752,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765988785752,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988785755,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988819303,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765988819306,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988820003,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765988820005,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988820140,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988820182,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765988820182,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765988820184,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765989395656,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765989395657,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765989396257,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765989396258,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765989396359,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765989396447,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7098},"timestamp":1765989396447,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":19,"edgesCount":17},"timestamp":1765989396449,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765989487699,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:loadRelationshipData","message":"Starting data load","data":{"personId":"I2157"},"timestamp":1765989487700,"sessionId":"debug-session","hypothesisId":"C"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":18,"edgesCount":17},"timestamp":1765989487978,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7003},"timestamp":1765989487979,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":18,"edgesCount":17},"timestamp":1765989488076,"sessionId":"debug-session","hypothesisId":"D"}
+{"location":"RelationshipGraph.tsx:beforeDOT","message":"About to generate DOT","data":{"nodesCount":18,"edgesCount":17},"timestamp":1765989488412,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:afterDOT","message":"DOT generated successfully","data":{"dotLength":7003},"timestamp":1765989488413,"sessionId":"debug-session","hypothesisId":"B"}
+{"location":"RelationshipGraph.tsx:success","message":"Graph loaded successfully","data":{"nodesCount":18,"edgesCount":17},"timestamp":1765989488415,"sessionId":"debug-session","hypothesisId":"D"}
