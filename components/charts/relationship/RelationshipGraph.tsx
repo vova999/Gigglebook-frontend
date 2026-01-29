@@ -144,7 +144,7 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
 
             // Get or create marriage node and connect child to it
             const marriageNodeId = getOrCreateMarriageNode(fatherHandle, motherHandle, familyHandle)
-            
+
             if (marriageNodeId) {
               // Child connects FROM the marriage node
               graphEdges.push({
@@ -156,7 +156,63 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
           }
         })
 
+        // Also process each person's own families (where they are a spouse)
+        // This creates spouse relationships that might not be captured via primary_parent_family
+        // This is important for couples without children together
+        people.forEach((person) => {
+          const families = person.extended?.families || []
+
+          families.forEach((family: any) => {
+            const fatherHandle = family.father || family.father_handle || null
+            const motherHandle = family.mother || family.mother_handle || null
+            const familyHandle = family.handle || family.gramps_id || null
+
+            // Always try to create the marriage node - getOrCreateMarriageNode will check
+            // if at least one spouse exists in the graph
+            // This ensures spouse relationships are created even for couples without children
+            const marriageNodeId = getOrCreateMarriageNode(fatherHandle, motherHandle, familyHandle)
+
+            // Connect children from this family (if any)
+            if (marriageNodeId && family.children) {
+              family.children.forEach((childHandle: string) => {
+                // Only add edge if child exists in our graph and edge doesn't already exist
+                if (personHandleSet.has(childHandle)) {
+                  const edgeExists = graphEdges.some(
+                    e => e.type === 'child' && e.from === marriageNodeId && e.to === childHandle
+                  )
+                  if (!edgeExists) {
+                    graphEdges.push({
+                      from: marriageNodeId,
+                      to: childHandle,
+                      type: 'child',
+                    })
+                  }
+                }
+              })
+            }
+          })
+        })
+
         console.log('Relationship graph - nodes:', graphNodes.length, 'edges:', graphEdges.length)
+
+        // Debug: Log all people and their families
+        console.log('=== DEBUG: People and their families ===')
+        people.forEach((person) => {
+          const families = person.extended?.families || []
+          if (families.length > 0 || person.gramps_id === 'I2157' || person.gramps_id === 'I2175') {
+            console.log(`Person ${person.gramps_id} (handle: ${person.handle}):`, {
+              familyCount: families.length,
+              families: families.map((f: any) => ({
+                handle: f.handle,
+                father: f.father,
+                mother: f.mother,
+                children: f.children
+              }))
+            })
+          }
+        })
+        console.log('=== DEBUG: All marriage nodes ===', Array.from(marriageNodes.entries()))
+        console.log('=== DEBUG: All spouse edges ===', graphEdges.filter(e => e.type === 'spouse'))
 
         // #region agent log
         fetch('http://127.0.0.1:7243/ingest/9b6ae4c4-558a-4d94-b476-bd16f0dd8dd1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'RelationshipGraph.tsx:beforeDOT',message:'About to generate DOT',data:{nodesCount:graphNodes.length,edgesCount:graphEdges.length},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'B'})}).catch(()=>{});
@@ -608,6 +664,8 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     // Special handling: Keep paternal and maternal relatives on separate sides
     // PATERNAL relatives (father + his siblings) on LEFT
     // MATERNAL relatives (mother + her siblings) on RIGHT
+    // Also position grandparents accordingly:
+    // PATERNAL grandparents on LEFT, MATERNAL grandparents on RIGHT
 
     // Find the grandparent marriages that produced the center person's parents
     let maternalGrandparentMarriage: string | null = null
@@ -623,6 +681,84 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         }
       }
     })
+
+    // Find grandparents (spouses connected to the grandparent marriages)
+    const paternalGrandparents: string[] = []
+    const maternalGrandparents: string[] = []
+
+    if (paternalGrandparentMarriage) {
+      edges.forEach(edge => {
+        if (edge.type === 'spouse' && edge.to === paternalGrandparentMarriage) {
+          if (nodes.some(n => n.id === edge.from)) {
+            paternalGrandparents.push(edge.from)
+          }
+        }
+      })
+    }
+
+    if (maternalGrandparentMarriage) {
+      edges.forEach(edge => {
+        if (edge.type === 'spouse' && edge.to === maternalGrandparentMarriage) {
+          if (nodes.some(n => n.id === edge.from)) {
+            maternalGrandparents.push(edge.from)
+          }
+        }
+      })
+    }
+
+    // Create grandparent generation subgraph to keep them at same rank
+    // Order: paternal grandparents (LEFT) -> maternal grandparents (RIGHT)
+    if (paternalGrandparents.length > 0 || maternalGrandparents.length > 0) {
+      const sortedPaternalGP = sortPeopleByGenderAndAge(paternalGrandparents, false)
+      const sortedMaternalGP = sortPeopleByGenderAndAge(maternalGrandparents, false)
+      const fullGrandparentGen = [...sortedPaternalGP, ...sortedMaternalGP]
+
+      if (fullGrandparentGen.length > 0) {
+        lines.push('')
+        lines.push('  // Grandparent generation subgraph (paternal grandparents LEFT, maternal grandparents RIGHT)')
+        lines.push(`  subgraph cluster_grandparent_gen {`)
+        lines.push('    rank=same;')
+        lines.push('    style=invis;')
+        lines.push('    ordering=out;')
+        fullGrandparentGen.forEach(p => {
+          lines.push(`    ${safeNodeId(p)};`)
+        })
+        // Also include the grandparent marriage nodes
+        if (paternalGrandparentMarriage) {
+          lines.push(`    ${safeNodeId(paternalGrandparentMarriage)};`)
+        }
+        if (maternalGrandparentMarriage) {
+          lines.push(`    ${safeNodeId(maternalGrandparentMarriage)};`)
+        }
+        lines.push('  }')
+
+        // Add ordering edges within grandparent generation
+        lines.push('  // Grandparent generation ordering')
+        for (let i = 0; i < fullGrandparentGen.length - 1; i++) {
+          const currentNode = fullGrandparentGen[i]
+          const nextNode = fullGrandparentGen[i + 1]
+          if (currentNode && nextNode) {
+            lines.push(`  ${safeNodeId(currentNode)} -> ${safeNodeId(nextNode)} [style=invis, constraint=false, weight=2000, minlen=0];`)
+          }
+        }
+
+        // Add critical boundary constraint between paternal and maternal grandparents
+        if (sortedPaternalGP.length > 0 && sortedMaternalGP.length > 0) {
+          const lastPaternalGP = sortedPaternalGP[sortedPaternalGP.length - 1]
+          const firstMaternalGP = sortedMaternalGP[0]
+          if (lastPaternalGP && firstMaternalGP) {
+            lines.push(`  // CRITICAL: Grandparent boundary - paternal LEFT, maternal RIGHT`)
+            lines.push(`  ${safeNodeId(lastPaternalGP)} -> ${safeNodeId(firstMaternalGP)} [style=invis, constraint=false, weight=50000, minlen=2];`)
+          }
+        }
+
+        // Also add constraint between grandparent marriage nodes if both exist
+        if (paternalGrandparentMarriage && maternalGrandparentMarriage) {
+          lines.push(`  // CRITICAL: Grandparent marriages - paternal marriage LEFT, maternal marriage RIGHT`)
+          lines.push(`  ${safeNodeId(paternalGrandparentMarriage)} -> ${safeNodeId(maternalGrandparentMarriage)} [style=invis, constraint=false, weight=50000, minlen=2];`)
+        }
+      }
+    }
 
     // Collect maternal relatives (mother + her siblings from maternal grandparents)
     const maternalGroup = new Set<string>()
@@ -693,18 +829,74 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       lines.push(`  subgraph cluster_parent_gen {`)
       lines.push('    rank=same;')
       lines.push('    style=invis;')
+      lines.push('    ordering=out;')  // Enforce left-to-right ordering within subgraph
       fullParentGen.forEach(p => {
         lines.push(`    ${safeNodeId(p)};`)
       })
       lines.push('  }')
 
       // Add invisible ordering edges to enforce left-to-right ordering
+      // Use very high weight to strongly suggest the ordering (Graphviz will respect high weights)
       lines.push('  // Parent generation ordering: paternal relatives (father first), then maternal relatives (mother first)')
+      
+      // First, add ordering edges within each group and between groups (except boundary)
       for (let i = 0; i < fullParentGen.length - 1; i++) {
         const currentNode = fullParentGen[i]
         const nextNode = fullParentGen[i + 1]
         if (currentNode && nextNode) {
-          lines.push(`  ${safeNodeId(currentNode)} -> ${safeNodeId(nextNode)} [style=invis, constraint=false, weight=200];`)
+          // Check if this is the boundary between paternal and maternal groups
+          const isPaternalToMaternalBoundary = 
+            sortedPaternal.length > 0 && 
+            sortedMaternal.length > 0 &&
+            i === sortedPaternal.length - 1
+          
+          // Skip the boundary edge here - we'll add it separately with even higher weight
+          if (isPaternalToMaternalBoundary) {
+            continue
+          }
+          
+          // Use high weight for ordering within groups
+          // constraint=false means it only affects horizontal ordering, not vertical layout
+          // minlen=0 allows tight horizontal spacing
+          lines.push(`  ${safeNodeId(currentNode)} -> ${safeNodeId(nextNode)} [style=invis, constraint=false, weight=2000, minlen=0];`)
+        }
+      }
+      
+      // Add an explicit strong constraint at the boundary to ensure maternal group is on the right
+      // This is the most critical edge - it separates paternal (LEFT) from maternal (RIGHT)
+      if (sortedPaternal.length > 0 && sortedMaternal.length > 0) {
+        const lastPaternal = sortedPaternal[sortedPaternal.length - 1]
+        const firstMaternal = sortedMaternal[0]
+        if (lastPaternal && firstMaternal) {
+          lines.push(`  // CRITICAL: Strong boundary constraint - ensures maternal group is to the right of paternal group`)
+          lines.push(`  ${safeNodeId(lastPaternal)} -> ${safeNodeId(firstMaternal)} [style=invis, constraint=false, weight=50000, minlen=2];`)
+        }
+      }
+
+      // Add cross-generation constraints to link grandparents to their children
+      // This reinforces the paternal/maternal split across generations
+      lines.push('')
+      lines.push('  // Cross-generation constraints: align grandparents above their children')
+
+      // Link paternal grandparents to father (first in paternal group)
+      if (paternalGrandparents.length > 0 && sortedPaternal.length > 0) {
+        const sortedPaternalGP = sortPeopleByGenderAndAge(paternalGrandparents, false)
+        const firstPaternalGP = sortedPaternalGP[0]
+        const firstPaternal = sortedPaternal[0]
+        if (firstPaternalGP && firstPaternal) {
+          lines.push(`  // Link paternal grandparent to paternal side`)
+          lines.push(`  ${safeNodeId(firstPaternalGP)} -> ${safeNodeId(firstPaternal)} [style=invis, constraint=false, weight=1000];`)
+        }
+      }
+
+      // Link maternal grandparents to mother (first in maternal group)
+      if (maternalGrandparents.length > 0 && sortedMaternal.length > 0) {
+        const sortedMaternalGP = sortPeopleByGenderAndAge(maternalGrandparents, false)
+        const firstMaternalGP = sortedMaternalGP[0]
+        const firstMaternal = sortedMaternal[0]
+        if (firstMaternalGP && firstMaternal) {
+          lines.push(`  // Link maternal grandparent to maternal side`)
+          lines.push(`  ${safeNodeId(firstMaternalGP)} -> ${safeNodeId(firstMaternal)} [style=invis, constraint=false, weight=1000];`)
         }
       }
     }
@@ -720,7 +912,7 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
 
     lines.push('')
     lines.push('  // Child relationships (vertical, define hierarchy from marriage to children)')
-    
+
     edges.forEach(edge => {
       if (edge.type === 'child') {
         lines.push(`  ${safeNodeId(edge.from)} -> ${safeNodeId(edge.to)} [dir=forward, weight=2];`)
@@ -807,14 +999,12 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       }
     })
 
-    // Fix spouse positions: ensure males are on the left, females on the right
-    // Also prioritize home person's parents (father left, mother right)
+    // Find actual handles for home person's parents
     const centerNode = nodes.find(n => n.person?.gramps_id === personId)
     const parentFamily = centerNode?.person?.extended?.primary_parent_family
     const homeFatherRef = (parentFamily as any)?.father || (parentFamily as any)?.father_handle || null
     const homeMotherRef = (parentFamily as any)?.mother || (parentFamily as any)?.mother_handle || null
-    
-    // Find actual handles for home person's parents
+
     const findHandle = (ref: string | null): string | null => {
       if (!ref) return null
       const byHandle = nodes.find(n => n.id === ref)
@@ -825,62 +1015,231 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     }
     const homeFatherHandle = findHandle(homeFatherRef)
     const homeMotherHandle = findHandle(homeMotherRef)
-    
-    spouseConnections.forEach((spouseIds, _marriageNodeId) => {
-      if (spouseIds.length >= 2) {
-        const spouseNodesList = spouseIds
-          .map(id => nodes.find(n => n.id === id))
-          .filter((n): n is RelationshipNode => n !== undefined && n.person !== null)
-        
-        if (spouseNodesList.length >= 2) {
-          // Determine correct order: males left, females right
-          // For home person's parents: father first, mother second
-          const isHomeParentMarriage = spouseIds.includes(homeFatherHandle || '') ||
-                                       spouseIds.includes(homeMotherHandle || '')
 
-          // Sort to get correct order: males (father) on LEFT, females (mother) on RIGHT
-          const sortedSpouses = [...spouseNodesList].sort((a, b) => {
-            // Home person's father should be first (LEFT)
-            if (isHomeParentMarriage) {
-              if (a.id === homeFatherHandle) return -1
-              if (b.id === homeFatherHandle) return 1
-              if (a.id === homeMotherHandle) return 1
-              if (b.id === homeMotherHandle) return -1
-            }
-
-            // Otherwise sort by gender (males left)
-            const genderA = a.person?.gender ?? 2
-            const genderB = b.person?.gender ?? 2
-            if (genderA === 1 && genderB === 0) return -1
-            if (genderA === 0 && genderB === 1) return 1
-            return 0
-          })
-          
-          // Get current x positions and sort them
-          const xPositions = spouseNodesList.map(n => n.x).sort((a, b) => a - b)
-          
-          // Assign x positions in correct order (leftmost x to first spouse, etc.)
-          sortedSpouses.forEach((spouse, idx) => {
-            if (xPositions[idx] !== undefined) {
-              spouse.x = xPositions[idx]!
-            }
-          })
-        }
-      }
+    // Build a map of person -> all their marriages and spouses
+    const personToMarriages = new Map<string, { marriageId: string; spouseId: string | null }[]>()
+    spouseConnections.forEach((spouseIds, marriageId) => {
+      spouseIds.forEach(personId => {
+        const marriages = personToMarriages.get(personId) || []
+        // Find the other spouse in this marriage
+        const otherSpouse = spouseIds.find(id => id !== personId) || null
+        marriages.push({ marriageId, spouseId: otherSpouse })
+        personToMarriages.set(personId, marriages)
+      })
     })
-    
-    // Recalculate marriage positions after position swap
+
+    // Handle people with multiple spouses
+    // Rule: male on left, anything else (female/unknown) on right
+    const processedMultiSpousePersons = new Set<string>()
+
+    personToMarriages.forEach((marriages, personId) => {
+      if (marriages.length <= 1 || processedMultiSpousePersons.has(personId)) return
+
+      const personNode = nodes.find(n => n.id === personId)
+      if (!personNode || !personNode.person) return
+
+      processedMultiSpousePersons.add(personId)
+
+      // Get all spouses of this person
+      const spouseIds = marriages.map(m => m.spouseId).filter((id): id is string => id !== null)
+      const spouseNodes = spouseIds
+        .map(id => nodes.find(n => n.id === id))
+        .filter((n): n is RelationshipNode => n !== undefined && n.person !== null)
+
+      if (spouseNodes.length === 0) return
+
+      // Determine if this person should be on the left or right
+      // Male (gender=1) goes on left, anything else goes on right
+      const personGender = personNode.person.gender ?? 2
+      const personOnLeft = personGender === 1
+
+      // Get all x positions involved (person + all spouses)
+      const allNodes = [personNode, ...spouseNodes]
+      const xPositions = allNodes.map(n => n.x).sort((a, b) => a - b)
+
+      // Calculate spacing for proper layout
+      const minX = xPositions[0]!
+      const maxX = xPositions[xPositions.length - 1]!
+      const spacing = spouseNodes.length > 0 ? (maxX - minX) / spouseNodes.length : 150
+
+      if (personOnLeft) {
+        // Person on left, spouses to the right
+        personNode.x = minX
+        spouseNodes.forEach((spouse, idx) => {
+          spouse.x = minX + spacing * (idx + 1)
+        })
+      } else {
+        // Person on right, spouses to the left
+        personNode.x = maxX
+        spouseNodes.forEach((spouse, idx) => {
+          spouse.x = maxX - spacing * (idx + 1)
+        })
+      }
+
+      // Mark spouses as processed to avoid re-processing
+      spouseIds.forEach(id => processedMultiSpousePersons.add(id))
+    })
+
+    // Handle simple two-spouse marriages (people with only one spouse)
+    spouseConnections.forEach((spouseIds, _marriageNodeId) => {
+      if (spouseIds.length !== 2) return
+
+      // Skip if either spouse was already processed as part of multi-spouse handling
+      if (spouseIds.some(id => processedMultiSpousePersons.has(id))) return
+
+      const spouseNodesList = spouseIds
+        .map(id => nodes.find(n => n.id === id))
+        .filter((n): n is RelationshipNode => n !== undefined && n.person !== null)
+
+      if (spouseNodesList.length !== 2) return
+
+      // Determine correct order: males left, females right
+      const isHomeParentMarriage = spouseIds.includes(homeFatherHandle || '') ||
+                                   spouseIds.includes(homeMotherHandle || '')
+
+      // Sort to get correct order: males (father) on LEFT, females (mother) on RIGHT
+      const sortedSpouses = [...spouseNodesList].sort((a, b) => {
+        if (isHomeParentMarriage) {
+          if (a.id === homeFatherHandle) return -1
+          if (b.id === homeFatherHandle) return 1
+          if (a.id === homeMotherHandle) return 1
+          if (b.id === homeMotherHandle) return -1
+        }
+
+        const genderA = a.person?.gender ?? 2
+        const genderB = b.person?.gender ?? 2
+        if (genderA === 1 && genderB !== 1) return -1
+        if (genderA !== 1 && genderB === 1) return 1
+        return 0
+      })
+
+      // Get current x positions and sort them
+      const xPositions = spouseNodesList.map(n => n.x).sort((a, b) => a - b)
+
+      // Assign x positions in correct order
+      sortedSpouses.forEach((spouse, idx) => {
+        if (xPositions[idx] !== undefined) {
+          spouse.x = xPositions[idx]!
+        }
+      })
+    })
+
+    // Recalculate marriage positions - position each marriage node between its two spouses
     marriageNodesList.forEach(marriageNode => {
       const spouseIds = spouseConnections.get(marriageNode.id) || []
       const spouseNodesList = spouseIds
         .map(id => nodes.find(n => n.id === id))
         .filter((n): n is RelationshipNode => n !== undefined && n.person !== null)
-      
+
       if (spouseNodesList.length >= 2) {
+        // Position marriage node at midpoint between the two spouses
         const avgX = spouseNodesList.reduce((sum, n) => sum + n.x, 0) / spouseNodesList.length
         const avgY = spouseNodesList.reduce((sum, n) => sum + n.y, 0) / spouseNodesList.length
         marriagePositions.set(marriageNode.id, { x: avgX, y: avgY })
+      } else if (spouseNodesList.length === 1) {
+        // Single parent - position marriage node at their location
+        marriagePositions.set(marriageNode.id, {
+          x: spouseNodesList[0]!.x,
+          y: spouseNodesList[0]!.y
+        })
       }
+    })
+
+    // Center ALL children below their parent's marriage node (universal rule)
+    // Group children by their parent marriage
+    const childrenByMarriage = new Map<string, string[]>()
+    edges.forEach(edge => {
+      if (edge.type === 'child') {
+        const children = childrenByMarriage.get(edge.from) || []
+        children.push(edge.to)
+        childrenByMarriage.set(edge.from, children)
+      }
+    })
+
+    // Identify which marriages are "subsequent" (not first) for people with multiple spouses
+    // For subsequent marriages, children should be centered below the other spouse
+    const subsequentMarriageToSpouse = new Map<string, string>() // marriageId -> spouseId to center children under
+
+    personToMarriages.forEach((marriages, _personId) => {
+      if (marriages.length <= 1) return
+
+      // First marriage's children center below the marriage node
+      // Subsequent marriages' children center below the other spouse
+      marriages.forEach((marriage, idx) => {
+        if (idx > 0 && marriage.spouseId) {
+          subsequentMarriageToSpouse.set(marriage.marriageId, marriage.spouseId)
+        }
+      })
+    })
+
+    // For each marriage with children, center the children below the appropriate point
+    // - First marriage: center below marriage node
+    // - Subsequent marriages: center below the other spouse
+    childrenByMarriage.forEach((childIds, marriageNodeId) => {
+      // Get child nodes
+      const childNodes = childIds
+        .map(id => nodes.find(n => n.id === id))
+        .filter((n): n is RelationshipNode => n !== undefined)
+
+      if (childNodes.length === 0) return
+
+      // Determine the center point for children
+      let centerX: number
+
+      const otherSpouseId = subsequentMarriageToSpouse.get(marriageNodeId)
+      if (otherSpouseId) {
+        // This is a subsequent marriage - center children below the other spouse
+        const spouseNode = nodes.find(n => n.id === otherSpouseId)
+        if (spouseNode) {
+          centerX = spouseNode.x
+        } else {
+          // Fallback to marriage position
+          const marriagePos = marriagePositions.get(marriageNodeId)
+          if (!marriagePos) return
+          centerX = marriagePos.x
+        }
+      } else {
+        // First marriage or single marriage - center below marriage node
+        const marriagePos = marriagePositions.get(marriageNodeId)
+        if (!marriagePos) return
+        centerX = marriagePos.x
+      }
+
+      // Calculate current center of children
+      const currentChildrenCenterX = childNodes.reduce((sum, n) => sum + n.x, 0) / childNodes.length
+
+      // Calculate delta to center children
+      const xDelta = centerX - currentChildrenCenterX
+
+      // Move all children and their families by the delta
+      childNodes.forEach(childNode => {
+        childNode.x += xDelta
+
+        // Also move this child's spouse(s) by the same delta
+        spouseConnections.forEach((spouseIds, childMarriageId) => {
+          if (spouseIds.includes(childNode.id)) {
+            // Move spouse(s)
+            spouseIds.forEach(spouseId => {
+              if (spouseId !== childNode.id) {
+                const spouseNode = nodes.find(n => n.id === spouseId)
+                if (spouseNode) {
+                  spouseNode.x += xDelta
+                }
+              }
+            })
+
+            // Recalculate this child's marriage position
+            const spouseNodesList = spouseIds
+              .map(id => nodes.find(n => n.id === id))
+              .filter((n): n is RelationshipNode => n !== undefined)
+            if (spouseNodesList.length >= 1) {
+              const avgX = spouseNodesList.reduce((sum, n) => sum + n.x, 0) / spouseNodesList.length
+              const avgY = spouseNodesList.reduce((sum, n) => sum + n.y, 0) / spouseNodesList.length
+              marriagePositions.set(childMarriageId, { x: avgX, y: avgY })
+            }
+          }
+        })
+      })
     })
 
     // Draw spouse edges (red lines from each spouse to marriage node)
@@ -902,22 +1261,107 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       }
     })
 
-    // Draw child edges (gray lines from marriage node to children)
+    // Draw child edges with orthogonal lines (vertical + horizontal + vertical)
+    // Note: subsequentMarriageToSpouse was already computed earlier for child centering
+    // Group children by their parent marriage node
+    const marriageToChildNodes = new Map<string, { x: number; y: number; id: string }[]>()
     edges.forEach((edge) => {
       if (edge.type === 'child') {
-        const marriagePos = marriagePositions.get(edge.from)
         const toNode = nodes.find(n => n.id === edge.to)
+        if (toNode) {
+          const children = marriageToChildNodes.get(edge.from) || []
+          children.push({ x: toNode.x, y: toNode.y, id: toNode.id })
+          marriageToChildNodes.set(edge.from, children)
+        }
+      }
+    })
 
-        if (marriagePos && toNode) {
+    // Draw orthogonal connectors for each marriage's children
+    marriageToChildNodes.forEach((children, marriageNodeId) => {
+      if (children.length === 0) return
+
+      // Check if this is a subsequent marriage - if so, connect to the spouse instead
+      const connectToSpouseId = subsequentMarriageToSpouse.get(marriageNodeId)
+      let connectFromPos: { x: number; y: number }
+
+      if (connectToSpouseId) {
+        // This is a subsequent marriage - connect from the other spouse
+        const spouseNode = nodes.find(n => n.id === connectToSpouseId)
+        if (spouseNode) {
+          connectFromPos = { x: spouseNode.x, y: spouseNode.y }
+        } else {
+          // Fallback to marriage position
+          const marriagePos = marriagePositions.get(marriageNodeId)
+          if (!marriagePos) return
+          connectFromPos = marriagePos
+        }
+      } else {
+        // First marriage or single marriage - connect from marriage node
+        const marriagePos = marriagePositions.get(marriageNodeId)
+        if (!marriagePos) return
+        connectFromPos = marriagePos
+      }
+
+      // Calculate the connector bar Y position (midpoint between connect point and children)
+      const childrenMinY = Math.min(...children.map(c => c.y))
+      const connectorY = connectFromPos.y + (childrenMinY - connectFromPos.y) * 0.5
+
+      // 1. Draw vertical line from connect point down to connector bar level
+      g.append('line')
+        .attr('x1', connectFromPos.x)
+        .attr('y1', connectFromPos.y)
+        .attr('x2', connectFromPos.x)
+        .attr('y2', connectorY)
+        .attr('stroke', '#6b7280')
+        .attr('stroke-width', 2)
+        .attr('stroke-opacity', 0.8)
+
+      if (children.length === 1) {
+        // Single child: draw horizontal then vertical line to child
+        const child = children[0]!
+        g.append('line')
+          .attr('x1', connectFromPos.x)
+          .attr('y1', connectorY)
+          .attr('x2', child.x)
+          .attr('y2', connectorY)
+          .attr('stroke', '#6b7280')
+          .attr('stroke-width', 2)
+          .attr('stroke-opacity', 0.8)
+        g.append('line')
+          .attr('x1', child.x)
+          .attr('y1', connectorY)
+          .attr('x2', child.x)
+          .attr('y2', child.y)
+          .attr('stroke', '#6b7280')
+          .attr('stroke-width', 2)
+          .attr('stroke-opacity', 0.8)
+      } else {
+        // Multiple children: draw horizontal connector bar and vertical lines to each child
+        const childrenXPositions = children.map(c => c.x).sort((a, b) => a - b)
+        const leftmostX = childrenXPositions[0]!
+        const rightmostX = childrenXPositions[childrenXPositions.length - 1]!
+
+        // 2. Draw horizontal connector bar spanning from leftmost to rightmost child
+        g.append('line')
+          .attr('x1', leftmostX)
+          .attr('y1', connectorY)
+          .attr('x2', rightmostX)
+          .attr('y2', connectorY)
+          .attr('stroke', '#6b7280')
+          .attr('stroke-width', 2)
+          .attr('stroke-opacity', 0.8)
+
+        // 3. Draw vertical lines from connector bar down to each child
+        children.forEach(child => {
           g.append('line')
-            .attr('x1', marriagePos.x)
-            .attr('y1', marriagePos.y)
-            .attr('x2', toNode.x)
-            .attr('y2', toNode.y)
+            .attr('x1', child.x)
+            .attr('y1', connectorY)
+            .attr('x2', child.x)
+            .attr('y2', child.y)
             .attr('stroke', '#6b7280')
             .attr('stroke-width', 2)
             .attr('stroke-opacity', 0.8)
-        }
+        })
       }
     })
 
