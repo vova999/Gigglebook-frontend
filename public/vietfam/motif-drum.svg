@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Đông Sơn drum motif">
+  
+  <g fill="none" stroke="#9C7A3E" stroke-width="0.8">
+    <circle cx="100" cy="100" r="96" opacity="0.18"></circle>
+    <circle cx="100" cy="100" r="84" opacity="0.22"></circle>
+    <circle cx="100" cy="100" r="72" opacity="0.28"></circle>
+    <circle cx="100" cy="100" r="60" opacity="0.32" stroke-dasharray="2 3"></circle>
+    <circle cx="100" cy="100" r="48" opacity="0.36"></circle>
+    <circle cx="100" cy="100" r="36" opacity="0.42" stroke-dasharray="1 2"></circle>
+    <circle cx="100" cy="100" r="24" opacity="0.5"></circle>
+    <circle cx="100" cy="100" r="12" opacity="0.6"></circle>
+  </g>
+  
+  <g transform="translate(100 100)" fill="#9C7A3E" opacity="0.65">
+    <g>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(30)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(60)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(90)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(120)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(150)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(180)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(210)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(240)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(270)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(300)"></polygon>
+      <polygon points="0,-10 1.4,-3 0,0 -1.4,-3" transform="rotate(330)"></polygon>
+    </g>
+  </g>
+</svg>

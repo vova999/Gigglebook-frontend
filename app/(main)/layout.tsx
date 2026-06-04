@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { useRequireAuth } from '@/contexts/auth-context'
 import { AppBar } from '@/components/layout/app-bar'
 import { Sidebar } from '@/components/layout/sidebar'
@@ -8,6 +9,11 @@ import { Sidebar } from '@/components/layout/sidebar'
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { isAuthenticated, isLoading } = useRequireAuth()
+  const pathname = usePathname()
+
+  // The family tree is a full-bleed canvas experience — skip the centered
+  // container padding so it can fill the viewport.
+  const fullBleed = pathname?.startsWith('/tree')
 
   // Show loading while checking authentication
   if (isLoading) {
@@ -48,12 +54,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-screen">
       <AppBar onMenuClick={() => setSidebarOpen(true)} />
-      <div className="flex">
-        <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
-        <main className="flex-1">
-          <div className="container mx-auto p-6">{children}</div>
-        </main>
-      </div>
+      {/* Mobile-only slide-out menu; desktop navigation lives in the top bar */}
+      <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
+      <main className="min-w-0">
+        {fullBleed ? children : <div className="container mx-auto p-6">{children}</div>}
+      </main>
     </div>
   )
 }

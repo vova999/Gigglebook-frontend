@@ -1,0 +1,2273 @@
+{
+  "generated": "2026-01-30T00:00:00Z",
+  "file_count": 138,
+  "files": {
+    "postcss.config.mjs": {
+      "path": "postcss.config.mjs",
+      "exports": [
+        "default"
+      ],
+      "imports": [],
+      "type": "config"
+    },
+    "next-env.d.ts": {
+      "path": "next-env.d.ts",
+      "exports": [],
+      "imports": [],
+      "type": "declaration"
+    },
+    "tailwind.config.ts": {
+      "path": "tailwind.config.ts",
+      "exports": [
+        "default"
+      ],
+      "imports": [
+        "tailwindcss"
+      ],
+      "type": "config"
+    },
+    "next.config.ts": {
+      "path": "next.config.ts",
+      "exports": [
+        "default"
+      ],
+      "imports": [
+        "next"
+      ],
+      "type": "config"
+    },
+    "app/layout.tsx": {
+      "path": "app/layout.tsx",
+      "exports": [
+        "default:RootLayout",
+        "metadata"
+      ],
+      "imports": [
+        "next/font/google",
+        "@/app/providers",
+        "@/components/layout/theme-script"
+      ],
+      "type": "layout"
+    },
+    "app/page.tsx": {
+      "path": "app/page.tsx",
+      "exports": [
+        "default:HomePage"
+      ],
+      "imports": [
+        "next/link",
+        "next/navigation"
+      ],
+      "type": "page"
+    },
+    "app/providers.tsx": {
+      "path": "app/providers.tsx",
+      "exports": [
+        "Providers"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/contexts/auth-context",
+        "sonner"
+      ],
+      "type": "provider"
+    },
+    "app/(auth)/login/page.tsx": {
+      "path": "app/(auth)/login/page.tsx",
+      "exports": [
+        "default:LoginPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/lib/api/client",
+        "@/lib/auth/tokens",
+        "@/lib/constants"
+      ],
+      "type": "page"
+    },
+    "app/(auth)/register/page.tsx": {
+      "path": "app/(auth)/register/page.tsx",
+      "exports": [
+        "default:RegisterPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/lib/api/client"
+      ],
+      "type": "page"
+    },
+    "app/(main)/layout.tsx": {
+      "path": "app/(main)/layout.tsx",
+      "exports": [
+        "default:MainLayout"
+      ],
+      "imports": [
+        "@/components/layout/app-bar",
+        "@/components/layout/sidebar"
+      ],
+      "type": "layout"
+    },
+    "app/(main)/home/page.tsx": {
+      "path": "app/(main)/home/page.tsx",
+      "exports": [
+        "default:HomeDashboard"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-api",
+        "@/components/ui/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/people/page.tsx": {
+      "path": "app/(main)/people/page.tsx",
+      "exports": [
+        "default:PeoplePage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-people",
+        "@/components/data-display/data-table",
+        "@/components/filters/people-filters"
+      ],
+      "type": "page"
+    },
+    "app/(main)/people/[handle]/page.tsx": {
+      "path": "app/(main)/people/[handle]/page.tsx",
+      "exports": [
+        "default:PersonDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-people",
+        "@/components/entity/*",
+        "@/components/ui/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/people/[handle]/edit/page.tsx": {
+      "path": "app/(main)/people/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditPersonPage"
+      ],
+      "imports": [
+        "@/hooks/use-people",
+        "@/lib/schemas/person",
+        "@/components/forms/*",
+        "@/components/ui/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/people/new/page.tsx": {
+      "path": "app/(main)/people/new/page.tsx",
+      "exports": [
+        "default:NewPersonPage"
+      ],
+      "imports": [
+        "@/hooks/use-people",
+        "@/lib/schemas/person",
+        "@/components/forms/*",
+        "@/components/ui/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/families/page.tsx": {
+      "path": "app/(main)/families/page.tsx",
+      "exports": [
+        "default:FamiliesPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-families",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/families/[handle]/page.tsx": {
+      "path": "app/(main)/families/[handle]/page.tsx",
+      "exports": [
+        "default:FamilyDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-families",
+        "@/hooks/use-people",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/families/[handle]/edit/page.tsx": {
+      "path": "app/(main)/families/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditFamilyPage"
+      ],
+      "imports": [
+        "@/hooks/use-families",
+        "@/lib/schemas/family",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/families/new/page.tsx": {
+      "path": "app/(main)/families/new/page.tsx",
+      "exports": [
+        "default:NewFamilyPage"
+      ],
+      "imports": [
+        "@/hooks/use-families",
+        "@/lib/schemas/family",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/events/page.tsx": {
+      "path": "app/(main)/events/page.tsx",
+      "exports": [
+        "default:EventsPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-events",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/events/[handle]/page.tsx": {
+      "path": "app/(main)/events/[handle]/page.tsx",
+      "exports": [
+        "default:EventDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-events",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/events/[handle]/edit/page.tsx": {
+      "path": "app/(main)/events/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditEventPage"
+      ],
+      "imports": [
+        "@/hooks/use-events",
+        "@/lib/schemas/event",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/events/new/page.tsx": {
+      "path": "app/(main)/events/new/page.tsx",
+      "exports": [
+        "default:NewEventPage"
+      ],
+      "imports": [
+        "@/hooks/use-events",
+        "@/lib/schemas/event",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/places/page.tsx": {
+      "path": "app/(main)/places/page.tsx",
+      "exports": [
+        "default:PlacesPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-places",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/places/[handle]/page.tsx": {
+      "path": "app/(main)/places/[handle]/page.tsx",
+      "exports": [
+        "default:PlaceDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-places",
+        "@/components/maps/interactive-map",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/places/[handle]/edit/page.tsx": {
+      "path": "app/(main)/places/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditPlacePage"
+      ],
+      "imports": [
+        "@/hooks/use-places",
+        "@/lib/schemas/place",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/places/new/page.tsx": {
+      "path": "app/(main)/places/new/page.tsx",
+      "exports": [
+        "default:NewPlacePage"
+      ],
+      "imports": [
+        "@/hooks/use-places",
+        "@/lib/schemas/place",
+        "@/components/forms/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/sources/page.tsx": {
+      "path": "app/(main)/sources/page.tsx",
+      "exports": [
+        "default:SourcesPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-sources",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/sources/[handle]/page.tsx": {
+      "path": "app/(main)/sources/[handle]/page.tsx",
+      "exports": [
+        "default:SourceDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-sources",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/sources/[handle]/edit/page.tsx": {
+      "path": "app/(main)/sources/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditSourcePage"
+      ],
+      "imports": [
+        "@/hooks/use-sources",
+        "@/lib/schemas/source"
+      ],
+      "type": "page"
+    },
+    "app/(main)/sources/new/page.tsx": {
+      "path": "app/(main)/sources/new/page.tsx",
+      "exports": [
+        "default:NewSourcePage"
+      ],
+      "imports": [
+        "@/hooks/use-sources",
+        "@/lib/schemas/source"
+      ],
+      "type": "page"
+    },
+    "app/(main)/citations/page.tsx": {
+      "path": "app/(main)/citations/page.tsx",
+      "exports": [
+        "default:CitationsPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-citations",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/citations/[handle]/page.tsx": {
+      "path": "app/(main)/citations/[handle]/page.tsx",
+      "exports": [
+        "default:CitationDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-citations",
+        "@/hooks/use-sources",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/citations/[handle]/edit/page.tsx": {
+      "path": "app/(main)/citations/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditCitationPage"
+      ],
+      "imports": [
+        "@/hooks/use-citations",
+        "@/lib/schemas/citation"
+      ],
+      "type": "page"
+    },
+    "app/(main)/citations/new/page.tsx": {
+      "path": "app/(main)/citations/new/page.tsx",
+      "exports": [
+        "default:NewCitationPage"
+      ],
+      "imports": [
+        "@/hooks/use-citations",
+        "@/lib/schemas/citation"
+      ],
+      "type": "page"
+    },
+    "app/(main)/repositories/page.tsx": {
+      "path": "app/(main)/repositories/page.tsx",
+      "exports": [
+        "default:RepositoriesPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-repositories",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/repositories/[handle]/page.tsx": {
+      "path": "app/(main)/repositories/[handle]/page.tsx",
+      "exports": [
+        "default:RepositoryDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-repositories",
+        "@/components/entity/*"
+      ],
+      "type": "page"
+    },
+    "app/(main)/repositories/[handle]/edit/page.tsx": {
+      "path": "app/(main)/repositories/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditRepositoryPage"
+      ],
+      "imports": [
+        "@/hooks/use-repositories",
+        "@/lib/schemas/repository"
+      ],
+      "type": "page"
+    },
+    "app/(main)/repositories/new/page.tsx": {
+      "path": "app/(main)/repositories/new/page.tsx",
+      "exports": [
+        "default:NewRepositoryPage"
+      ],
+      "imports": [
+        "@/hooks/use-repositories",
+        "@/lib/schemas/repository"
+      ],
+      "type": "page"
+    },
+    "app/(main)/notes/page.tsx": {
+      "path": "app/(main)/notes/page.tsx",
+      "exports": [
+        "default:NotesPage"
+      ],
+      "imports": [
+        "next/link",
+        "@/hooks/use-notes",
+        "@/components/data-display/data-table"
+      ],
+      "type": "page"
+    },
+    "app/(main)/notes/[handle]/page.tsx": {
+      "path": "app/(main)/notes/[handle]/page.tsx",
+      "exports": [
+        "default:NoteDetailPage"
+      ],
+      "imports": [
+        "@/hooks/use-notes"
+      ],
+      "type": "page"
+    },
+    "app/(main)/notes/[handle]/edit/page.tsx": {
+      "path": "app/(main)/notes/[handle]/edit/page.tsx",
+      "exports": [
+        "default:EditNotePage"
+      ],
+      "imports": [
+        "@/hooks/use-notes",
+        "@/lib/schemas/note"
+      ],
+      "type": "page"
+    },
+    "app/(main)/notes/new/page.tsx": {
+      "path": "app/(main)/notes/new/page.tsx",
+      "exports": [
+        "default:NewNotePage"
+      ],
+      "imports": [
+        "@/hooks/use-notes",
+        "@/lib/schemas/note"
+      ],
+      "type": "page"
+    },
+    "app/(main)/search/page.tsx": {
+      "path": "app/(main)/search/page.tsx",
+      "exports": [
+        "default:SearchPage"
+      ],
+      "imports": [],
+      "type": "page"
+    },
+    "app/(main)/search/search-client.tsx": {
+      "path": "app/(main)/search/search-client.tsx",
+      "exports": [
+        "SearchClient"
+      ],
+      "imports": [
+        "@/hooks/use-api",
+        "@/components/ui/*"
+      ],
+      "type": "component"
+    },
+    "app/(main)/map/page.tsx": {
+      "path": "app/(main)/map/page.tsx",
+      "exports": [
+        "default:MapPage"
+      ],
+      "imports": [
+        "@/hooks/use-places",
+        "@/components/maps/interactive-map"
+      ],
+      "type": "page"
+    },
+    "app/(main)/tree/page.tsx": {
+      "path": "app/(main)/tree/page.tsx",
+      "exports": [
+        "default:TreePage",
+        "TreeView"
+      ],
+      "imports": [
+        "@/components/charts/ancestor/AncestorTree",
+        "@/components/charts/descendant/DescendantTree",
+        "@/components/charts/relationship/RelationshipGraph",
+        "./components/TreeControls",
+        "./components/TreeSettings",
+        "@/lib/auth/tokens"
+      ],
+      "type": "page"
+    },
+    "app/(main)/tree/components/TreeControls.tsx": {
+      "path": "app/(main)/tree/components/TreeControls.tsx",
+      "exports": [
+        "TreeControls"
+      ],
+      "imports": [
+        "@/components/ui/button",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "app/(main)/tree/components/TreeSettings.tsx": {
+      "path": "app/(main)/tree/components/TreeSettings.tsx",
+      "exports": [
+        "TreeSettingsDialog",
+        "getTreeSettings"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/charts/ancestor/AncestorTree.tsx": {
+      "path": "components/charts/ancestor/AncestorTree.tsx",
+      "exports": [
+        "AncestorTree"
+      ],
+      "imports": [
+        "d3",
+        "../base/types",
+        "@/app/(main)/tree/components/TreeSettings",
+        "@/lib/api/tree",
+        "../utils/tree-builder"
+      ],
+      "type": "component"
+    },
+    "components/charts/descendant/DescendantTree.tsx": {
+      "path": "components/charts/descendant/DescendantTree.tsx",
+      "exports": [
+        "DescendantTree"
+      ],
+      "imports": [
+        "d3",
+        "../base/types",
+        "@/app/(main)/tree/components/TreeSettings",
+        "@/lib/api/tree",
+        "../utils/tree-builder"
+      ],
+      "type": "component"
+    },
+    "components/charts/relationship/RelationshipGraph.tsx": {
+      "path": "components/charts/relationship/RelationshipGraph.tsx",
+      "exports": [
+        "RelationshipGraph"
+      ],
+      "imports": [
+        "d3",
+        "@hpcc-js/wasm",
+        "../base/types",
+        "@/lib/api/tree",
+        "../utils/tree-builder"
+      ],
+      "type": "component"
+    },
+    "components/charts/base/ChartBase.tsx": {
+      "path": "components/charts/base/ChartBase.tsx",
+      "exports": [
+        "ChartBase"
+      ],
+      "imports": [
+        "d3",
+        "./types"
+      ],
+      "type": "component"
+    },
+    "components/charts/base/types.ts": {
+      "path": "components/charts/base/types.ts",
+      "exports": [
+        "BaseChartProps",
+        "TreeNode",
+        "PersonNode",
+        "DEFAULT_DIMENSIONS",
+        "DESCENDANT_DIMENSIONS"
+      ],
+      "imports": [],
+      "type": "types"
+    },
+    "components/charts/utils/tree-builder.ts": {
+      "path": "components/charts/utils/tree-builder.ts",
+      "exports": [
+        "getPersonByHandle",
+        "getPersonByGrampsId",
+        "getPersonName",
+        "getBirthDate",
+        "getDeathDate",
+        "getPersonImageUrl",
+        "buildAncestorTree",
+        "buildDescendantTree",
+        "buildHourglassTree",
+        "createEmptyNode"
+      ],
+      "imports": [
+        "../base/types"
+      ],
+      "type": "utility"
+    },
+    "components/charts/fan-chart.tsx": {
+      "path": "components/charts/fan-chart.tsx",
+      "exports": [
+        "FanChart"
+      ],
+      "imports": [
+        "d3"
+      ],
+      "type": "component"
+    },
+    "components/charts/tree-chart.tsx": {
+      "path": "components/charts/tree-chart.tsx",
+      "exports": [
+        "TreeChart"
+      ],
+      "imports": [
+        "d3"
+      ],
+      "type": "component"
+    },
+    "components/data-display/data-table.tsx": {
+      "path": "components/data-display/data-table.tsx",
+      "exports": [
+        "Column",
+        "DataTable"
+      ],
+      "imports": [
+        "@/components/ui/table",
+        "@/components/ui/button",
+        "@/components/ui/skeleton",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/attributes-manager.tsx": {
+      "path": "components/entity/attributes-manager.tsx",
+      "exports": [
+        "Attribute",
+        "AttributesManagerProps",
+        "AttributesManager"
+      ],
+      "imports": [
+        "@/components/ui/button",
+        "@/components/ui/card",
+        "@/components/ui/badge",
+        "@/components/ui/input",
+        "@/components/ui/label",
+        "@/components/ui/dialog",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/citations-manager.tsx": {
+      "path": "components/entity/citations-manager.tsx",
+      "exports": [
+        "CitationsManagerProps",
+        "CitationsManager"
+      ],
+      "imports": [
+        "next/link",
+        "@/components/ui/*",
+        "@/components/forms/citation-selector",
+        "@/hooks/use-citations",
+        "@/hooks/use-sources",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/media-manager.tsx": {
+      "path": "components/entity/media-manager.tsx",
+      "exports": [
+        "MediaManagerProps",
+        "MediaManager"
+      ],
+      "imports": [
+        "next/link",
+        "@/components/ui/*",
+        "@/components/forms/media-selector",
+        "@/hooks/use-media",
+        "@/lib/api/media",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/notes-manager.tsx": {
+      "path": "components/entity/notes-manager.tsx",
+      "exports": [
+        "NotesManagerProps",
+        "NotesManager"
+      ],
+      "imports": [
+        "next/link",
+        "@/components/ui/*",
+        "@/hooks/use-notes",
+        "@/lib/api/notes",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/tags-manager.tsx": {
+      "path": "components/entity/tags-manager.tsx",
+      "exports": [
+        "TagsManagerProps",
+        "TagsManager"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/entity/urls-manager.tsx": {
+      "path": "components/entity/urls-manager.tsx",
+      "exports": [
+        "URL",
+        "URLsManagerProps",
+        "URLsManager"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/filters/people-filters.tsx": {
+      "path": "components/filters/people-filters.tsx",
+      "exports": [
+        "FilterValue",
+        "PeopleFilters"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/gender-selector.tsx": {
+      "path": "components/forms/gender-selector.tsx",
+      "exports": [
+        "GenderSelectorProps",
+        "GenderSelector"
+      ],
+      "imports": [
+        "@/components/ui/label",
+        "@/lib/utils",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/place-selector.tsx": {
+      "path": "components/forms/place-selector.tsx",
+      "exports": [
+        "PlaceSelectorProps",
+        "PlaceSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-places",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/attribute-editor.tsx": {
+      "path": "components/forms/attribute-editor.tsx",
+      "exports": [
+        "AttributeEditorProps",
+        "AttributeEditor"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/lib/schemas",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/url-editor.tsx": {
+      "path": "components/forms/url-editor.tsx",
+      "exports": [
+        "UrlEditorProps",
+        "UrlEditor"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/lib/schemas",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/date-picker.tsx": {
+      "path": "components/forms/date-picker.tsx",
+      "exports": [
+        "DatePickerProps",
+        "formatGrampsDate",
+        "DatePicker",
+        "DateQualitySelectorProps",
+        "DateQualitySelector",
+        "DateModifierSelectorProps",
+        "DateModifierSelector"
+      ],
+      "imports": [
+        "date-fns",
+        "react-day-picker",
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/types/models",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/event-selector.tsx": {
+      "path": "components/forms/event-selector.tsx",
+      "exports": [
+        "EventSelectorProps",
+        "EventSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-events",
+        "@/types/models",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/source-selector.tsx": {
+      "path": "components/forms/source-selector.tsx",
+      "exports": [
+        "SourceSelectorProps",
+        "SourceSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-sources",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/citation-selector.tsx": {
+      "path": "components/forms/citation-selector.tsx",
+      "exports": [
+        "CitationSelectorProps",
+        "CitationSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-citations",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/media-selector.tsx": {
+      "path": "components/forms/media-selector.tsx",
+      "exports": [
+        "MediaSelectorProps",
+        "MediaSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-media",
+        "@/lib/api/media",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/person-selector.tsx": {
+      "path": "components/forms/person-selector.tsx",
+      "exports": [
+        "PersonSelectorProps",
+        "PersonSelector"
+      ],
+      "imports": [
+        "@/components/ui/*",
+        "@/lib/utils",
+        "@/hooks/use-people",
+        "@/types/models",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/forms/index.ts": {
+      "path": "components/forms/index.ts",
+      "exports": [
+        "* from ./attribute-editor",
+        "* from ./citation-selector",
+        "* from ./date-picker",
+        "* from ./event-selector",
+        "* from ./gender-selector",
+        "* from ./media-selector",
+        "* from ./person-selector",
+        "* from ./place-selector",
+        "* from ./source-selector",
+        "* from ./url-editor"
+      ],
+      "imports": [],
+      "type": "barrel"
+    },
+    "components/layout/app-bar.tsx": {
+      "path": "components/layout/app-bar.tsx",
+      "exports": [
+        "AppBar"
+      ],
+      "imports": [
+        "next/link",
+        "@/components/ui/*",
+        "@/contexts/auth-context",
+        "@/lib/utils",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/layout/main-menu.tsx": {
+      "path": "components/layout/main-menu.tsx",
+      "exports": [
+        "MainMenu"
+      ],
+      "imports": [
+        "next/link",
+        "next/navigation",
+        "@/lib/utils",
+        "@/components/ui/separator",
+        "@/contexts/auth-context",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/layout/sidebar.tsx": {
+      "path": "components/layout/sidebar.tsx",
+      "exports": [
+        "Sidebar"
+      ],
+      "imports": [
+        "@/components/ui/sheet",
+        "./main-menu"
+      ],
+      "type": "component"
+    },
+    "components/layout/theme-script.tsx": {
+      "path": "components/layout/theme-script.tsx",
+      "exports": [
+        "ThemeScript"
+      ],
+      "imports": [],
+      "type": "component"
+    },
+    "components/maps/interactive-map.tsx": {
+      "path": "components/maps/interactive-map.tsx",
+      "exports": [
+        "MapPlace",
+        "InteractiveMap"
+      ],
+      "imports": [
+        "maplibre-gl",
+        "@/components/ui/card",
+        "@/components/ui/button",
+        "lucide-react"
+      ],
+      "type": "component"
+    },
+    "components/ui/button.tsx": {
+      "path": "components/ui/button.tsx",
+      "exports": [
+        "ButtonProps",
+        "Button",
+        "buttonVariants"
+      ],
+      "imports": [
+        "class-variance-authority",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/card.tsx": {
+      "path": "components/ui/card.tsx",
+      "exports": [
+        "Card",
+        "CardHeader",
+        "CardFooter",
+        "CardTitle",
+        "CardDescription",
+        "CardContent"
+      ],
+      "imports": [
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/form.tsx": {
+      "path": "components/ui/form.tsx",
+      "exports": [
+        "Form",
+        "FormField",
+        "FormItem",
+        "FormLabel",
+        "FormControl",
+        "FormDescription",
+        "FormMessage",
+        "useFormField"
+      ],
+      "imports": [
+        "react-hook-form",
+        "@/components/ui/label",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/input.tsx": {
+      "path": "components/ui/input.tsx",
+      "exports": [
+        "Input"
+      ],
+      "imports": [
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/label.tsx": {
+      "path": "components/ui/label.tsx",
+      "exports": [
+        "Label"
+      ],
+      "imports": [
+        "class-variance-authority",
+        "@radix-ui/react-label",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/avatar.tsx": {
+      "path": "components/ui/avatar.tsx",
+      "exports": [
+        "Avatar",
+        "AvatarImage",
+        "AvatarFallback"
+      ],
+      "imports": [
+        "@radix-ui/react-avatar",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/dropdown-menu.tsx": {
+      "path": "components/ui/dropdown-menu.tsx",
+      "exports": [
+        "DropdownMenu",
+        "DropdownMenuTrigger",
+        "DropdownMenuContent",
+        "DropdownMenuItem",
+        "DropdownMenuLabel",
+        "DropdownMenuSeparator",
+        "DropdownMenuCheckboxItem",
+        "DropdownMenuRadioGroup",
+        "DropdownMenuRadioItem",
+        "DropdownMenuSub",
+        "DropdownMenuSubContent",
+        "DropdownMenuSubTrigger",
+        "DropdownMenuShortcut"
+      ],
+      "imports": [
+        "@radix-ui/react-dropdown-menu",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/separator.tsx": {
+      "path": "components/ui/separator.tsx",
+      "exports": [
+        "Separator"
+      ],
+      "imports": [
+        "@radix-ui/react-separator",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/sheet.tsx": {
+      "path": "components/ui/sheet.tsx",
+      "exports": [
+        "Sheet",
+        "SheetTrigger",
+        "SheetClose",
+        "SheetContent",
+        "SheetHeader",
+        "SheetFooter",
+        "SheetTitle",
+        "SheetDescription"
+      ],
+      "imports": [
+        "@radix-ui/react-dialog",
+        "class-variance-authority",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/badge.tsx": {
+      "path": "components/ui/badge.tsx",
+      "exports": [
+        "BadgeProps",
+        "Badge",
+        "badgeVariants"
+      ],
+      "imports": [
+        "class-variance-authority",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/skeleton.tsx": {
+      "path": "components/ui/skeleton.tsx",
+      "exports": [
+        "Skeleton"
+      ],
+      "imports": [
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/table.tsx": {
+      "path": "components/ui/table.tsx",
+      "exports": [
+        "Table",
+        "TableHeader",
+        "TableBody",
+        "TableFooter",
+        "TableHead",
+        "TableRow",
+        "TableCell",
+        "TableCaption"
+      ],
+      "imports": [
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/dialog.tsx": {
+      "path": "components/ui/dialog.tsx",
+      "exports": [
+        "Dialog",
+        "DialogTrigger",
+        "DialogContent",
+        "DialogHeader",
+        "DialogFooter",
+        "DialogTitle",
+        "DialogDescription"
+      ],
+      "imports": [
+        "@radix-ui/react-dialog",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/select.tsx": {
+      "path": "components/ui/select.tsx",
+      "exports": [
+        "Select",
+        "SelectGroup",
+        "SelectValue",
+        "SelectTrigger",
+        "SelectContent",
+        "SelectLabel",
+        "SelectItem",
+        "SelectSeparator"
+      ],
+      "imports": [
+        "@radix-ui/react-select",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/textarea.tsx": {
+      "path": "components/ui/textarea.tsx",
+      "exports": [
+        "Textarea"
+      ],
+      "imports": [
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/tabs.tsx": {
+      "path": "components/ui/tabs.tsx",
+      "exports": [
+        "Tabs",
+        "TabsList",
+        "TabsTrigger",
+        "TabsContent"
+      ],
+      "imports": [
+        "@radix-ui/react-tabs",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/alert-dialog.tsx": {
+      "path": "components/ui/alert-dialog.tsx",
+      "exports": [
+        "AlertDialog",
+        "AlertDialogTrigger",
+        "AlertDialogContent",
+        "AlertDialogHeader",
+        "AlertDialogFooter",
+        "AlertDialogTitle",
+        "AlertDialogDescription",
+        "AlertDialogAction",
+        "AlertDialogCancel"
+      ],
+      "imports": [
+        "@radix-ui/react-alert-dialog",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/checkbox.tsx": {
+      "path": "components/ui/checkbox.tsx",
+      "exports": [
+        "Checkbox"
+      ],
+      "imports": [
+        "@radix-ui/react-checkbox",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/accordion.tsx": {
+      "path": "components/ui/accordion.tsx",
+      "exports": [
+        "Accordion",
+        "AccordionItem",
+        "AccordionTrigger",
+        "AccordionContent"
+      ],
+      "imports": [
+        "@radix-ui/react-accordion",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/popover.tsx": {
+      "path": "components/ui/popover.tsx",
+      "exports": [
+        "Popover",
+        "PopoverTrigger",
+        "PopoverContent"
+      ],
+      "imports": [
+        "@radix-ui/react-popover",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/command.tsx": {
+      "path": "components/ui/command.tsx",
+      "exports": [
+        "Command",
+        "CommandDialog",
+        "CommandInput",
+        "CommandList",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandItem",
+        "CommandShortcut",
+        "CommandSeparator"
+      ],
+      "imports": [
+        "cmdk",
+        "@/components/ui/dialog",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/slider.tsx": {
+      "path": "components/ui/slider.tsx",
+      "exports": [
+        "Slider"
+      ],
+      "imports": [
+        "@radix-ui/react-slider",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "components/ui/radio-group.tsx": {
+      "path": "components/ui/radio-group.tsx",
+      "exports": [
+        "RadioGroup",
+        "RadioGroupItem"
+      ],
+      "imports": [
+        "@radix-ui/react-radio-group",
+        "@/lib/utils"
+      ],
+      "type": "ui-primitive"
+    },
+    "contexts/auth-context.tsx": {
+      "path": "contexts/auth-context.tsx",
+      "exports": [
+        "AuthProvider",
+        "useAuth",
+        "usePermission",
+        "useRequireAuth"
+      ],
+      "imports": [
+        "next/navigation",
+        "@/lib/auth/tokens",
+        "@/lib/api/client",
+        "@/types/api"
+      ],
+      "type": "context"
+    },
+    "hooks/use-api.ts": {
+      "path": "hooks/use-api.ts",
+      "exports": [
+        "useApiQuery",
+        "buildQueryString",
+        "useMetadata",
+        "useSearch"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/client",
+        "@/types/api"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-chart.ts": {
+      "path": "hooks/use-chart.ts",
+      "exports": [
+        "useChart",
+        "useChartDimensions"
+      ],
+      "imports": [
+        "@/lib/charts/types"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-people.ts": {
+      "path": "hooks/use-people.ts",
+      "exports": [
+        "usePeople",
+        "usePerson",
+        "useCreatePerson",
+        "useUpdatePerson",
+        "useDeletePerson"
+      ],
+      "imports": [
+        "./use-api",
+        "@/lib/api/people",
+        "@/types/models",
+        "@tanstack/react-query",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-families.ts": {
+      "path": "hooks/use-families.ts",
+      "exports": [
+        "useFamilies",
+        "useFamily",
+        "useCreateFamily",
+        "useUpdateFamily",
+        "useDeleteFamily",
+        "useAddChildToFamily"
+      ],
+      "imports": [
+        "./use-api",
+        "@/lib/api/families",
+        "@/types/models",
+        "@tanstack/react-query",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-events.ts": {
+      "path": "hooks/use-events.ts",
+      "exports": [
+        "useEvents",
+        "useEvent",
+        "useCreateEvent",
+        "useUpdateEvent",
+        "useDeleteEvent"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/events",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-places.ts": {
+      "path": "hooks/use-places.ts",
+      "exports": [
+        "usePlaces",
+        "usePlace",
+        "useCreatePlace",
+        "useUpdatePlace",
+        "useDeletePlace"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/places",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-sources.ts": {
+      "path": "hooks/use-sources.ts",
+      "exports": [
+        "useSources",
+        "useSource",
+        "useCreateSource",
+        "useUpdateSource",
+        "useDeleteSource"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/sources",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-citations.ts": {
+      "path": "hooks/use-citations.ts",
+      "exports": [
+        "useCitations",
+        "useCitation",
+        "useCreateCitation",
+        "useUpdateCitation",
+        "useDeleteCitation"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/citations",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-repositories.ts": {
+      "path": "hooks/use-repositories.ts",
+      "exports": [
+        "useRepositories",
+        "useRepository",
+        "useCreateRepository",
+        "useUpdateRepository",
+        "useDeleteRepository"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/repositories",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-notes.ts": {
+      "path": "hooks/use-notes.ts",
+      "exports": [
+        "useNotes",
+        "useNote",
+        "useCreateNote",
+        "useUpdateNote",
+        "useDeleteNote"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/notes",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "hooks/use-media.ts": {
+      "path": "hooks/use-media.ts",
+      "exports": [
+        "useMedia",
+        "useMediaObject",
+        "useUploadMedia",
+        "useUpdateMedia",
+        "useDeleteMedia"
+      ],
+      "imports": [
+        "@tanstack/react-query",
+        "@/lib/api/media",
+        "@/types/models",
+        "sonner"
+      ],
+      "type": "hook"
+    },
+    "lib/api/client.ts": {
+      "path": "lib/api/client.ts",
+      "exports": [
+        "ApiClient",
+        "apiClient"
+      ],
+      "imports": [
+        "@/lib/constants",
+        "@/lib/auth/tokens",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/people.ts": {
+      "path": "lib/api/people.ts",
+      "exports": [
+        "peopleApi",
+        "getPersonName",
+        "getPersonBirthYear",
+        "getPersonDeathYear",
+        "isPersonLiving",
+        "getGenderLabel"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/families.ts": {
+      "path": "lib/api/families.ts",
+      "exports": [
+        "familiesApi",
+        "getRelationshipLabel",
+        "getFamilyDisplayName"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models"
+      ],
+      "type": "api"
+    },
+    "lib/api/events.ts": {
+      "path": "lib/api/events.ts",
+      "exports": [
+        "EVENT_TYPES",
+        "EventType",
+        "getEvents",
+        "getEvent",
+        "createEvent",
+        "updateEvent",
+        "deleteEvent",
+        "formatEventDate",
+        "getEventTypeInfo"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/places.ts": {
+      "path": "lib/api/places.ts",
+      "exports": [
+        "PLACE_TYPES",
+        "PlaceType",
+        "getPlaces",
+        "getPlace",
+        "createPlace",
+        "updatePlace",
+        "deletePlace",
+        "parseCoordinates",
+        "formatCoordinates",
+        "hasCoordinates",
+        "getPlaceTypeInfo"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/sources.ts": {
+      "path": "lib/api/sources.ts",
+      "exports": [
+        "getSources",
+        "getSource",
+        "createSource",
+        "updateSource",
+        "deleteSource",
+        "getSourceLabel"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/citations.ts": {
+      "path": "lib/api/citations.ts",
+      "exports": [
+        "CONFIDENCE_LEVELS",
+        "getCitations",
+        "getCitation",
+        "createCitation",
+        "updateCitation",
+        "deleteCitation"
+      ],
+      "imports": [
+        "./client",
+        "@/types/models",
+        "@/types/api"
+      ],
+      "type": "api"
+    },
+    "lib/api/repositories.ts": {
+      "path": "lib/api/repositories.ts",
+      "exports": [
+        "REPOSITORY_TYPES",
+        "RepositoryType",
+        "getRepositories",
+        "getRepository",
+        "createRepository",
+        "updateRepository",
+        "deleteRepository",
+        "getRepositoryIcon",
+        "getRepositoryLabel"
+      ],
+      "imports": [
+        "./client",
+        "@/types/api",
+        "@/types/models"
+      ],
+      "type": "api"
+    },
+    "lib/api/notes.ts": {
+      "path": "lib/api/notes.ts",
+      "exports": [
+        "NOTE_TYPES",
+        "NoteType",
+        "getNotes",
+        "getNote",
+        "createNote",
+        "updateNote",
+        "deleteNote",
+        "getNoteIcon",
+        "formatNotePreview"
+      ],
+      "imports": [
+        "./client",
+        "@/types/api",
+        "@/types/models"
+      ],
+      "type": "api"
+    },
+    "lib/api/media.ts": {
+      "path": "lib/api/media.ts",
+      "exports": [
+        "mediaApi",
+        "isMediaImage",
+        "isMediaVideo",
+        "getMediaTypeIcon"
+      ],
+      "imports": [
+        "./client",
+        "@/lib/auth/tokens",
+        "@/lib/constants",
+        "@/types/models"
+      ],
+      "type": "api"
+    },
+    "lib/api/tree.ts": {
+      "path": "lib/api/tree.ts",
+      "exports": [
+        "getTreePeople",
+        "getRelationshipPeople",
+        "getPersonData",
+        "getHomePerson"
+      ],
+      "imports": [
+        "@/lib/api/client",
+        "@/components/charts/base/types",
+        "@/lib/auth/tokens"
+      ],
+      "type": "api"
+    },
+    "lib/auth/tokens.ts": {
+      "path": "lib/auth/tokens.ts",
+      "exports": [
+        "storeAuthTokens",
+        "getAccessToken",
+        "getRefreshToken",
+        "isTokenExpired",
+        "getTokenClaims",
+        "getTreeId",
+        "getPermissionsRaw",
+        "getPermissions",
+        "clearAuthTokens",
+        "fireLogoutEvent",
+        "logout",
+        "isAuthenticated",
+        "AppSettings",
+        "TreeSettings",
+        "getSettings",
+        "getTreeSettings",
+        "updateSettings",
+        "updateTreeSettings",
+        "getHomePerson",
+        "setHomePerson"
+      ],
+      "imports": [
+        "jwt-decode",
+        "@/lib/constants",
+        "@/types/api"
+      ],
+      "type": "auth"
+    },
+    "lib/constants.ts": {
+      "path": "lib/constants.ts",
+      "exports": [
+        "APP_NAME",
+        "APP_VERSION",
+        "API_URL",
+        "MINIMUM_API_VERSION",
+        "ACCESS_TOKEN_EXPIRY_MS",
+        "STORAGE_KEYS",
+        "ROUTES",
+        "PERMISSIONS",
+        "OBJECT_TYPES",
+        "LOADING_STATES",
+        "THEME_OPTIONS",
+        "DEFAULT_PAGE_SIZE",
+        "MAX_PAGE_SIZE"
+      ],
+      "imports": [],
+      "type": "constants"
+    },
+    "lib/utils.ts": {
+      "path": "lib/utils.ts",
+      "exports": [
+        "cn",
+        "formatDate",
+        "getInitials",
+        "debounce"
+      ],
+      "imports": [
+        "clsx",
+        "tailwind-merge"
+      ],
+      "type": "utility"
+    },
+    "lib/charts/types.ts": {
+      "path": "lib/charts/types.ts",
+      "exports": [
+        "ChartNode",
+        "ChartLink",
+        "ChartDimensions",
+        "ChartConfig",
+        "FanChartOptions",
+        "TreeChartOptions"
+      ],
+      "imports": [],
+      "type": "types"
+    },
+    "lib/schemas/common.ts": {
+      "path": "lib/schemas/common.ts",
+      "exports": [
+        "HandleSchema",
+        "GrampsIdSchema",
+        "TimestampSchema",
+        "TagSchema",
+        "DateSchema",
+        "OptionalDateSchema",
+        "UrlSchema",
+        "AttributeSchema",
+        "SourceRefSchema",
+        "NoteRefSchema",
+        "MediaRefSchema",
+        "CoordinatesSchema",
+        "BaseGrampsObjectSchema",
+        "GenderSchema",
+        "ConfidenceLevelSchema",
+        "PrivateSchema",
+        "AddressSchema",
+        "StyledTextTagSchema",
+        "StyledTextSchema",
+        "PaginationParamsSchema",
+        "FilterParamsSchema",
+        "Handle",
+        "GrampsId",
+        "Tag",
+        "GrampsDate",
+        "Url",
+        "Attribute",
+        "SourceRef",
+        "NoteRef",
+        "MediaRef",
+        "Coordinates",
+        "BaseGrampsObject",
+        "Gender",
+        "ConfidenceLevel",
+        "Address",
+        "StyledText",
+        "PaginationParams",
+        "FilterParams"
+      ],
+      "imports": [
+        "zod"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/person.ts": {
+      "path": "lib/schemas/person.ts",
+      "exports": [
+        "SurnameSchema",
+        "NameSchema",
+        "EventRefSchema",
+        "PersonSchema",
+        "CreatePersonSchema",
+        "UpdatePersonSchema",
+        "PersonFormSchema",
+        "PersonFilterSchema",
+        "Person",
+        "CreatePerson",
+        "UpdatePerson",
+        "PersonForm",
+        "PersonFilter",
+        "Name",
+        "Surname",
+        "EventRef"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/family.ts": {
+      "path": "lib/schemas/family.ts",
+      "exports": [
+        "ChildRefSchema",
+        "RelationshipTypeSchema",
+        "ParentRelTypeSchema",
+        "FamilySchema",
+        "CreateFamilySchema",
+        "UpdateFamilySchema",
+        "FamilyFormSchema",
+        "AddChildSchema",
+        "FamilyFilterSchema",
+        "Family",
+        "CreateFamily",
+        "UpdateFamily",
+        "FamilyForm",
+        "FamilyFilter",
+        "ChildRef",
+        "AddChild",
+        "RelationshipType",
+        "ParentRelType"
+      ],
+      "imports": [
+        "zod",
+        "./common",
+        "./person"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/event.ts": {
+      "path": "lib/schemas/event.ts",
+      "exports": [
+        "EventTypeSchema",
+        "EventSchema",
+        "CreateEventSchema",
+        "UpdateEventSchema",
+        "EventFormSchema",
+        "EventFilterSchema",
+        "Event",
+        "CreateEvent",
+        "UpdateEvent",
+        "EventForm",
+        "EventFilter",
+        "EventType"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/place.ts": {
+      "path": "lib/schemas/place.ts",
+      "exports": [
+        "PlaceTypeSchema",
+        "PlaceNameSchema",
+        "PlaceRefSchema",
+        "PlaceSchema",
+        "CreatePlaceSchema",
+        "UpdatePlaceSchema",
+        "PlaceFormSchema",
+        "PlaceFilterSchema",
+        "Place",
+        "CreatePlace",
+        "UpdatePlace",
+        "PlaceForm",
+        "PlaceFilter",
+        "PlaceType",
+        "PlaceName",
+        "PlaceRef"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/source.ts": {
+      "path": "lib/schemas/source.ts",
+      "exports": [
+        "RepositoryRefSchema",
+        "SourceSchema",
+        "CreateSourceSchema",
+        "UpdateSourceSchema",
+        "SourceFormSchema",
+        "SourceFilterSchema",
+        "Source",
+        "CreateSource",
+        "UpdateSource",
+        "SourceForm",
+        "SourceFilter",
+        "RepositoryRef"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/citation.ts": {
+      "path": "lib/schemas/citation.ts",
+      "exports": [
+        "CitationSchema",
+        "CreateCitationSchema",
+        "UpdateCitationSchema",
+        "CitationFormSchema",
+        "CitationFilterSchema",
+        "Citation",
+        "CreateCitation",
+        "UpdateCitation",
+        "CitationForm",
+        "CitationFilter"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/repository.ts": {
+      "path": "lib/schemas/repository.ts",
+      "exports": [
+        "RepositoryTypeSchema",
+        "RepositorySchema",
+        "CreateRepositorySchema",
+        "UpdateRepositorySchema",
+        "RepositoryFormSchema",
+        "RepositoryFilterSchema",
+        "Repository",
+        "CreateRepository",
+        "UpdateRepository",
+        "RepositoryForm",
+        "RepositoryFilter",
+        "RepositoryType"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/note.ts": {
+      "path": "lib/schemas/note.ts",
+      "exports": [
+        "NoteTypeSchema",
+        "NoteFormatSchema",
+        "NoteSchema",
+        "CreateNoteSchema",
+        "UpdateNoteSchema",
+        "NoteFormSchema",
+        "NoteFilterSchema",
+        "Note",
+        "CreateNote",
+        "UpdateNote",
+        "NoteForm",
+        "NoteFilter",
+        "NoteType",
+        "NoteFormat"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/media.ts": {
+      "path": "lib/schemas/media.ts",
+      "exports": [
+        "MimeTypeSchema",
+        "MediaSchema",
+        "CreateMediaSchema",
+        "UpdateMediaSchema",
+        "MediaUploadSchema",
+        "MediaFormSchema",
+        "MediaFilterSchema",
+        "Media",
+        "CreateMedia",
+        "UpdateMedia",
+        "MediaUpload",
+        "MediaForm",
+        "MediaFilter"
+      ],
+      "imports": [
+        "zod",
+        "./common"
+      ],
+      "type": "schema"
+    },
+    "lib/schemas/index.ts": {
+      "path": "lib/schemas/index.ts",
+      "exports": [
+        "* from ./common",
+        "* from ./person",
+        "* from ./family",
+        "* from ./event",
+        "* from ./place",
+        "* from ./source",
+        "* from ./citation",
+        "* from ./repository",
+        "* from ./note",
+        "* from ./media"
+      ],
+      "imports": [],
+      "type": "barrel"
+    },
+    "types/api.ts": {
+      "path": "types/api.ts",
+      "exports": [
+        "ApiResponse",
+        "ApiError",
+        "PaginatedResponse",
+        "TokenClaims",
+        "AuthTokens",
+        "Permission",
+        "Permissions",
+        "DatabaseInfo",
+        "UserSettings",
+        "QueryOptions",
+        "ApiRequestOptions"
+      ],
+      "imports": [],
+      "type": "types"
+    },
+    "types/models.ts": {
+      "path": "types/models.ts",
+      "exports": [
+        "GrampsObject",
+        "Tag",
+        "Date",
+        "Url",
+        "Attribute",
+        "Citation",
+        "SourceRef",
+        "NoteRef",
+        "MediaRef",
+        "Person",
+        "PersonProfile",
+        "Name",
+        "Surname",
+        "Family",
+        "ChildRef",
+        "Event",
+        "EventRef",
+        "Place",
+        "PlaceRef",
+        "PlaceName",
+        "Source",
+        "RepositoryRef",
+        "Repository",
+        "Address",
+        "Note",
+        "StyledTextTag",
+        "Media",
+        "Task",
+        "BlogPost",
+        "DnaMatch",
+        "DnaSegment",
+        "SearchResult"
+      ],
+      "imports": [],
+      "type": "types"
+    },
+    "/Users/vova/gramps-web-next/components/charts/utils/tree-builder.ts": {
+      "exports": [
+        "getPersonByHandle",
+        "getPersonByGrampsId",
+        "getPersonName",
+        "getBirthDate",
+        "getDeathDate",
+        "getPersonImageUrl",
+        "buildAncestorTree",
+        "buildDescendantTree",
+        "buildHourglassTree",
+        "createEmptyNode"
+      ],
+      "imports": [
+        "../base/types"
+      ],
+      "indexed": 1769758056450
+    },
+    "/Users/vova/gramps-web-next/components/charts/ancestor/AncestorTree.tsx": {
+      "exports": [
+        "AncestorTree"
+      ],
+      "imports": [
+        "react",
+        "d3",
+        "../base/types",
+        "@/app/(main)/tree/components/TreeSettings",
+        "@/lib/api/tree",
+        "../utils/tree-builder",
+        "../base/render-person-box",
+        "../base/chart-styles",
+        "../base/ChartToolbar",
+        "../base/PersonPopup",
+        "../base/export-chart"
+      ],
+      "indexed": 1769760026810
+    },
+    "/Users/vova/gramps-web-next/components/charts/relationship/RelationshipGraph.tsx": {
+      "exports": [
+        "RelationshipGraph"
+      ],
+      "imports": [
+        "react",
+        "d3",
+        "@hpcc-js/wasm",
+        "../base/types",
+        "@/app/(main)/tree/components/TreeSettings",
+        "@/lib/api/tree",
+        "../utils/tree-builder",
+        "../base/render-person-box",
+        "../base/chart-styles",
+        "../base/ChartToolbar",
+        "../base/PersonPopup",
+        "../base/export-chart"
+      ],
+      "indexed": 1769760098412
+    },
+    "/Users/vova/gramps-web-next/components/charts/descendant/DescendantTree.tsx": {
+      "exports": [
+        "DescendantTree"
+      ],
+      "imports": [
+        "react",
+        "d3",
+        "../base/types",
+        "@/app/(main)/tree/components/TreeSettings",
+        "@/lib/api/tree",
+        "../utils/tree-builder",
+        "../base/render-person-box",
+        "../base/chart-styles",
+        "../base/ChartToolbar",
+        "../base/PersonPopup",
+        "../base/export-chart"
+      ],
+      "indexed": 1769760059625
+    },
+    "/Users/vova/gramps-web-next/components/charts/base/types.ts": {
+      "exports": [
+        "GENDER_COLORS",
+        "DEFAULT_DIMENSIONS",
+        "DESCENDANT_DIMENSIONS",
+        "PersonNode",
+        "TreeNode",
+        "ChartDimensions",
+        "TreeSettings",
+        "BaseChartProps",
+        "TreeDirection",
+        "TreeLayout"
+      ],
+      "imports": [],
+      "indexed": 1769758976447
+    },
+    "/Users/vova/gramps-web-next/app/(main)/tree/components/TreeControls.tsx": {
+      "exports": [
+        "TreeControls"
+      ],
+      "imports": [
+        "lucide-react",
+        "@/components/ui/button",
+        "@/components/forms/person-selector",
+        "next/link"
+      ],
+      "indexed": 1769759408740
+    },
+    "/Users/vova/gramps-web-next/app/(main)/tree/page.tsx": {
+      "exports": [
+        "default",
+        "TreePage",
+        "TreeView"
+      ],
+      "imports": [
+        "react",
+        "next/navigation",
+        "@/components/ui/tabs",
+        "@/components/charts/ancestor/AncestorTree",
+        "@/components/charts/descendant/DescendantTree",
+        "@/components/charts/relationship/RelationshipGraph",
+        "./components/TreeControls",
+        "./components/TreeSettings",
+        "@/lib/auth/tokens"
+      ],
+      "indexed": 1769759677300
+    }
+  },
+  "updated": 1769761337183
+}

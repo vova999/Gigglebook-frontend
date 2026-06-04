@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updated": 1769760098413,
+  "naming": {},
+  "directories": {
+    "components": {
+      "purpose": "UI components",
+      "files": 68
+    },
+    "utils": {
+      "purpose": "Utility functions",
+      "files": 2
+    },
+    "hooks": {
+      "purpose": "React/custom hooks",
+      "files": 11
+    },
+    "lib": {
+      "purpose": "Utility functions",
+      "files": 26
+    },
+    "api": {
+      "purpose": "API endpoints",
+      "files": 11
+    },
+    "types": {
+      "purpose": "TypeScript types",
+      "files": 2
+    }
+  },
+  "suffixes": {}
+}

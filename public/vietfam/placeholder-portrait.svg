@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240" role="img" aria-label="Ancestor portrait placeholder">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EDE3CF"></stop>
+      <stop offset="100%" stop-color="#D9CBB0"></stop>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.4" r="0.7">
+      <stop offset="60%" stop-color="rgba(0,0,0,0)"></stop>
+      <stop offset="100%" stop-color="rgba(58,48,36,0.18)"></stop>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="200" height="240" fill="url(#paper)"></rect>
+  
+  <g fill="#8A7A5A" opacity="0.6">
+    
+    <path d="M40 240 C40 200 60 175 100 175 C140 175 160 200 160 240 Z"></path>
+    
+    <ellipse cx="100" cy="125" rx="34" ry="42"></ellipse>
+  </g>
+  <rect x="0" y="0" width="200" height="240" fill="url(#vignette)"></rect>
+  
+  <g stroke="#6E5326" stroke-width="0.8" fill="none" opacity="0.5">
+    <path d="M8 8 L8 16 M8 8 L16 8"></path>
+    <path d="M192 8 L192 16 M192 8 L184 8"></path>
+    <path d="M8 232 L8 224 M8 232 L16 232"></path>
+    <path d="M192 232 L192 224 M192 232 L184 232"></path>
+  </g>
+</svg>

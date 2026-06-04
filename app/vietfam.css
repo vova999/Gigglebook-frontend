@@ -1,0 +1,229 @@
+/* =========================================================
+   VietFam design tokens — SCOPED to the .vietfam subtree so
+   the rest of the app (shadcn brown theme) is untouched.
+   Voice: editorial + cultural. Calm warm neutrals (paper,
+   bone, rice) with restrained Vietnamese accents (lacquer
+   red, jade, bronze). Serif display + humanist sans body.
+   Source: VietFam handoff bundle (colors_and_type.css).
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;450;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+.vietfam {
+  /* ---------- Color: Paper (warm neutrals) ---------- */
+  --paper-0: #fbf7f0;
+  --paper-50: #f6efe2;
+  --paper-100: #ede3cf;
+  --paper-200: #d9cbb0;
+  --paper-300: #b8a684;
+  --paper-400: #8a7a5a;
+  --paper-500: #5c4f3a;
+  --paper-700: #3a3024;
+  --paper-900: #1f1a12;
+
+  /* ---------- Color: Ink (cool neutrals) ---------- */
+  --ink-0: #ffffff;
+  --ink-50: #f4f2ee;
+  --ink-100: #e6e2da;
+  --ink-300: #a8a096;
+  --ink-500: #6b6358;
+  --ink-700: #2e2a22;
+  --ink-900: #14110b;
+
+  /* ---------- Color: Lacquer (primary accent) ---------- */
+  --lacquer-50: #fbedea;
+  --lacquer-100: #f4d3cc;
+  --lacquer-300: #d98a7c;
+  --lacquer-500: #b23a2a;
+  --lacquer-600: #962f22;
+  --lacquer-700: #6e2218;
+  --lacquer-900: #3a130d;
+
+  /* ---------- Color: Jade (secondary accent — "alive") ---------- */
+  --jade-50: #eaf1ec;
+  --jade-100: #cfded3;
+  --jade-300: #7fa38b;
+  --jade-500: #3c6b53;
+  --jade-700: #224432;
+  --jade-900: #11231a;
+
+  /* ---------- Color: Bronze (lineage markers, dates) ---------- */
+  --bronze-100: #eadbbe;
+  --bronze-300: #c9a368;
+  --bronze-500: #9c7a3e;
+  --bronze-700: #6e5326;
+
+  /* ---------- Semantic colors ---------- */
+  --vf-bg: var(--paper-0);
+  --vf-bg-elevated: var(--ink-0);
+  --vf-bg-subtle: var(--paper-50);
+  --vf-bg-muted: var(--paper-100);
+  --vf-bg-inverse: var(--paper-900);
+
+  --vf-fg-1: var(--paper-900);
+  --vf-fg-2: var(--paper-700);
+  --vf-fg-3: var(--paper-500);
+  --vf-fg-4: var(--paper-400);
+
+  --vf-border: rgba(58, 48, 36, 0.1);
+  --vf-border-strong: rgba(58, 48, 36, 0.18);
+  --vf-border-rule: rgba(58, 48, 36, 0.28);
+  --vf-divider: rgba(58, 48, 36, 0.06);
+
+  --vf-accent: var(--lacquer-500);
+  --vf-accent-hover: var(--lacquer-600);
+  --vf-accent-press: var(--lacquer-700);
+  --vf-accent-soft: var(--lacquer-50);
+
+  /* ---------- Type families ---------- */
+  --vf-font-display: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+  --vf-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --vf-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ---------- Shadows (warm-tinted) ---------- */
+  --vf-shadow-xs: 0 1px 2px rgba(58, 48, 36, 0.06);
+  --vf-shadow-sm: 0 2px 6px rgba(58, 48, 36, 0.07), 0 1px 2px rgba(58, 48, 36, 0.05);
+  --vf-shadow-md: 0 8px 20px rgba(58, 48, 36, 0.08), 0 2px 6px rgba(58, 48, 36, 0.05);
+  --vf-shadow-lg: 0 18px 40px rgba(58, 48, 36, 0.1), 0 4px 10px rgba(58, 48, 36, 0.06);
+
+  --vf-ease: cubic-bezier(0.32, 0.72, 0.24, 1);
+
+  background: var(--vf-bg);
+  color: var(--vf-fg-2);
+  font-family: var(--vf-font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- Typography helpers ---------- */
+.vietfam .vf-display {
+  font-family: var(--vf-font-display);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--vf-fg-1);
+}
+.vietfam .vf-serif {
+  font-family: var(--vf-font-display);
+}
+.vietfam .vf-mono {
+  font-family: var(--vf-font-mono);
+}
+.vietfam .vf-eyebrow {
+  font-family: var(--vf-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bronze-500);
+}
+.vietfam .vf-lede {
+  font-family: var(--vf-font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--vf-fg-2);
+}
+
+/* Section mark "I · Title" */
+.vietfam .vf-section-mark {
+  font-family: var(--vf-font-mono);
+  font-size: 11px;
+  color: var(--bronze-500);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.vietfam .vf-section-mark::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--bronze-300);
+  display: inline-block;
+}
+
+/* ---------- Buttons ---------- */
+.vietfam .vf-btn {
+  font-family: var(--vf-font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 220ms var(--vf-ease);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  line-height: 1;
+}
+.vietfam .vf-btn-primary {
+  background: var(--lacquer-500);
+  color: #fff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 4px 10px rgba(178, 58, 42, 0.18);
+}
+.vietfam .vf-btn-primary:hover {
+  background: var(--lacquer-600);
+  transform: translateY(-1px);
+}
+.vietfam .vf-btn-secondary {
+  background: transparent;
+  color: var(--vf-fg-1);
+  border-color: var(--vf-border-strong);
+}
+.vietfam .vf-btn-secondary:hover {
+  background: var(--paper-50);
+  border-color: var(--paper-300);
+}
+.vietfam .vf-btn-ghost {
+  background: transparent;
+  color: var(--vf-fg-2);
+}
+.vietfam .vf-btn-ghost:hover {
+  color: var(--vf-accent);
+}
+
+/* alive dot */
+.vietfam .vf-alive {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--jade-500);
+  box-shadow: 0 0 0 3px rgba(60, 107, 83, 0.16);
+}
+
+/* home record cards */
+.vietfam .vf-record-card:hover {
+  border-color: var(--paper-300);
+  box-shadow: var(--vf-shadow-md);
+  transform: translateY(-2px);
+}
+
+/* blend the (shadcn) root-person selector trigger into the paper theme */
+.vietfam .vf-root-selector button {
+  background: var(--vf-bg-elevated);
+  border-color: var(--vf-border);
+  color: var(--vf-fg-1);
+  font-family: var(--vf-font-sans);
+}
+.vietfam .vf-root-selector button:hover {
+  border-color: var(--paper-300);
+}
+
+.vietfam ::selection {
+  background: var(--lacquer-100);
+  color: var(--paper-900);
+}
+.vietfam .vf-tnum {
+  font-variant-numeric: tabular-nums;
+}

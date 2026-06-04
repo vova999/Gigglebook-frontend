@@ -1,180 +1,271 @@
 'use client'
 
+import '@/app/vietfam.css'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AncestorTree } from '@/components/charts/ancestor/AncestorTree'
-import { DescendantTree } from '@/components/charts/descendant/DescendantTree'
+import Link from 'next/link'
+import { Network, CircleDot, Home, Settings, Crown } from 'lucide-react'
 import { RelationshipGraph } from '@/components/charts/relationship/RelationshipGraph'
-import { TreeControls } from './components/TreeControls'
+import { FanChart } from '@/components/charts/fan/FanChart'
+import { PersonSelector } from '@/components/forms/person-selector'
+import { usePeople } from '@/hooks/use-people'
+import { getHomePerson } from '@/lib/auth/tokens'
 import { TreeSettingsDialog } from './components/TreeSettings'
-import { getHomePerson, setHomePerson } from '@/lib/auth/tokens'
+import { PersonPanel } from './components/PersonPanel'
 
-export type TreeView = 'ancestor' | 'descendant' | 'hourglass' | 'relationship' | 'fan'
+type TreeView = 'family' | 'fan'
 
 export default function TreePage() {
   const searchParams = useSearchParams()
-  const [activeView, setActiveView] = useState<TreeView>('ancestor')
+  const [view, setView] = useState<TreeView>('family')
+  const [rootPersonId, setRootPersonId] = useState<string | null>(null)
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null)
-  const [navigationHistory, setNavigationHistory] = useState<string[]>([])
-  const [historyIndex, setHistoryIndex] = useState(-1)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // Load initial person from URL or use home person
+  const { totalCount } = usePeople({ pageSize: 1 })
+
+  // Initialise root from URL ?person / ?view, else the stored home person.
   useEffect(() => {
-    const personId = searchParams.get('person')
-    const view = searchParams.get('view') as TreeView
-
-    if (view && ['ancestor', 'descendant', 'hourglass', 'relationship', 'fan'].includes(view)) {
-      setActiveView(view)
-    }
-
-    if (personId) {
-      setSelectedPersonId(personId)
-      setNavigationHistory([personId])
-      setHistoryIndex(0)
+    const personParam = searchParams.get('person')
+    const viewParam = searchParams.get('view') as TreeView | null
+    if (viewParam === 'family' || viewParam === 'fan') setView(viewParam)
+    if (personParam) {
+      setRootPersonId(personParam)
     } else {
-      // Load home person from tree settings
-      const homePerson = getHomePerson()
-      if (homePerson) {
-        setSelectedPersonId(homePerson)
-        setNavigationHistory([homePerson])
-        setHistoryIndex(0)
-      }
+      const home = getHomePerson()
+      if (home) setRootPersonId(home)
     }
   }, [searchParams])
 
-  const handlePersonSelect = (personId: string) => {
-    // Add to history
-    const newHistory = navigationHistory.slice(0, historyIndex + 1)
-    newHistory.push(personId)
-
-    // Keep only last 100 items
-    if (newHistory.length > 100) {
-      newHistory.shift()
-    }
-
-    setNavigationHistory(newHistory)
-    setHistoryIndex(newHistory.length - 1)
-    setSelectedPersonId(personId)
-
-    // Update URL
+  const pushUrl = (root: string, v: TreeView) => {
     const params = new URLSearchParams(window.location.search)
-    params.set('person', personId)
-    params.set('view', activeView)
-    window.history.pushState(null, '', `?${params.toString()}`)
+    params.set('person', root)
+    params.set('view', v)
+    window.history.replaceState(null, '', `?${params.toString()}`)
   }
 
-  const handleBack = () => {
-    if (historyIndex > 0) {
-      const newIndex = historyIndex - 1
-      setHistoryIndex(newIndex)
-      setSelectedPersonId(navigationHistory[newIndex])
-    }
+  const handleSetRoot = (grampsId?: string) => {
+    if (!grampsId) return
+    setRootPersonId(grampsId)
+    setSelectedPersonId(null)
+    pushUrl(grampsId, view)
   }
 
-  const handleForward = () => {
-    if (historyIndex < navigationHistory.length - 1) {
-      const newIndex = historyIndex + 1
-      setHistoryIndex(newIndex)
-      setSelectedPersonId(navigationHistory[newIndex])
-    }
-  }
+  const handleSelect = (grampsId: string) => setSelectedPersonId(grampsId)
 
   const handleHome = () => {
-    const homePerson = getHomePerson()
-    if (homePerson && homePerson !== selectedPersonId) {
-      handlePersonSelect(homePerson)
-    }
+    const home = getHomePerson()
+    if (home) handleSetRoot(home)
   }
 
-  const renderTreeView = () => {
-    if (!selectedPersonId) {
-      return (
-        <div className="flex items-center justify-center h-[600px] text-muted-foreground">
-          <p>Please select a person to view the family tree</p>
-        </div>
-      )
-    }
-
-    // Render the appropriate tree view based on active tab
-    switch (activeView) {
-      case 'ancestor':
-        return (
-          <div className="w-full h-[600px]">
-            <AncestorTree personId={selectedPersonId} onPersonSelect={handlePersonSelect} />
-          </div>
-        )
-      case 'descendant':
-        return (
-          <div className="w-full h-[600px]">
-            <DescendantTree personId={selectedPersonId} onPersonSelect={handlePersonSelect} />
-          </div>
-        )
-      case 'relationship':
-        return (
-          <div className="w-full h-[600px]">
-            <RelationshipGraph personId={selectedPersonId} onPersonSelect={handlePersonSelect} />
-          </div>
-        )
-      case 'hourglass':
-      case 'fan':
-        // TODO: Implement other tree views
-        return (
-          <div className="flex items-center justify-center h-[600px] text-muted-foreground">
-            <p>{activeView.charAt(0).toUpperCase() + activeView.slice(1)} view coming soon...</p>
-          </div>
-        )
-      default:
-        return null
-    }
+  const switchView = (v: TreeView) => {
+    setView(v)
+    if (rootPersonId) pushUrl(rootPersonId, v)
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="mb-2 text-3xl font-bold tracking-tight">Family Tree</h1>
-        <p className="text-muted-foreground">
-          Explore your family connections through interactive visualizations
-        </p>
+    <div
+      className="vietfam"
+      style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 4rem)', overflow: 'hidden' }}
+    >
+      {/* ---------------- Header ---------------- */}
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          padding: '12px 24px',
+          borderBottom: '1px solid var(--vf-border)',
+          background: 'var(--vf-bg-elevated)',
+          flex: '0 0 auto',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/vietfam/logomark.svg" alt="" width={22} height={22} />
+          <span style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 19, color: 'var(--vf-fg-1)', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
+            The family tree
+          </span>
+          <span
+            style={{
+              marginLeft: 4,
+              paddingLeft: 16,
+              borderLeft: '1px solid var(--vf-border)',
+              fontFamily: 'var(--vf-font-mono)',
+              fontSize: 9,
+              letterSpacing: '0.16em',
+              color: 'var(--bronze-500)',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {totalCount || '—'} people
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* View switcher */}
+          <div style={{ display: 'flex', gap: 2, background: 'var(--vf-bg-subtle)', padding: 3, borderRadius: 10 }}>
+            <ViewBtn active={view === 'family'} onClick={() => switchView('family')} icon={<Network size={14} />} label="Family" />
+            <ViewBtn active={view === 'fan'} onClick={() => switchView('fan')} icon={<CircleDot size={14} />} label="Fan" />
+          </div>
+
+          <button className="vf-btn vf-btn-ghost" style={{ fontSize: 12, padding: '7px 12px' }} onClick={() => setSettingsOpen(true)}>
+            <Settings size={14} /> Settings
+          </button>
+        </div>
+      </header>
+
+      {/* ---------------- Toolbar (root person control) ---------------- */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 14,
+          padding: '10px 24px',
+          borderBottom: '1px solid var(--vf-border)',
+          background: 'var(--vf-bg)',
+          flex: '0 0 auto',
+        }}
+      >
+        <span className="vf-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Crown size={13} style={{ color: 'var(--lacquer-500)' }} /> Root person
+        </span>
+        <div style={{ minWidth: 260 }}>
+          <PersonSelector
+            value={rootPersonId ?? undefined}
+            onChange={handleSetRoot}
+            useGrampsId
+            label=""
+            placeholder="Search for a root person…"
+            className="vf-root-selector"
+          />
+        </div>
+        <button className="vf-btn vf-btn-secondary" style={{ fontSize: 12, padding: '8px 12px' }} onClick={handleHome} title="Reset to your home person">
+          <Home size={14} /> Home
+        </button>
+        <span style={{ marginLeft: 'auto', fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 13, color: 'var(--vf-fg-3)' }}>
+          {view === 'family' ? 'Relationships around the root person' : 'Ancestor fan from the root person'}
+        </span>
       </div>
 
-      {/* Chart Tabs */}
-      <Tabs value={activeView} onValueChange={(v) => setActiveView(v as TreeView)} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="ancestor">Ancestor Tree</TabsTrigger>
-          <TabsTrigger value="descendant">Descendant Tree</TabsTrigger>
-          <TabsTrigger value="hourglass">Hourglass</TabsTrigger>
-          <TabsTrigger value="relationship">Relationship</TabsTrigger>
-          <TabsTrigger value="fan">Fan Chart</TabsTrigger>
-        </TabsList>
+      {/* ---------------- Canvas ---------------- */}
+      <div style={{ position: 'relative', flex: 1, overflow: 'hidden', background: 'var(--vf-bg)' }}>
+        {/* subtle paper grid */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: 'linear-gradient(rgba(58,48,36,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(58,48,36,0.05) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+            pointerEvents: 'none',
+          }}
+        />
 
-        <TabsContent value={activeView} className="space-y-4">
-          <div className="relative">
-            {/* Navigation Controls */}
-            <TreeControls
-              onBack={handleBack}
-              onForward={handleForward}
-              onHome={handleHome}
-              onSettings={() => setSettingsOpen(true)}
-              canGoBack={historyIndex > 0}
-              canGoForward={historyIndex < navigationHistory.length - 1}
-              selectedPersonId={selectedPersonId}
-            />
-
-            {/* Tree Visualization */}
-            {renderTreeView()}
+        {!rootPersonId ? (
+          <EmptyState onPick={handleSetRoot} />
+        ) : (
+          <div style={{ position: 'absolute', inset: 0 }}>
+            {view === 'family' ? (
+              <RelationshipGraph key={`family-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} />
+            ) : (
+              <FanChart key={`fan-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} />
+            )}
           </div>
-        </TabsContent>
-      </Tabs>
+        )}
 
-      {/* Settings Dialog */}
-      <TreeSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        activeView={activeView}
-      />
+        {/* Legend */}
+        {rootPersonId && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 20,
+              bottom: 20,
+              background: 'var(--vf-bg-elevated)',
+              border: '1px solid var(--vf-border)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              boxShadow: 'var(--vf-shadow-sm)',
+              fontSize: 11,
+              color: 'var(--vf-fg-3)',
+              display: 'flex',
+              gap: 16,
+              alignItems: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="vf-alive" style={{ width: 8, height: 8 }} /> Living
+            </span>
+            <span style={{ fontFamily: 'var(--vf-font-mono)', letterSpacing: '0.08em' }}>Pan · drag · Zoom · scroll</span>
+          </div>
+        )}
+
+        {/* Person detail panel */}
+        {selectedPersonId && (
+          <PersonPanel
+            grampsId={selectedPersonId}
+            isRoot={selectedPersonId === rootPersonId}
+            onClose={() => setSelectedPersonId(null)}
+            onSetRoot={handleSetRoot}
+            onSelectPerson={handleSelect}
+          />
+        )}
+      </div>
+
+      <TreeSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} activeView={view === 'family' ? 'relationship' : 'fan'} />
+    </div>
+  )
+}
+
+function ViewBtn({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 7,
+        padding: '7px 14px',
+        border: 'none',
+        borderRadius: 7,
+        cursor: 'pointer',
+        fontFamily: 'var(--vf-font-sans)',
+        fontSize: 13,
+        fontWeight: active ? 600 : 450,
+        background: active ? 'var(--lacquer-500)' : 'transparent',
+        color: active ? '#fff' : 'var(--vf-fg-2)',
+        boxShadow: active ? '0 2px 6px rgba(178,58,42,0.22)' : 'none',
+        transition: 'all 180ms var(--vf-ease)',
+      }}
+    >
+      {icon}
+      {label}
+    </button>
+  )
+}
+
+function EmptyState({ onPick }: { onPick: (grampsId?: string) => void }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
+        <div className="vf-eyebrow" style={{ marginBottom: 12 }}>· Begin the tree</div>
+        <h2 style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 34, lineHeight: 1.1, color: 'var(--vf-fg-1)', margin: '0 0 10px' }}>
+          Choose a <em style={{ color: 'var(--lacquer-600)' }}>root person</em> to begin.
+        </h2>
+        <p style={{ fontSize: 14, color: 'var(--vf-fg-3)', margin: '0 0 20px' }}>
+          The tree grows outward from whoever you place at its centre. You can change them at any time.
+        </p>
+        <div style={{ display: 'inline-block', minWidth: 280, textAlign: 'left' }}>
+          <PersonSelector onChange={onPick} useGrampsId label="" placeholder="Search for a person…" />
+        </div>
+        <div style={{ marginTop: 18 }}>
+          <Link href="/people" style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 14, color: 'var(--vf-fg-3)' }}>
+            Or browse all people →
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

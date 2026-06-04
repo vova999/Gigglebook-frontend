@@ -72,9 +72,11 @@ export interface ChartDimensions {
 }
 
 export interface TreeSettings {
-  maxAncestorGenerations: number
-  maxDescendantGenerations: number
   maxDegreeOfSeparation: number
+  // When false (default) the family view shows only the blood pedigree (plus
+  // spouses married directly to a placed person). When true it also shows the
+  // detached in-law fragments the degree-of-separation query returns.
+  showInLaws: boolean
   maxImagesDisplayed: number
   nameDisplayFormat: 'surname-first' | 'given-first'
   fanChartColorScheme: 'events' | 'notes' | 'birth' | 'death' | 'age' | 'surname' | 'religion' | 'frequency'

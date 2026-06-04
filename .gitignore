@@ -47,3 +47,7 @@ test-results/
 playwright-report/
 playwright/.cache/
 
+
+# Separate nested project / personal files (excluded from frontend repo)
+/genealogy
+/dataino.json

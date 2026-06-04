@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
+import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,9 +22,8 @@ import {
 } from '@/components/ui/select'
 
 interface TreeSettings {
-  maxAncestorGenerations: number
-  maxDescendantGenerations: number
   maxDegreeOfSeparation: number
+  showInLaws: boolean
   maxImagesDisplayed: number
   nameDisplayFormat: 'surname-first' | 'given-first'
   fanChartColorScheme: 'events' | 'notes' | 'birth' | 'death' | 'age' | 'surname' | 'religion' | 'frequency'
@@ -41,9 +41,8 @@ export function TreeSettingsDialog({
   activeView,
 }: TreeSettingsDialogProps) {
   const [settings, setSettings] = useState<TreeSettings>({
-    maxAncestorGenerations: 3,
-    maxDescendantGenerations: 1,
     maxDegreeOfSeparation: 2,
+    showInLaws: false,
     maxImagesDisplayed: 50,
     nameDisplayFormat: 'surname-first',
     fanChartColorScheme: 'events',
@@ -68,9 +67,8 @@ export function TreeSettingsDialog({
 
   const handleReset = () => {
     const defaultSettings: TreeSettings = {
-      maxAncestorGenerations: 3,
-      maxDescendantGenerations: 1,
       maxDegreeOfSeparation: 2,
+      showInLaws: false,
       maxImagesDisplayed: 50,
       nameDisplayFormat: 'surname-first',
       fanChartColorScheme: 'events',
@@ -89,76 +87,50 @@ export function TreeSettingsDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Ancestor Generations (for ancestor, hourglass views) */}
-          {['ancestor', 'hourglass'].includes(activeView) && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="ancestor-gen">
-                  Max Ancestor Generations
-                </Label>
-                <span className="text-sm text-muted-foreground">
-                  {settings.maxAncestorGenerations}
-                </span>
-              </div>
-              <Slider
-                id="ancestor-gen"
-                min={1}
-                max={10}
-                step={1}
-                value={[settings.maxAncestorGenerations]}
-                onValueChange={([value]) =>
-                  setSettings({ ...settings, maxAncestorGenerations: value })
-                }
-              />
-            </div>
-          )}
-
-          {/* Descendant Generations (for descendant, hourglass views) */}
-          {['descendant', 'hourglass'].includes(activeView) && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="descendant-gen">
-                  Max Descendant Generations
-                </Label>
-                <span className="text-sm text-muted-foreground">
-                  {settings.maxDescendantGenerations}
-                </span>
-              </div>
-              <Slider
-                id="descendant-gen"
-                min={1}
-                max={10}
-                step={1}
-                value={[settings.maxDescendantGenerations]}
-                onValueChange={([value]) =>
-                  setSettings({ ...settings, maxDescendantGenerations: value })
-                }
-              />
-            </div>
-          )}
-
-          {/* Degree of Separation (for relationship view) */}
+          {/* Degree of Separation + in-law toggle (for relationship view) */}
           {activeView === 'relationship' && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="degree-sep">
-                  Max Degree of Separation
-                </Label>
-                <span className="text-sm text-muted-foreground">
-                  {settings.maxDegreeOfSeparation}
-                </span>
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="degree-sep">
+                    Max Degree of Separation
+                  </Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.maxDegreeOfSeparation}
+                  </span>
+                </div>
+                <Slider
+                  id="degree-sep"
+                  min={1}
+                  max={5}
+                  step={1}
+                  value={[settings.maxDegreeOfSeparation]}
+                  onValueChange={([value]) =>
+                    setSettings({ ...settings, maxDegreeOfSeparation: value })
+                  }
+                />
               </div>
-              <Slider
-                id="degree-sep"
-                min={1}
-                max={5}
-                step={1}
-                value={[settings.maxDegreeOfSeparation]}
-                onValueChange={([value]) =>
-                  setSettings({ ...settings, maxDegreeOfSeparation: value })
-                }
-              />
-            </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="show-inlaws"
+                    checked={settings.showInLaws}
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, showInLaws: checked === true })
+                    }
+                  />
+                  <Label htmlFor="show-inlaws" className="font-normal">
+                    Show detached in-laws
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Off shows just the blood family tree. On also shows in-law
+                  relatives the degree-of-separation search returns but who
+                  aren&apos;t part of the pedigree.
+                </p>
+              </div>
+            </>
           )}
 
           {/* Max Images */}
@@ -267,9 +239,8 @@ export function getTreeSettings(): TreeSettings {
 
   // Return defaults
   return {
-    maxAncestorGenerations: 3,
-    maxDescendantGenerations: 1,
     maxDegreeOfSeparation: 2,
+    showInLaws: false,
     maxImagesDisplayed: 50,
     nameDisplayFormat: 'surname-first',
     fanChartColorScheme: 'events',
