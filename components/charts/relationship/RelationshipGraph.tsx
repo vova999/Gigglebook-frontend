@@ -30,11 +30,12 @@ const ROW_SPACING = 280 // top-to-top distance between generation rows
 const SPOUSE_GAP = 24 // edge gap between two spouses in a couple
 const SPOUSE_STEP = CARD_W + SPOUSE_GAP // 162 — left-to-left of a couple
 const SIBLING_GAP = 48 // edge gap between siblings (step = CARD_W + gap = 186)
-const SUBTREE_GAP = 120 // gap between separate family units / cousin blocks
-const TREE_GAP = 120 // gap between disconnected lineage blocks (separate apex trees)
 const CORNER_R = 30 // child-rail rounded-corner radius
 const MARRIAGE_BAR_DY = 148.5 // marriage bar, measured down from card top
 const CHILD_RAIL_DY = 221.5 // child rail, measured down from parent card top
+const SPOUSE_RAISE = 18 // a reach-over marriage bar is lifted this much per in-between spouse
+const T_STUB = 9 // length of the little T tick at each card edge a raised bar passes
+const TICK_GAP = 5 // nudge the T tick this far into the gap, clear of the card border
 
 const GENDER_COLOR = (g?: number) =>
   g === 1 ? '#17B4CE' : g === 0 ? '#FC8181' : '#CCCCCC'
@@ -54,7 +55,7 @@ interface FamilyLite {
   divorced: boolean
 }
 
-export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseChartProps) {
+export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, settings }: BaseChartProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [people, setPeople] = useState<PersonNode[]>([])
@@ -70,8 +71,12 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       setError(null)
       try {
         const treeSettings = { ...getTreeSettings(), ...settings }
-        // The family tree is bounded purely by degree of separation from the root.
-        const degrees = Math.max(treeSettings.maxDegreeOfSeparation ?? 2, 2)
+        // N = generations shown above & below; the kinship membership is then
+        // computed client-side. The candidate fetch must reach FURTHER than N
+        // (a cousin is 4 degrees away, and uncle/cousin subtrees descend N more
+        // rows), so the degree-of-separation query is widened to N + 4.
+        const n = Math.min(Math.max(treeSettings.maxDegreeOfSeparation ?? 2, 1), 5)
+        const degrees = Math.min(n + 4, 9)
         const data = await getRelationshipPeople(personId, degrees, 'en')
         if (cancelled) return
         if (!data || data.length === 0) {
@@ -99,7 +104,6 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
 
     const treeSettings = { ...getTreeSettings(), ...settings }
     const nameFormat = treeSettings.nameDisplayFormat ?? 'surname-first'
-    const showInLaws = treeSettings.showInLaws ?? false
 
     // ----- Indexes --------------------------------------------------------
     const byHandle = new Map<string, PersonNode>()
@@ -141,51 +145,117 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     }
 
     // ----- Layout state ---------------------------------------------------
-    // The chart shows EVERY fetched person — everyone within the chosen degree
-    // of separation — laid out as a MyHeritage-style side-split pedigree:
-    //   1. BFS from the root gives every reachable person a generation (row):
-    //      +1 per step up, -1 per step down, same row for a spouse.
-    //   2. Lay out the X axis as recursively side-split bands: the focus
-    //      person's father's whole lineage (his siblings, their descendants and
-    //      his ancestors) occupies a disjoint band to the LEFT, the mother's a
-    //      band to the RIGHT, and the split repeats at every couple going up.
-    //      Each recursive call lays its cards out in a LOCAL x-space and returns
-    //      a `Block` whose extent is kept in sync through shift()/union(); bands
-    //      are then placed in disjoint x-ranges so connector lines never cross
-    //      and the children of different families never mix.
+    // The chart is a kinship-bounded pedigree, NOT "everyone within N degrees".
+    // Membership is a precise set of blood relatives (plus the spouses that
+    // marry directly into it), tagged with a generation (row), then laid out as
+    // a MyHeritage-style side-split pedigree (paternal band left, maternal
+    // right, the split repeating at every couple going up).
     const pos = new Map<string, XY>()
     const placed = new Set<string>()
 
-    // ----- 1. Generation (row) for every reachable person ------------------
+    // ----- 1. Kinship membership + generation (row) ------------------------
+    // N = generations shown above AND below the focus person (single setting).
+    // Who is included (focus = "me"):
+    //   gen  0 : me, all my spouses, (half-)siblings + their spouses, cousins
+    //   gen -k : all descendants + spouses of me, my siblings (nieces/nephews)
+    //            and my uncles/aunts (cousins and below) — down to -N
+    //   gen +1 : parents; half-siblings' other parent; uncles/aunts (parents'
+    //            full siblings) + their spouses; half-uncles/aunts + spouses
+    //   gen +2 : half-uncle/aunt's other parent (a grandparent's other spouse);
+    //            grandparents (direct only) — when N >= 2
+    //   gen +k : direct ancestors only (no collateral above the parent level)
+    // No in-law families: a married-in spouse is a leaf — we never fan out
+    // their separate ancestry.
+    const N = Math.min(Math.max(treeSettings.maxDegreeOfSeparation ?? 2, 1), 5)
     const gen = new Map<string, number>()
-    gen.set(rootHandle, 0)
-    const queue: string[] = [rootHandle]
-    while (queue.length > 0) {
-      const h = queue.shift()!
-      const g = gen.get(h)!
-      // Parents sit one row up.
-      const { father, mother } = parentsOf(h)
-      ;[father, mother].forEach((p) => {
-        if (p && byHandle.has(p) && !gen.has(p)) {
-          gen.set(p, g + 1)
-          queue.push(p)
-        }
-      })
-      // Spouses share the row; children sit one row down.
+    const setGen = (h: string | null | undefined, g: number) => {
+      if (h && byHandle.has(h) && !gen.has(h)) gen.set(h, g)
+    }
+    const spouseOf = (f: FamilyLite, h: string) => (f.father === h ? f.mother : f.father)
+
+    // A person's whole descendant subtree: every marriage's spouse (same row,
+    // as a leaf) plus every child one row down, recursing until the -N floor.
+    const addDescendants = (h: string, g: number) => {
       familiesOf(h).forEach((f) => {
-        const spouse = f.father === h ? f.mother : f.father
-        if (spouse && byHandle.has(spouse) && !gen.has(spouse)) {
-          gen.set(spouse, g)
-          queue.push(spouse)
-        }
+        setGen(spouseOf(f, h), g) // spouse marries in — leaf, no in-law family
+        if (g - 1 < -N) return
         f.children.forEach((c) => {
-          if (byHandle.has(c) && !gen.has(c)) {
-            gen.set(c, g - 1)
-            queue.push(c)
-          }
+          if (!byHandle.has(c) || gen.has(c)) return
+          setGen(c, g - 1)
+          addDescendants(c, g - 1)
         })
       })
     }
+
+    // me + my spouses + all my descendants
+    gen.set(rootHandle, 0)
+    addDescendants(rootHandle, 0)
+
+    // my parents (gen 1) and the direct ancestor spine above them (direct only)
+    const myParents = [parentsOf(rootHandle).father, parentsOf(rootHandle).mother]
+      .filter((p): p is string => !!p && byHandle.has(p))
+    myParents.forEach((p) => setGen(p, 1))
+
+    // my (half-)siblings (gen 0), each with their own full descendant subtree
+    // (spouses + nieces/nephews, down to -N) — symmetric with how uncles/aunts
+    // are expanded — plus each half-sibling's other parent (gen 1)
+    myParents.forEach((par) => {
+      familiesOf(par).forEach((f) => {
+        const other = spouseOf(f, par)
+        const isHalf = !!other && !myParents.includes(other)
+        f.children.forEach((c) => {
+          if (!byHandle.has(c) || c === rootHandle || gen.has(c)) return
+          setGen(c, 0) // (half-)sibling
+          addDescendants(c, 0) // their spouses + nieces/nephews, down to -N
+        })
+        if (isHalf) setGen(other, 1) // step-parent of a half-sibling
+      })
+    })
+
+    // PARENT-LEVEL collateral only: uncles/aunts = my parents' siblings, with
+    // their full descendant subtrees (cousins and below). Half-uncles/aunts and
+    // a half-uncle's other parent require the grandparent spine, so they appear
+    // only once grandparents are shown (N >= 2).
+    myParents.forEach((par) => {
+      const grandparents = [parentsOf(par).father, parentsOf(par).mother]
+        .filter((g): g is string => !!g && byHandle.has(g))
+      grandparents.forEach((gp) => {
+        familiesOf(gp).forEach((f) => {
+          const coParent = spouseOf(f, gp)
+          const isFullFam = !!coParent && grandparents.includes(coParent)
+          if (!isFullFam && N < 2) return // half-uncle branch needs the grandparent row
+          if (!isFullFam && coParent) setGen(coParent, 2) // step-grandparent (gen 2)
+          f.children.forEach((u) => {
+            if (!byHandle.has(u) || u === par || gen.has(u)) return
+            setGen(u, 1) // uncle / aunt (or half-uncle/aunt)
+            addDescendants(u, 1) // their spouses + cousins + below, down to -N
+          })
+        })
+      })
+    })
+
+    // direct ancestor spine: grandparents .. great^k-grandparents, up to gen N
+    let spine = myParents
+    for (let level = 2; level <= N; level++) {
+      const next: string[] = []
+      spine.forEach((p) => {
+        ;[parentsOf(p).father, parentsOf(p).mother].forEach((a) => {
+          if (a && byHandle.has(a) && !gen.has(a)) {
+            gen.set(a, level)
+            next.push(a)
+          }
+        })
+      })
+      spine = next
+    }
+
+    // `gen` is the membership set (the single source of truth for who renders).
+    // `byHandle` is deliberately kept FULL — the layout still has to walk through
+    // non-member connectors (e.g. a grandparent that is out of the generation
+    // bound) to discover member collateral (uncles via the parent's siblings).
+    // So placement is gated on inSet (gen.has), NOT on byHandle: a person whose
+    // own subtree falls outside the set (a sibling's spouse/children) is drawn as
+    // a leaf, while an uncle keeps the cousins that ARE in the set.
 
     const place = (handle: string, centerX: number) => {
       pos.set(handle, { x: centerX, y: -(gen.get(handle) ?? 0) * ROW_SPACING })
@@ -240,7 +310,9 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         fams.find(
           (f) => f.children.includes(personId) && f.father === father && f.mother === mother
         ) || fams.find((f) => f.children.includes(personId))
-      const kids = fam ? fam.children.filter((c) => byHandle.has(c)) : []
+      // Only members of the kinship set are returned (e.g. great-uncles, the
+      // full siblings of an out-of-set ancestor, are skipped).
+      const kids = fam ? fam.children.filter((c) => inSet(c)) : []
       return kids.length ? kids : [personId]
     }
 
@@ -248,61 +320,65 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     // anchor + spouse-chain on top, descendants packed beneath and centred. A
     // fresh local cursor keeps the block independent so it can be translated.
     const layoutDescendants = (anchorId: string): Block => {
-      const block = emptyBlock()
-      let cursor = 0
-      const pack = (personId: string): number => {
-        if (laidOut.has(personId)) return block.xs.get(personId) ?? cursor
+      const build = (personId: string): Block => {
+        if (laidOut.has(personId)) return emptyBlock()
         laidOut.add(personId)
         const fams = familiesOf(personId)
           .map((f) => ({ ...f, spouse: f.father === personId ? f.mother : f.father }))
-          .filter((f) => (f.spouse && byHandle.has(f.spouse)) || f.children.length > 0)
+          .filter((f) => (f.spouse && inSet(f.spouse)) || f.children.some((c) => inSet(c)))
 
-        // Lay out each marriage as its own slot so its children hang under the
-        // right anchor: the FIRST marriage keeps person + spouse adjacent with
-        // the children centred under the couple; LATER marriages put the spouse
-        // directly over their own children, so half-siblings sit under their
-        // own parent instead of under a couple-midpoint that lands elsewhere.
-        let personX: number | null = null
+        const block = emptyBlock()
+        add(block, personId, 0)
+        if (fams.length === 0) return block
+
+        // Spouses form a TIGHT chain to the right of the person (each a single
+        // SPOUSE_STEP apart). The FIRST marriage's children sit under the couple;
+        // LATER marriages' children sit under that spouse. A marriage's slot only
+        // widens past SPOUSE_STEP if its children would otherwise collide with the
+        // previous marriage's children.
+        let chainX = 0 // x of the last card placed in the spouse chain
+        let childRight = -Infinity // right edge of the last children group placed
         fams.forEach((f, fi) => {
-          if (fi > 0) cursor += SUBTREE_GAP - SIBLING_GAP // gap between half-sib groups
           const spouseId =
-            f.spouse && byHandle.has(f.spouse) && !laidOut.has(f.spouse) ? f.spouse : null
-
-          // Pack this family's children (post-order) and find their centre.
-          const childCenters: number[] = []
-          f.children.forEach((childId) => {
-            if (!byHandle.has(childId) || laidOut.has(childId)) return
-            childCenters.push(pack(childId))
-          })
-          let anchorX: number
-          if (childCenters.length > 0) {
-            anchorX = (Math.min(...childCenters) + Math.max(...childCenters)) / 2
-          } else {
-            anchorX = cursor + CARD_W / 2
-            cursor += CARD_W + SIBLING_GAP
-          }
-
-          if (fi === 0) {
-            // Primary marriage: couple centred over the children.
-            personX = spouseId ? anchorX - SPOUSE_STEP / 2 : anchorX
-            add(block, personId, personX)
-            if (spouseId) add(block, spouseId, personX + SPOUSE_STEP)
-          } else if (spouseId) {
-            // Later marriage: spouse sits over their own children.
-            add(block, spouseId, anchorX)
-          }
+            f.spouse && inSet(f.spouse) && !laidOut.has(f.spouse) ? f.spouse : null
           if (spouseId) laidOut.add(spouseId)
-          cursor = Math.max(cursor, block.maxX + SIBLING_GAP)
-        })
 
-        if (personX === null) {
-          add(block, personId, cursor + CARD_W / 2)
-          cursor += CARD_W + SIBLING_GAP
-        }
-        return block.xs.get(personId)!
+          // Lay this marriage's children out as a group (local), packed tightly.
+          const kidBlocks: Block[] = []
+          let kc = 0
+          f.children.forEach((c) => {
+            if (!inSet(c) || laidOut.has(c)) return
+            const cb = build(c)
+            if (isEmpty(cb)) return
+            shift(cb, kc - cb.minX)
+            kc = cb.maxX + SIBLING_GAP
+            kidBlocks.push(cb)
+          })
+          const kids = union(...kidBlocks)
+          const kidsHalf = isEmpty(kids) ? 0 : (kids.maxX - kids.minX) / 2
+
+          const spouseX = chainX + SPOUSE_STEP
+          // Children anchor: under the couple for the first marriage, under the
+          // spouse for the rest (when there's no spouse, under the person/slot).
+          let anchor = fi === 0 ? (spouseId ? SPOUSE_STEP / 2 : 0) : spouseX
+          let shiftBy = 0
+          if (!isEmpty(kids) && anchor - kidsHalf < childRight + SIBLING_GAP) {
+            shiftBy = childRight + SIBLING_GAP - (anchor - kidsHalf)
+          }
+          const finalSpouseX = spouseX + (fi === 0 ? 0 : shiftBy)
+          anchor += shiftBy
+
+          if (spouseId) add(block, spouseId, finalSpouseX)
+          if (!isEmpty(kids)) {
+            shift(kids, anchor - (kids.minX + kids.maxX) / 2)
+            for (const [h, x] of kids.xs) add(block, h, x)
+            childRight = kids.maxX
+          }
+          chainX = spouseId ? finalSpouseX : Math.max(chainX, anchor)
+        })
+        return block
       }
-      pack(anchorId)
-      return block
+      return build(anchorId)
     }
 
     // Minimum rightward shift so that, on every shared generation row, the
@@ -325,7 +401,8 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     }
 
     // Minimum OUTWARD shift so the sibling block `sib` clears `below` on every
-    // shared generation row (keeping a SUBTREE_GAP). `belowOffset` translates
+    // shared generation row (keeping a SIBLING_GAP — equal sibling spacing).
+    // `belowOffset` translates
     // `below` into the sibling block's local frame. Because it is per-row,
     // siblings with no descendants on `below`'s rows don't get pushed out — they
     // stay tight beside the spine instead of clearing the whole centre block.
@@ -348,10 +425,10 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         const g = gen.get(h) ?? 0
         if (side === 'left') {
           const bm = bMin.get(g)
-          if (bm !== undefined) need = Math.max(need, x + CARD_W / 2 + SUBTREE_GAP - bm)
+          if (bm !== undefined) need = Math.max(need, x + CARD_W / 2 + SIBLING_GAP - bm)
         } else {
           const bm = bMax.get(g)
-          if (bm !== undefined) need = Math.max(need, bm - (x - CARD_W / 2 - SUBTREE_GAP))
+          if (bm !== undefined) need = Math.max(need, bm - (x - CARD_W / 2 - SIBLING_GAP))
         }
       }
       return need
@@ -367,7 +444,8 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       side: 'left' | 'right',
       below: Block,
       spineTargetX: number,
-      partnerId: string | null
+      partnerId: string | null,
+      extrasOut: Block[] | null = null
     ): Block => {
       if (laidOut.has(spineId)) return emptyBlock()
       laidOut.add(spineId)
@@ -384,17 +462,19 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       //  (b) each FULL sibling with their own descendant subtree, further out.
       // The couple partner is placed across the seam by the caller, so it's
       // excluded here.
+      // Units are packed a SIBLING_GAP apart so half-siblings (and their mum)
+      // sit as close as the focus person's own siblings — equal spacing.
       const outer = emptyBlock()
       const sibIds: string[] = []
-      let uc = side === 'left' ? -CARD_W / 2 - SUBTREE_GAP : CARD_W / 2 + SUBTREE_GAP
+      let uc = side === 'left' ? -CARD_W / 2 - SIBLING_GAP : CARD_W / 2 + SIBLING_GAP
       const placeUnit = (unit: Block) => {
         if (isEmpty(unit)) return
         if (side === 'left') {
           shift(unit, uc - unit.maxX)
-          uc = unit.minX - SUBTREE_GAP
+          uc = unit.minX - SIBLING_GAP
         } else {
           shift(unit, uc - unit.minX)
-          uc = unit.maxX + SUBTREE_GAP
+          uc = unit.maxX + SIBLING_GAP
         }
         for (const [h, x] of unit.xs) add(outer, h, x)
       }
@@ -407,7 +487,7 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         const kidBlocks: Block[] = []
         let kc = 0
         f.children.forEach((c) => {
-          if (!byHandle.has(c) || laidOut.has(c)) return
+          if (!inSet(c) || laidOut.has(c)) return
           const cb = layoutDescendants(c)
           if (isEmpty(cb)) return
           shift(cb, kc - cb.minX)
@@ -419,7 +499,11 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         const spouseX = isEmpty(kids) ? 0 : (kids.minX + kids.maxX) / 2
         add(unit, sp, spouseX)
         if (!isEmpty(kids)) for (const [h, x] of kids.xs) add(unit, h, x)
-        placeUnit(unit)
+        // At the parent level these sit in-band next to the spine. Above it, the
+        // caller combs them to the branch-outer side so the primary ancestor
+        // couple stays adjacent — so defer the unit instead of placing it.
+        if (extrasOut) extrasOut.push(unit)
+        else placeUnit(unit)
       })
 
       // (b) full siblings (further out)
@@ -445,7 +529,12 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       const { father, mother } = parentsOf(spineId)
       if (inSet(father) || inSet(mother)) {
         const centroid = (Math.min(...fratCenters) + Math.max(...fratCenters)) / 2
-        const up = layoutCouple(father, mother, centroid, band)
+        // Above the parent level the band side is STICKY: the whole paternal
+        // branch fans left and the whole maternal branch fans right, regardless
+        // of each ancestor's father/mother role in their own couple. Passing
+        // `side` as the branch keeps a paternal grandmother's second spouse on
+        // the (paternal) left instead of flipping it back toward the centre.
+        const up = layoutCouple(father, mother, centroid, band, side)
         return union(band, up)
       }
       return band
@@ -462,13 +551,30 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
       fatherId: string | null,
       motherId: string | null,
       centerOnX: number,
-      below: Block
+      below: Block,
+      branchSide: 'left' | 'right' | null
     ): Block => {
       const fTarget = centerOnX - SPOUSE_STEP / 2
       const mTarget = centerOnX + SPOUSE_STEP / 2
-      const left = inSet(fatherId) ? layoutLineage(fatherId, 'left', below, fTarget, motherId) : emptyBlock()
-      const right = inSet(motherId) ? layoutLineage(motherId, 'right', below, mTarget, fatherId) : emptyBlock()
+      // At the root's parents (branchSide null) the couple DEFINES the split:
+      // father's collateral left, mother's right. Above that the branch side is
+      // inherited, so both grandparents fan to the same (branch) side.
+      const fSide = branchSide ?? 'left'
+      const mSide = branchSide ?? 'right'
+      // Above the parent level (branchSide set), defer BOTH grandparents'
+      // secondary-spouse families and comb them to the branch-outer side as one
+      // group — so the primary ancestor couple stays adjacent rather than being
+      // pried apart by an in-band second-spouse family.
+      const fExtras: Block[] | null = branchSide ? [] : null
+      const mExtras: Block[] | null = branchSide ? [] : null
+      const left = inSet(fatherId)
+        ? layoutLineage(fatherId, fSide, below, fTarget, motherId, fExtras)
+        : emptyBlock()
+      const right = inSet(motherId)
+        ? layoutLineage(motherId, mSide, below, mTarget, fatherId, mExtras)
+        : emptyBlock()
 
+      let couple: Block
       if (!isEmpty(left) && !isEmpty(right)) {
         shift(left, fTarget - left.xs.get(fatherId!)!)
         shift(right, mTarget - right.xs.get(motherId!)!)
@@ -477,13 +583,40 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
           shift(left, -need / 2)
           shift(right, need / 2)
         }
-        return union(left, right)
+        couple = union(left, right)
+      } else {
+        // Only one parent in the set: centre that band over the children.
+        const only = isEmpty(left) ? right : left
+        const onlyId = isEmpty(left) ? motherId : fatherId
+        if (!isEmpty(only) && onlyId) shift(only, centerOnX - only.xs.get(onlyId)!)
+        couple = only
       }
-      // Only one parent in the set: centre that band over the children.
-      const only = isEmpty(left) ? right : left
-      const onlyId = isEmpty(left) ? motherId : fatherId
-      if (!isEmpty(only) && onlyId) shift(only, centerOnX - only.xs.get(onlyId)!)
-      return only
+
+      // Comb the deferred second-spouse families onto the branch-outer side of
+      // the (now adjacent) couple, packed a SIBLING_GAP apart, then push the
+      // whole group out far enough to clear `below` per row.
+      const extras = [...(fExtras ?? []), ...(mExtras ?? [])].filter((u) => !isEmpty(u))
+      if (branchSide && extras.length > 0) {
+        let cursor = branchSide === 'left' ? couple.minX - SIBLING_GAP : couple.maxX + SIBLING_GAP
+        const placedExtras: Block[] = []
+        extras.forEach((unit) => {
+          if (branchSide === 'left') {
+            shift(unit, cursor - unit.maxX)
+            cursor = unit.minX - SIBLING_GAP
+          } else {
+            shift(unit, cursor - unit.minX)
+            cursor = unit.maxX + SIBLING_GAP
+          }
+          placedExtras.push(unit)
+        })
+        const combed = union(...placedExtras)
+        if (!isEmpty(combed) && !isEmpty(below)) {
+          const need = clearanceShift(combed, below, 0, branchSide)
+          if (need > 0) shift(combed, branchSide === 'left' ? -need : need)
+        }
+        couple = union(couple, combed)
+      }
+      return couple
     }
 
     // ----- 3. Drive the layout from the root --------------------------------
@@ -494,12 +627,12 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     let center = rootDown
     if (rootSibs.length > 0) {
       const pieces = [rootDown]
-      let cursor = rootDown.maxX + SUBTREE_GAP
+      let cursor = rootDown.maxX + SIBLING_GAP
       rootSibs.forEach((sib) => {
         const sub = layoutDescendants(sib)
         if (isEmpty(sub)) return
         shift(sub, cursor - sub.minX)
-        cursor = sub.maxX + SUBTREE_GAP
+        cursor = sub.maxX + SIBLING_GAP
         pieces.push(sub)
       })
       center = union(...pieces)
@@ -517,43 +650,27 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     const { father: rootFather, mother: rootMother } = parentsOf(rootHandle)
     let finalBlock = center
     if (inSet(rootFather) || inSet(rootMother)) {
-      const ancestors = layoutCouple(rootFather, rootMother, childMid, center)
+      const ancestors = layoutCouple(rootFather, rootMother, childMid, center, null)
       finalBlock = union(center, ancestors)
     }
 
     // Commit local coordinates to absolute positions (y comes from gen).
     for (const [h, x] of finalBlock.xs) place(h, x)
 
-    // In-law fragments: people the degree-of-separation query returned who never
-    // got a pedigree position (an in-law's own relatives, an ancestor's extra
-    // spouse, etc.). By default they're dropped so the chart is just the blood
-    // family tree; with "Show detached in-laws" on, they're parked to the right
-    // of the committed pedigree, each set off by a TREE_GAP.
-    const parked = new Set<string>()
-    if (showInLaws) {
-      let fragCursor = isEmpty(finalBlock) ? 0 : finalBlock.maxX
-      ;[...gen.keys()].forEach((h) => {
-        if (placed.has(h)) return
-        parked.add(h)
-        fragCursor += TREE_GAP
-        place(h, fragCursor + CARD_W / 2)
-        fragCursor += CARD_W
-      })
-    }
-
     // ----- Collect family units for connector drawing ---------------------
-    // A parked parent is treated as absent so we never draw a marriage bar
-    // spanning the whole tree to a far-off fragment; the child still gets a
-    // single-parent drop from the parent the pedigree did place.
+    // Only placed (member) people seed connectors. A family endpoint outside the
+    // placed set (e.g. a sibling's non-member spouse) is treated as absent, so a
+    // child still gets a single-parent drop from the parent the pedigree placed;
+    // non-member children are skipped by drawFamilyConnector (it filters by pos).
     const seenFam = new Set<string>()
     const units: FamilyLite[] = []
-    people.forEach((p) => {
-      familiesOf(p.handle).forEach((f) => {
+    placed.forEach((handle) => {
+      familiesOf(handle).forEach((f) => {
         const key = f.handle || `${f.father}|${f.mother}`
         if (seenFam.has(key)) return
         seenFam.add(key)
-        const fa = f.father && pos.has(f.father) && !parked.has(f.father) ? f.father : null
-        const mo = f.mother && pos.has(f.mother) && !parked.has(f.mother) ? f.mother : null
+        const fa = f.father && pos.has(f.father) ? f.father : null
+        const mo = f.mother && pos.has(f.mother) ? f.mother : null
         if (!fa && !mo) return
         units.push({ ...f, father: fa, mother: mo })
       })
@@ -578,6 +695,44 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
     // Connectors (drawn under the cards).
     units.forEach((u) => drawFamilyConnector(connectorLayer, u, pos))
 
+    // A card shows the "more family up here" stub when it has a parent OR a
+    // sibling that exists in the data but isn't on the graph.
+    //  - hidden parent: an out-of-set ancestor (an apex grandparent's own
+    //    parents) or a married-in spouse whose family we never fan out. Reads
+    //    the RAW parent refs so an un-fetched parent still counts as hidden.
+    //  - hidden sibling: e.g. a grandparent's other children (grand-uncles/
+    //    aunts), which the parent-level kinship rule deliberately excludes even
+    //    though the grandparent itself is shown.
+    const hasHiddenParents = (handle: string): boolean => {
+      const ppf = byHandle.get(handle)?.extended?.primary_parent_family as any
+      if (!ppf) return false
+      const refs = [
+        ppf.father ?? ppf.father_handle ?? ppf.father_ref,
+        ppf.mother ?? ppf.mother_handle ?? ppf.mother_ref,
+      ]
+      return refs.some((ref) => {
+        if (!ref) return false
+        const resolved = resolveRef(ref)
+        return !(resolved && pos.has(resolved))
+      })
+    }
+    const hasHiddenSiblings = (handle: string): boolean => {
+      // A person's own primary_parent_family carries the full child_ref_list —
+      // i.e. all their siblings, as handle refs, present even when a sibling was
+      // never fetched. (Walking back through the parent is unreliable: a
+      // non-focus parent's families[].child_ref_list often comes back empty.)
+      const ppf = byHandle.get(handle)?.extended?.primary_parent_family as any
+      const kids = ppf?.child_ref_list || ppf?.children || []
+      return kids.some((c: any) => {
+        const ref = typeof c === 'string' ? c : c?.ref || c?.handle
+        if (!ref) return false
+        const resolved = resolveRef(ref)
+        return resolved !== handle && !(resolved && pos.has(resolved))
+      })
+    }
+    const hasHiddenUpward = (handle: string): boolean =>
+      hasHiddenParents(handle) || hasHiddenSiblings(handle)
+
     // Cards.
     pos.forEach((xy, handle) => {
       const person = byHandle.get(handle)
@@ -590,6 +745,8 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         isRoot: handle === rootHandle,
         nameFormat,
         onSelect: onPersonSelect,
+        onSetRoot,
+        hasHiddenParents: hasHiddenUpward(handle),
       })
     })
 
@@ -611,7 +768,7 @@ export function RelationshipGraph({ personId, onPersonSelect, settings }: BaseCh
         .translate(width / 2 - cx * scale, height / 2 - cy * scale)
         .scale(scale)
     )
-  }, [people, settings, personId, onPersonSelect])
+  }, [people, settings, personId, onPersonSelect, onSetRoot])
 
   if (loading) {
     return (
@@ -658,49 +815,94 @@ function drawFamilyConnector(
 
   const parentTop = parents[0]!.y - CARD_H / 2
   const barY = parentTop + MARRIAGE_BAR_DY
-  // Marriage bar between two spouses (dashed if divorced).
-  let barLeft = parents[0]!.x
-  let barRight = parents[0]!.x
-  if (parents.length === 2) {
-    const [left, right] = parents[0]!.x <= parents[1]!.x ? [parents[0]!, parents[1]!] : [parents[1]!, parents[0]!]
-    barLeft = left.x + CARD_W / 2
-    barRight = right.x - CARD_W / 2
+  const railY = parentTop + CHILD_RAIL_DY
+  const stroke = (d: string) =>
+    layer.append('path').attr('d', d).attr('fill', 'none').attr('stroke', CONNECTOR).attr('stroke-width', 1.5)
+  const dashed = (d: string) =>
     layer
       .append('path')
-      .attr('d', `M ${barLeft} ${barY} L ${barRight} ${barY}`)
+      .attr('d', d)
       .attr('fill', 'none')
       .attr('stroke', CONNECTOR)
       .attr('stroke-width', 1.5)
       .attr('stroke-dasharray', unit.divorced ? '8,3' : 'none')
+
+  // Marriage bar between two spouses (dashed if divorced). `tapY` is the height
+  // the children's rail drops from — it rises with the marriage bar for a
+  // reach-over union so the child stem stays attached to it.
+  let barLeft = parents[0]!.x
+  let barRight = parents[0]!.x
+  let tapY = barY
+  if (parents.length === 2) {
+    const [left, right] = parents[0]!.x <= parents[1]!.x ? [parents[0]!, parents[1]!] : [parents[1]!, parents[0]!]
+    barLeft = left.x + CARD_W / 2
+    barRight = right.x - CARD_W / 2
+
+    // Other spouse cards sharing this row that sit between the couple: this is a
+    // reach-over marriage (the common partner has earlier spouses chained
+    // between the two cards). Lift its bar above the adjacent-couple bar and tag
+    // it with a small downward T where it passes behind each in-between card.
+    const between = [...pos.values()]
+      .filter((p) => Math.abs(p.y - left.y) < 1 && p.x > left.x + 1 && p.x < right.x - 1)
+      .sort((a, b) => a.x - b.x)
+
+    if (between.length === 0) {
+      dashed(`M ${barLeft} ${barY} L ${barRight} ${barY}`)
+    } else {
+      const raisedY = barY - SPOUSE_RAISE * between.length
+      stroke(`M ${barLeft} ${barY} L ${barLeft} ${raisedY}`) // riser at the common partner
+      stroke(`M ${barRight} ${raisedY} L ${barRight} ${barY}`) // riser down to the reached spouse
+
+      // The rail is drawn as gap-only segments: it stops at a small T tick just
+      // before each in-between spouse card and resumes at the tick just after it,
+      // never running behind the card — the line "portals" across, so it never
+      // looks like it passes through another spouse.
+      const stops = [barLeft]
+      between.forEach((p) => {
+        stops.push(p.x - CARD_W / 2 - TICK_GAP, p.x + CARD_W / 2 + TICK_GAP)
+      })
+      stops.push(barRight)
+      for (let i = 0; i + 1 < stops.length; i += 2) {
+        dashed(`M ${stops[i]} ${raisedY} L ${stops[i + 1]} ${raisedY}`)
+      }
+      between.forEach((p) => {
+        ;[p.x - CARD_W / 2 - TICK_GAP, p.x + CARD_W / 2 + TICK_GAP].forEach((tx) => {
+          stroke(`M ${tx} ${raisedY - T_STUB / 2} L ${tx} ${raisedY + T_STUB / 2}`)
+        })
+      })
+      tapY = raisedY
+    }
   }
 
   const kids = unit.children.filter((c) => pos.has(c)).map((c) => pos.get(c)!)
   if (kids.length === 0) return
 
   const childTopY = kids[0]!.y - CARD_H / 2
-  const railY = parentTop + CHILD_RAIL_DY
-  const stroke = (d: string) =>
-    layer.append('path').attr('d', d).attr('fill', 'none').attr('stroke', CONNECTOR).attr('stroke-width', 1.5)
 
-  // Drop the child rail from the CHILDREN's centre, so the kids sit under their
-  // own parent/couple. If that centre falls outside the marriage bar (e.g. a
-  // later marriage whose kids sit under one spouse), bridge with a short
-  // horizontal so the line stays orthogonal instead of bending diagonally.
-  const kidXs = kids.map((k) => k.x)
-  const kidsMidX = (Math.min(...kidXs) + Math.max(...kidXs)) / 2
-  const tapX = Math.max(barLeft, Math.min(barRight, kidsMidX))
-  if (tapX !== kidsMidX) stroke(`M ${tapX} ${barY} L ${kidsMidX} ${barY}`)
-  stroke(`M ${kidsMidX} ${barY} L ${kidsMidX} ${railY}`)
-
-  if (kids.length === 1) {
-    const k = kids[0]!
-    stroke(`M ${kidsMidX} ${railY} L ${k.x} ${railY} L ${k.x} ${childTopY}`)
-    return
-  }
-
+  // Descend the child rail from BETWEEN the parents (the marriage-bar centre),
+  // NOT from the children's own midpoint. When a child has a wide/asymmetric
+  // subtree its card is offset from the couple, so a children-midpoint descent
+  // would leave the couple's line dropping off to one side instead of from
+  // between the spouses.
   const sorted = kids.slice().sort((a, b) => a.x - b.x)
   const leftX = sorted[0]!.x
   const rightX = sorted[sorted.length - 1]!.x
+  const coupleMidX = (barLeft + barRight) / 2
+  // Descend from the couple midpoint, but keep the drop WITHIN the children's
+  // span so the stem never falls into empty space between unrelated cards —
+  // which would read as a phantom connector (e.g. when a couple's two cards are
+  // placed far apart). Bridge along the marriage bar if the drop sits outside it.
+  const dropX = Math.max(leftX, Math.min(rightX, coupleMidX))
+  const tapX = Math.max(barLeft, Math.min(barRight, dropX))
+  if (tapX !== dropX) stroke(`M ${tapX} ${tapY} L ${dropX} ${tapY}`)
+  stroke(`M ${dropX} ${tapY} L ${dropX} ${railY}`)
+
+  if (kids.length === 1) {
+    const k = kids[0]!
+    stroke(`M ${dropX} ${railY} L ${k.x} ${railY} L ${k.x} ${childTopY}`)
+    return
+  }
+
   const r = Math.min(CORNER_R, (rightX - leftX) / 2, railY < childTopY ? childTopY - railY : CORNER_R)
 
   // Horizontal child rail with rounded outer corners, then drops to each child.
@@ -715,7 +917,13 @@ function drawFamilyConnector(
 function renderCard(
   g: d3.Selection<any, any, any, any>,
   person: PersonNode,
-  opts: { isRoot: boolean; nameFormat: 'surname-first' | 'given-first'; onSelect?: (id: string) => void }
+  opts: {
+    isRoot: boolean
+    nameFormat: 'surname-first' | 'given-first'
+    onSelect?: (id: string) => void
+    onSetRoot?: (id: string) => void
+    hasHiddenParents?: boolean
+  }
 ) {
   const left = -CARD_W / 2
   const top = -CARD_H / 2
@@ -764,13 +972,21 @@ function renderCard(
     .attr('cx', cx)
     .attr('cy', photoCy)
     .attr('r', photoR)
+  // The placeholder art is a 200×240 portrait. Frame its head-and-shoulders
+  // region into the circle (mapping an art-space focal point to the circle
+  // centre) with padding, so the silhouette never gets clipped by the ring.
+  const ART_W = 200
+  const ART_H = 240
+  const frameW = 150 // width of the art region shown across the circle diameter
+  const artScale = (photoR * 2) / frameW
+  const focalX = 100 // art-space point placed at the circle centre
+  const focalY = 130
   g.append('image')
     .attr('href', '/vietfam/placeholder-portrait.svg')
-    .attr('x', cx - photoR)
-    .attr('y', photoCy - photoR)
-    .attr('width', photoR * 2)
-    .attr('height', photoR * 2)
-    .attr('preserveAspectRatio', 'xMidYMid slice')
+    .attr('x', cx - focalX * artScale)
+    .attr('y', photoCy - focalY * artScale)
+    .attr('width', ART_W * artScale)
+    .attr('height', ART_H * artScale)
     .attr('clip-path', `url(#${clipId})`)
     .style('filter', death ? 'sepia(0.45) saturate(0.9)' : 'none')
     .style('pointer-events', 'none')
@@ -819,11 +1035,117 @@ function renderCard(
   text(nameY, trunc(given), 14, 600, '#1f1a12', "'Inter', system-ui, sans-serif")
   if (surname) text(nameY + 18, trunc(surname), 14, 600, '#1f1a12', "'Inter', system-ui, sans-serif")
 
-  // Dates.
-  const birth = getBirthDate(person)
-  const years = birth || death ? `${birth ?? '?'}${death ? ` – ${death}` : ''}` : ''
+  // Dates — YEAR ONLY (the person page / panel has the full dates).
+  const yearOf = (d?: string) => d?.match(/\d{4}/)?.[0]
+  const birthY = yearOf(getBirthDate(person))
+  const deathY = yearOf(death)
+  const years = birthY || deathY ? `${birthY ?? '?'}${deathY ? ` – ${deathY}` : ''}` : ''
   text(top + (surname ? 138 : 122), years, 11, 400, '#8a7a5a', "'JetBrains Mono', monospace")
 
   // Gramps id caption.
   text(top + CARD_H - 14, person.gramps_id, 9, 400, '#b8a684', "'JetBrains Mono', monospace")
+
+  // Hidden-ancestor stubs — a small "ghost couple" (two muted nubs joined by a
+  // marriage bar) above the card, shown when this person has parents/ancestors
+  // that exist but aren't on the graph. Mirrors the chart's real connector
+  // language, inverted. Clicking re-roots here to reveal that branch.
+  if (opts.hasHiddenParents) {
+    const nubW = 22
+    const nubH = 11
+    const barY = top - 15
+    const stubCx = cx + 37 // pushed well right of the centred parent connector
+    const leftCx = stubCx - 16
+    const rightCx = stubCx + 16
+    const stub = g
+      .append('g')
+      .attr('class', 'ancestor-stub')
+      .style('cursor', opts.onSetRoot && person.gramps_id ? 'pointer' : 'default')
+    stub.append('title').text('Show this person’s parents / family')
+    const line = (d: string) =>
+      stub
+        .append('path')
+        .attr('d', d)
+        .attr('fill', 'none')
+        .attr('stroke', CONNECTOR)
+        .attr('stroke-width', 1.5)
+    line(`M ${stubCx} ${barY} L ${stubCx} ${top}`) // stem down to the card top
+    line(`M ${leftCx} ${barY} L ${rightCx} ${barY}`) // marriage bar joining the nubs
+    ;[leftCx, rightCx].forEach((ncx) => {
+      stub
+        .append('rect')
+        .attr('class', 'nub')
+        .attr('x', ncx - nubW / 2)
+        .attr('y', barY - nubH / 2)
+        .attr('width', nubW)
+        .attr('height', nubH)
+        .attr('rx', nubH / 2)
+        .attr('fill', '#cabfa8')
+        .attr('stroke', '#aa9f86')
+        .attr('stroke-width', 1)
+    })
+    // Transparent hit target spanning both nubs for an easy click.
+    stub
+      .append('rect')
+      .attr('x', leftCx - nubW / 2)
+      .attr('y', barY - nubH / 2 - 3)
+      .attr('width', rightCx - leftCx + nubW)
+      .attr('height', nubH + 6)
+      .attr('fill', 'transparent')
+      .style('pointer-events', 'all')
+    if (opts.onSetRoot && person.gramps_id) {
+      stub.on('click', (event: MouseEvent) => {
+        event.stopPropagation()
+        opts.onSetRoot!(person.gramps_id)
+      })
+      stub.on('mouseenter', () => stub.selectAll('.nub').attr('fill', gender))
+      stub.on('mouseleave', () => stub.selectAll('.nub').attr('fill', '#cabfa8'))
+    }
+  }
+
+  // "Make focus" button — re-roots the chart on this person so the user can
+  // explore relatives hidden by the current layout. Hidden until the card is
+  // hovered (keeps the dense chart clean), and never shown on the current root.
+  if (opts.onSetRoot && !opts.isRoot && person.gramps_id) {
+    const bx = CARD_W / 2 - 16
+    const by = top + 16
+    const btn = g
+      .append('g')
+      .attr('class', 'refocus-btn')
+      .style('opacity', 0)
+      .style('pointer-events', 'none')
+      .style('cursor', 'pointer')
+    btn.append('title').text('Center the tree on this person')
+    btn
+      .append('circle')
+      .attr('cx', bx)
+      .attr('cy', by)
+      .attr('r', 13)
+      .attr('fill', '#ffffff')
+      .attr('stroke', gender)
+      .attr('stroke-width', 1.5)
+      .style('filter', 'drop-shadow(0 1px 3px rgba(58,48,36,0.18))')
+    // Lucide "crown" glyph (24×24 viewBox) scaled into the button.
+    const s = 13 / 24
+    btn
+      .append('path')
+      .attr(
+        'd',
+        'M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 ' +
+          '.798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 ' +
+          '.798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14'
+      )
+      .attr('transform', `translate(${bx - 12 * s},${by - 12 * s}) scale(${s})`)
+      .attr('fill', 'none')
+      .attr('stroke', gender)
+      .attr('stroke-width', 2)
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round')
+      .style('pointer-events', 'none')
+    btn.on('click', (event: MouseEvent) => {
+      event.stopPropagation()
+      opts.onSetRoot!(person.gramps_id)
+    })
+    g.on('mouseenter', () => btn.style('opacity', 1).style('pointer-events', 'all'))
+    g.on('mouseleave', () => btn.style('opacity', 0).style('pointer-events', 'none'))
+  }
 }

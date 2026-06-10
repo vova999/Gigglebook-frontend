@@ -10,70 +10,65 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
-import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import type { TreeSettings } from '@/components/charts/base/types'
 
-interface TreeSettings {
-  maxDegreeOfSeparation: number
-  showInLaws: boolean
-  maxImagesDisplayed: number
-  nameDisplayFormat: 'surname-first' | 'given-first'
-  fanChartColorScheme: 'events' | 'notes' | 'birth' | 'death' | 'age' | 'surname' | 'religion' | 'frequency'
+const STORAGE_KEY = 'treeSettings'
+
+export const DEFAULT_TREE_SETTINGS: TreeSettings = {
+  maxDegreeOfSeparation: 2,
+  ancestorGenerations: 3,
+  descendantGenerations: 3,
+  includeMaternalDescendants: true,
+  pedigreeOrientation: 'horizontal',
+  fanGenerations: 4,
+  nameDisplayFormat: 'surname-first',
+}
+
+// Merge saved settings over defaults so newly added keys pick up their default.
+export function getTreeSettings(): TreeSettings {
+  if (typeof window === 'undefined') return DEFAULT_TREE_SETTINGS
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) return { ...DEFAULT_TREE_SETTINGS, ...JSON.parse(saved) }
+  } catch (error) {
+    console.error('Failed to parse tree settings:', error)
+  }
+  return DEFAULT_TREE_SETTINGS
+}
+
+export function saveTreeSettings(settings: TreeSettings) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
 }
 
 interface TreeSettingsDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   activeView: string
+  settings: TreeSettings
+  onSettingsChange: (settings: TreeSettings) => void
 }
 
 export function TreeSettingsDialog({
   open,
   onOpenChange,
   activeView,
+  settings,
+  onSettingsChange,
 }: TreeSettingsDialogProps) {
-  const [settings, setSettings] = useState<TreeSettings>({
-    maxDegreeOfSeparation: 2,
-    showInLaws: false,
-    maxImagesDisplayed: 50,
-    nameDisplayFormat: 'surname-first',
-    fanChartColorScheme: 'events',
-  })
+  // Draft edits live here; Save persists them, Cancel/close discards them.
+  const [draft, setDraft] = useState<TreeSettings>(settings)
 
-  // Load settings from localStorage on mount
   useEffect(() => {
-    const savedSettings = localStorage.getItem('treeSettings')
-    if (savedSettings) {
-      try {
-        setSettings(JSON.parse(savedSettings))
-      } catch (error) {
-        console.error('Failed to parse tree settings:', error)
-      }
-    }
-  }, [])
+    if (open) setDraft(settings)
+  }, [open, settings])
 
   const handleSave = () => {
-    localStorage.setItem('treeSettings', JSON.stringify(settings))
+    saveTreeSettings(draft)
+    onSettingsChange(draft)
     onOpenChange(false)
-  }
-
-  const handleReset = () => {
-    const defaultSettings: TreeSettings = {
-      maxDegreeOfSeparation: 2,
-      showInLaws: false,
-      maxImagesDisplayed: 50,
-      nameDisplayFormat: 'surname-first',
-      fanChartColorScheme: 'events',
-    }
-    setSettings(defaultSettings)
   }
 
   return (
@@ -87,84 +82,177 @@ export function TreeSettingsDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Degree of Separation + in-law toggle (for relationship view) */}
+          {/* Generations shown above & below (for relationship view) */}
           {activeView === 'relationship' && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="generations">
+                  Generations shown
+                </Label>
+                <span className="text-sm text-muted-foreground">
+                  {draft.maxDegreeOfSeparation}
+                </span>
+              </div>
+              <Slider
+                id="generations"
+                min={1}
+                max={5}
+                step={1}
+                value={[draft.maxDegreeOfSeparation]}
+                onValueChange={([value]) =>
+                  setDraft({ ...draft, maxDegreeOfSeparation: value ?? 1 })
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                How many generations of ancestors and descendants to show around
+                the focus person. Includes your siblings, cousins, aunts/uncles
+                and their families — but not in-law families.
+              </p>
+            </div>
+          )}
+
+          {/* Generations back (for ancestors view) */}
+          {activeView === 'ancestor' && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="ancestor-generations">
+                  Generations back
+                </Label>
+                <span className="text-sm text-muted-foreground">
+                  {draft.ancestorGenerations}
+                </span>
+              </div>
+              <Slider
+                id="ancestor-generations"
+                min={2}
+                max={5}
+                step={1}
+                value={[draft.ancestorGenerations]}
+                onValueChange={([value]) =>
+                  setDraft({ ...draft, ancestorGenerations: value ?? 3 })
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                How many generations of direct ancestors the pedigree reaches
+                back — parents, grandparents, and beyond.
+              </p>
+            </div>
+          )}
+
+          {/* Generations down + maternal line (for descendants view) */}
+          {activeView === 'descendant' && (
             <>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="degree-sep">
-                    Max Degree of Separation
+                  <Label htmlFor="descendant-generations">
+                    Generations down
                   </Label>
                   <span className="text-sm text-muted-foreground">
-                    {settings.maxDegreeOfSeparation}
+                    {draft.descendantGenerations}
                   </span>
                 </div>
                 <Slider
-                  id="degree-sep"
-                  min={1}
+                  id="descendant-generations"
+                  min={2}
                   max={5}
                   step={1}
-                  value={[settings.maxDegreeOfSeparation]}
+                  value={[draft.descendantGenerations]}
                   onValueChange={([value]) =>
-                    setSettings({ ...settings, maxDegreeOfSeparation: value })
+                    setDraft({ ...draft, descendantGenerations: value ?? 3 })
                   }
                 />
+                <p className="text-xs text-muted-foreground">
+                  How many generations of descendants the pedigree follows down
+                  — children, grandchildren, and beyond.
+                </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center space-x-2">
                   <Checkbox
-                    id="show-inlaws"
-                    checked={settings.showInLaws}
+                    id="include-maternal"
+                    checked={draft.includeMaternalDescendants}
                     onCheckedChange={(checked) =>
-                      setSettings({ ...settings, showInLaws: checked === true })
+                      setDraft({ ...draft, includeMaternalDescendants: checked === true })
                     }
                   />
-                  <Label htmlFor="show-inlaws" className="font-normal">
-                    Show detached in-laws
+                  <Label htmlFor="include-maternal">
+                    Include daughters&apos; children (cháu ngoại)
                   </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Off shows just the blood family tree. On also shows in-law
-                  relatives the degree-of-separation search returns but who
-                  aren&apos;t part of the pedigree.
+                  When off, the tree follows sons&apos; lines only — daughters
+                  appear, but their children are not shown (the traditional
+                  gia phả convention).
                 </p>
               </div>
             </>
           )}
 
-          {/* Max Images */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="max-images">
-                Max Images Displayed
-              </Label>
-              <span className="text-sm text-muted-foreground">
-                {settings.maxImagesDisplayed}
-              </span>
+          {/* Orientation (for the ancestors/descendants pedigrees) */}
+          {(activeView === 'ancestor' || activeView === 'descendant') && (
+            <div className="space-y-2">
+              <Label>Chart Orientation</Label>
+              <RadioGroup
+                value={draft.pedigreeOrientation}
+                onValueChange={(value: 'horizontal' | 'vertical') =>
+                  setDraft({ ...draft, pedigreeOrientation: value })
+                }
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="horizontal" id="orientation-horizontal" />
+                  <Label htmlFor="orientation-horizontal">
+                    Horizontal — generations flow left to right
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="vertical" id="orientation-vertical" />
+                  <Label htmlFor="orientation-vertical">
+                    Vertical — ancestors above, descendants below
+                  </Label>
+                </div>
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">
+                Applies to both the Ancestors and Descendants charts.
+              </p>
             </div>
-            <Slider
-              id="max-images"
-              min={0}
-              max={200}
-              step={10}
-              value={[settings.maxImagesDisplayed]}
-              onValueChange={([value]) =>
-                setSettings({ ...settings, maxImagesDisplayed: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              Limit images for better performance
-            </p>
-          </div>
+          )}
+
+          {/* Ancestor rings (for fan view) */}
+          {activeView === 'fan' && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="fan-generations">
+                  Ancestor generations
+                </Label>
+                <span className="text-sm text-muted-foreground">
+                  {draft.fanGenerations}
+                </span>
+              </div>
+              <Slider
+                id="fan-generations"
+                min={2}
+                max={5}
+                step={1}
+                value={[draft.fanGenerations]}
+                onValueChange={([value]) =>
+                  setDraft({ ...draft, fanGenerations: value ?? 4 })
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                How many rings of ancestors the fan reaches back — parents,
+                grandparents, and beyond.
+              </p>
+            </div>
+          )}
 
           {/* Name Display Format */}
           <div className="space-y-2">
             <Label>Name Display Format</Label>
             <RadioGroup
-              value={settings.nameDisplayFormat}
+              value={draft.nameDisplayFormat}
               onValueChange={(value: 'surname-first' | 'given-first') =>
-                setSettings({ ...settings, nameDisplayFormat: value })
+                setDraft({ ...draft, nameDisplayFormat: value })
               }
             >
               <div className="flex items-center space-x-2">
@@ -181,37 +269,10 @@ export function TreeSettingsDialog({
               </div>
             </RadioGroup>
           </div>
-
-          {/* Fan Chart Color Scheme */}
-          {activeView === 'fan' && (
-            <div className="space-y-2">
-              <Label htmlFor="color-scheme">Color Scheme</Label>
-              <Select
-                value={settings.fanChartColorScheme}
-                onValueChange={(value: TreeSettings['fanChartColorScheme']) =>
-                  setSettings({ ...settings, fanChartColorScheme: value })
-                }
-              >
-                <SelectTrigger id="color-scheme">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="events">Number of events</SelectItem>
-                  <SelectItem value="notes">Number of notes</SelectItem>
-                  <SelectItem value="birth">Birth year</SelectItem>
-                  <SelectItem value="death">Death year</SelectItem>
-                  <SelectItem value="age">Age</SelectItem>
-                  <SelectItem value="surname">Surname</SelectItem>
-                  <SelectItem value="religion">Religion</SelectItem>
-                  <SelectItem value="frequency">Ancestor frequency</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
         </div>
 
         <div className="flex justify-between">
-          <Button variant="outline" onClick={handleReset}>
+          <Button variant="outline" onClick={() => setDraft(DEFAULT_TREE_SETTINGS)}>
             Reset to Defaults
           </Button>
           <div className="flex gap-2">
@@ -224,25 +285,4 @@ export function TreeSettingsDialog({
       </DialogContent>
     </Dialog>
   )
-}
-
-// Export settings getter for use in tree components
-export function getTreeSettings(): TreeSettings {
-  const savedSettings = localStorage.getItem('treeSettings')
-  if (savedSettings) {
-    try {
-      return JSON.parse(savedSettings)
-    } catch (error) {
-      console.error('Failed to parse tree settings:', error)
-    }
-  }
-
-  // Return defaults
-  return {
-    maxDegreeOfSeparation: 2,
-    showInLaws: false,
-    maxImagesDisplayed: 50,
-    nameDisplayFormat: 'surname-first',
-    fanChartColorScheme: 'events',
-  }
 }

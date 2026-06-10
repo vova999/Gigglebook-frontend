@@ -4,16 +4,19 @@ import '@/app/vietfam.css'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Network, CircleDot, Home, Settings, Crown } from 'lucide-react'
+import { Network, CircleDot, Home, Settings, Crown, ListTree, GitFork } from 'lucide-react'
 import { RelationshipGraph } from '@/components/charts/relationship/RelationshipGraph'
+import { AncestorChart } from '@/components/charts/ancestor/AncestorChart'
+import { DescendantChart } from '@/components/charts/descendant/DescendantChart'
 import { FanChart } from '@/components/charts/fan/FanChart'
 import { PersonSelector } from '@/components/forms/person-selector'
 import { usePeople } from '@/hooks/use-people'
 import { getHomePerson } from '@/lib/auth/tokens'
-import { TreeSettingsDialog } from './components/TreeSettings'
+import { TreeSettingsDialog, getTreeSettings, DEFAULT_TREE_SETTINGS } from './components/TreeSettings'
 import { PersonPanel } from './components/PersonPanel'
+import type { TreeSettings } from '@/components/charts/base/types'
 
-type TreeView = 'family' | 'fan'
+type TreeView = 'family' | 'ancestor' | 'descendant' | 'fan'
 
 export default function TreePage() {
   const searchParams = useSearchParams()
@@ -21,6 +24,12 @@ export default function TreePage() {
   const [rootPersonId, setRootPersonId] = useState<string | null>(null)
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [treeSettings, setTreeSettings] = useState<TreeSettings>(DEFAULT_TREE_SETTINGS)
+
+  // localStorage is browser-only — hydrate saved settings after mount.
+  useEffect(() => {
+    setTreeSettings(getTreeSettings())
+  }, [])
 
   const { totalCount } = usePeople({ pageSize: 1 })
 
@@ -28,7 +37,7 @@ export default function TreePage() {
   useEffect(() => {
     const personParam = searchParams.get('person')
     const viewParam = searchParams.get('view') as TreeView | null
-    if (viewParam === 'family' || viewParam === 'fan') setView(viewParam)
+    if (viewParam === 'family' || viewParam === 'ancestor' || viewParam === 'descendant' || viewParam === 'fan') setView(viewParam)
     if (personParam) {
       setRootPersonId(personParam)
     } else {
@@ -108,6 +117,8 @@ export default function TreePage() {
           {/* View switcher */}
           <div style={{ display: 'flex', gap: 2, background: 'var(--vf-bg-subtle)', padding: 3, borderRadius: 10 }}>
             <ViewBtn active={view === 'family'} onClick={() => switchView('family')} icon={<Network size={14} />} label="Family" />
+            <ViewBtn active={view === 'ancestor'} onClick={() => switchView('ancestor')} icon={<ListTree size={14} />} label="Ancestors" />
+            <ViewBtn active={view === 'descendant'} onClick={() => switchView('descendant')} icon={<GitFork size={14} />} label="Descendants" />
             <ViewBtn active={view === 'fan'} onClick={() => switchView('fan')} icon={<CircleDot size={14} />} label="Fan" />
           </div>
 
@@ -146,7 +157,13 @@ export default function TreePage() {
           <Home size={14} /> Home
         </button>
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 13, color: 'var(--vf-fg-3)' }}>
-          {view === 'family' ? 'Relationships around the root person' : 'Ancestor fan from the root person'}
+          {view === 'family'
+            ? 'Relationships around the root person'
+            : view === 'ancestor'
+              ? 'Direct ancestors of the root person'
+              : view === 'descendant'
+                ? 'Descendants of the root person'
+                : 'Ancestor fan from the root person'}
         </span>
       </div>
 
@@ -168,9 +185,13 @@ export default function TreePage() {
         ) : (
           <div style={{ position: 'absolute', inset: 0 }}>
             {view === 'family' ? (
-              <RelationshipGraph key={`family-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} />
+              <RelationshipGraph key={`family-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} onSetRoot={handleSetRoot} settings={treeSettings} />
+            ) : view === 'ancestor' ? (
+              <AncestorChart key={`ancestor-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
+            ) : view === 'descendant' ? (
+              <DescendantChart key={`descendant-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
             ) : (
-              <FanChart key={`fan-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} />
+              <FanChart key={`fan-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
             )}
           </div>
         )}
@@ -214,7 +235,13 @@ export default function TreePage() {
         )}
       </div>
 
-      <TreeSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} activeView={view === 'family' ? 'relationship' : 'fan'} />
+      <TreeSettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        activeView={view === 'family' ? 'relationship' : view}
+        settings={treeSettings}
+        onSettingsChange={setTreeSettings}
+      />
     </div>
   )
 }

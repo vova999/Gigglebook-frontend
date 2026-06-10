@@ -72,19 +72,30 @@ export interface ChartDimensions {
 }
 
 export interface TreeSettings {
+  // Number of generations shown ABOVE and BELOW the focus person (1–5). The
+  // family view computes a precise kinship membership from this bound rather
+  // than rendering everyone within a raw degree of separation.
   maxDegreeOfSeparation: number
-  // When false (default) the family view shows only the blood pedigree (plus
-  // spouses married directly to a placed person). When true it also shows the
-  // detached in-law fragments the degree-of-separation query returns.
-  showInLaws: boolean
-  maxImagesDisplayed: number
+  // Generations the ancestors pedigree reaches back beyond the root (2–5).
+  ancestorGenerations: number
+  // Generations the descendants pedigree follows down from the root (2–5).
+  descendantGenerations: number
+  // Whether the descendants pedigree follows daughters' children (cháu ngoại).
+  // Off = sons' lines only, the traditional gia phả convention.
+  includeMaternalDescendants: boolean
+  // Flow of the ancestors/descendants pedigrees: left-to-right or
+  // top-to-bottom (ancestors stack above the root, descendants below).
+  pedigreeOrientation: 'horizontal' | 'vertical'
+  // Ancestor generations (rings) the fan chart renders beyond the root (2–5).
+  fanGenerations: number
   nameDisplayFormat: 'surname-first' | 'given-first'
-  fanChartColorScheme: 'events' | 'notes' | 'birth' | 'death' | 'age' | 'surname' | 'religion' | 'frequency'
 }
 
 export interface BaseChartProps {
   personId: string
   onPersonSelect: (personId: string) => void
+  // Re-root the chart on a person (explore their relatives as the new focus).
+  onSetRoot?: (personId: string) => void
   settings?: Partial<TreeSettings>
 }
 
