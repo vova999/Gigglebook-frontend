@@ -14,7 +14,11 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Drop the `prepare` (husky install) lifecycle script: husky isn't a dependency
+# and there's no .git in the build context, so it fails `npm ci` with exit 127.
+# Editing the copied package.json only — the repo's file is untouched, and
+# scripts aren't part of the lockfile sync check.
+RUN npm pkg delete scripts.prepare && npm ci
 
 FROM node:22-alpine AS builder
 WORKDIR /app

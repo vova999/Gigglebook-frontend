@@ -51,3 +51,6 @@ playwright/.cache/
 # Separate nested project / personal files (excluded from frontend repo)
 /genealogy
 /dataino.json
+
+# One-time tree migration dump (contains personal genealogy data)
+/migration

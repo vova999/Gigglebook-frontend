@@ -1,0 +1,121 @@
+# VietFam — the whole stack in one file.
+#
+#   cp .env.example .env   # then fill in the secrets
+#   docker compose up -d --build
+#   open http://localhost:3000
+#
+# Six services: the Next.js frontend, the Gramps Web API (+ its celery worker
+# and redis broker), and the vietfam-social service (+ its Postgres). The
+# frontend calls both backends *from the browser*, so their URLs are baked at
+# build time (localhost) and their ports are published to the host.
+#
+# The one secret that couples everything: GRAMPS_JWT_SECRET feeds BOTH the
+# Gramps Web signing key (GRAMPSWEB_SECRET_KEY) and social's verify key
+# (GRAMPS_JWT_SECRET). If they ever differ, every social request 401s.
+
+name: vietfam
+
+# Shared by the Gramps Web API web + celery services (same image, same config).
+x-grampsweb-env: &grampsweb-env
+  GRAMPSWEB_TREE: ${GRAMPSWEB_TREE:-VietFam}
+  GRAMPSWEB_SECRET_KEY: ${GRAMPS_JWT_SECRET:?set GRAMPS_JWT_SECRET in .env (shared with social)}
+  GRAMPSWEB_BASE_URL: ${GRAMPSWEB_BASE_URL:-http://localhost:5555}
+  GRAMPSWEB_CORS_ORIGINS: ${FRONTEND_ORIGIN:-http://localhost:3000}
+  GRAMPSWEB_CELERY_CONFIG__broker_url: redis://grampsweb-redis:6379/0
+  GRAMPSWEB_CELERY_CONFIG__result_backend: redis://grampsweb-redis:6379/0
+  GRAMPSWEB_RATELIMIT_STORAGE_URI: redis://grampsweb-redis:6379/1
+
+services:
+  # ── Gramps Web API: genealogy data + JWT issuer (also serves its own UI). ──
+  grampsweb: &grampsweb
+    image: ghcr.io/gramps-project/grampsweb:latest
+    restart: always
+    ports:
+      - "5555:5000" # the frontend (browser) reaches the API at http://localhost:5555
+    environment: *grampsweb-env
+    depends_on:
+      - grampsweb-redis
+    volumes:
+      - grampsweb_users:/app/users # user/auth accounts (sqlite)
+      - grampsweb_index:/app/indexdir # full-text search index
+      - grampsweb_thumb:/app/thumbnail_cache
+      - grampsweb_cache:/app/cache
+      - grampsweb_secret:/app/secret
+      - grampsweb_db:/root/.gramps/grampsdb # the family tree itself
+      - grampsweb_media:/app/media # photos / documents
+
+  # Same image, run as the celery worker (background: search index, import, media).
+  grampsweb-celery:
+    <<: *grampsweb
+    ports: []
+    command: celery -A gramps_webapi.celery worker --loglevel INFO --concurrency 2
+
+  grampsweb-redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - grampsweb_redis:/data
+
+  # ── vietfam-social: feed / posts / replies / hearts / memory walls. ──
+  socialdb:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vietfam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-vietfam_social}
+    volumes:
+      - social_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vietfam}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  social:
+    build: ./vietfam-social # the git submodule
+    restart: always
+    depends_on:
+      socialdb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-vietfam}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@socialdb:5432/${POSTGRES_DB:-vietfam_social}
+      GRAMPS_JWT_SECRET: ${GRAMPS_JWT_SECRET:?set GRAMPS_JWT_SECRET in .env (shared with grampsweb)}
+      DEFAULT_TREE_ID: ${DEFAULT_TREE_ID:-default}
+      CORS_ORIGINS: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      AUTO_CREATE_TABLES: "false" # the image runs `alembic upgrade head` on boot
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/healthz').status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── Frontend: the Next.js UI. ──
+  frontend:
+    build:
+      context: .
+      args:
+        # NEXT_PUBLIC_* are inlined at BUILD time. For a non-localhost deploy,
+        # override these in .env and rebuild (docker compose build frontend).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5555}
+        NEXT_PUBLIC_SOCIAL_API_URL: ${NEXT_PUBLIC_SOCIAL_API_URL:-http://localhost:8001}
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - grampsweb
+      - social
+
+volumes:
+  grampsweb_users:
+  grampsweb_index:
+  grampsweb_thumb:
+  grampsweb_cache:
+  grampsweb_secret:
+  grampsweb_db:
+  grampsweb_media:
+  grampsweb_redis:
+  social_pg:

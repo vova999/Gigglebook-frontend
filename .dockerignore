@@ -16,3 +16,9 @@ test-results
 .DS_Store
 # The Gramps Web submodule is not part of the Next.js app build.
 gramps-web
+# The Python social backend (its own image build context) — not the Next app.
+vietfam-social
+# A separate, unrelated Next.js project that only bloats the build context.
+genealogy
+# One-time tree migration dump (personal data).
+migration
