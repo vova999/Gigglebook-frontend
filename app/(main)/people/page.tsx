@@ -22,10 +22,11 @@ export default function PeoplePage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [filters, setFilters] = useState<FilterValue>({})
 
-  // Fetch people from API with profile data
+  // Fetch people from API with profile data. Gramps sort syntax: bare key
+  // ascending, "-" prefix descending (an encoded "+" is rejected with a 422).
   const { data: people = [], isLoading, error, totalCount } = usePeople({
     pageSize: 20,
-    sort: sortDirection === 'asc' ? `+${sortColumn}` : `-${sortColumn}`
+    sort: sortDirection === 'asc' ? sortColumn : `-${sortColumn}`
   })
 
   // Helper function to get person's name parts

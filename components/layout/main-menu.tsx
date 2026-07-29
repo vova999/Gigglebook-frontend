@@ -4,10 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Home,
-  List,
+  Search,
   Map,
   GitBranch,
-  Dna,
   MessageSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -21,22 +20,19 @@ export interface MenuItem {
 }
 
 // Curated primary navigation — shown in the horizontal top bar (and the mobile
-// menu). The full set of destinations was trimmed to these core few; Search and
-// Settings remain reachable from the top-right of the app bar.
+// menu). The full set of destinations was trimmed to these core few; Settings
+// remains reachable from the top-right of the app bar. Search took Lists'
+// place as the way to find people and records (Lists overlapped with it; DNA
+// is out of scope for this phase).
 export const navItems: MenuItem[] = [
   { title: 'Home', href: '/home', icon: Home },
-  { title: 'Lists', href: '/people', icon: List }, // Lists page defaults to people
+  { title: 'Search', href: '/search', icon: Search },
   { title: 'Map', href: '/map', icon: Map },
   { title: 'Family Tree', href: '/tree', icon: GitBranch },
-  { title: 'DNA', href: '/dna', icon: Dna },
   { title: 'Chat', href: '/chat', icon: MessageSquare, requiresPermission: 'canUseChat' },
 ]
 
-// Pages under which the "Lists" item should read as active.
-export const listPages = ['/people', '/families', '/events', '/places', '/sources', '/citations', '/repositories', '/notes', '/media']
-
 export function isNavItemActive(item: MenuItem, pathname: string): boolean {
-  if (item.title === 'Lists') return listPages.some((page) => pathname.startsWith(page))
   return pathname === item.href || pathname.startsWith(`${item.href}/`)
 }
 

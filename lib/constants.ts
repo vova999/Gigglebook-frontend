@@ -2,7 +2,7 @@
  * Application-wide constants
  */
 
-export const APP_NAME = 'Gramps Web'
+export const APP_NAME = 'VietFam'
 export const APP_VERSION = '1.0.0'
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
@@ -44,7 +44,6 @@ export const ROUTES = {
   MAP: '/map',
   TREE: '/tree',
   CHARTS: '/charts',
-  DNA: '/dna',
   CHAT: '/chat',
   SEARCH: '/search',
   TASKS: '/tasks',

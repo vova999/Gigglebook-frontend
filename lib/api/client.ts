@@ -1,11 +1,6 @@
 import { API_URL } from '@/lib/constants'
-import {
-  getAccessToken,
-  getRefreshToken,
-  isTokenExpired,
-  storeAuthTokens,
-  logout,
-} from '@/lib/auth/tokens'
+import { getAccessToken, storeAuthTokens, logout } from '@/lib/auth/tokens'
+import { ensureFreshAccessToken, refreshAccessToken } from '@/lib/auth/refresh'
 import type { ApiResponse, ApiError, ApiRequestOptions } from '@/types/api'
 
 /**
@@ -13,8 +8,6 @@ import type { ApiResponse, ApiError, ApiRequestOptions } from '@/types/api'
  */
 export class ApiClient {
   private baseUrl: string
-  private isRefreshing: boolean = false
-  private refreshPromise: Promise<string | null> | null = null
 
   constructor(baseUrl: string = API_URL) {
     // Use direct backend URL for both client and server
@@ -22,106 +15,30 @@ export class ApiClient {
   }
 
   /**
-   * Get valid access token, refreshing if necessary
+   * Get valid access token, refreshing if necessary.
+   * Refresh always targets the Gramps Web API (see lib/auth/refresh.ts).
    */
   private async getValidAccessToken(): Promise<string | null> {
-    const token = getAccessToken()
-
-    if (!token) {
-      return null
-    }
-
-    if (!isTokenExpired(token)) {
-      return token
-    }
-
-    // If already refreshing, wait for that request
-    if (this.isRefreshing && this.refreshPromise) {
-      return this.refreshPromise
-    }
-
-    // Start refresh process
-    this.isRefreshing = true
-    this.refreshPromise = this.refreshAccessToken()
-
-    try {
-      const newToken = await this.refreshPromise
-      return newToken
-    } finally {
-      this.isRefreshing = false
-      this.refreshPromise = null
-    }
+    return ensureFreshAccessToken()
   }
 
   /**
-   * Refresh access token using refresh token
-   */
-  private async refreshAccessToken(): Promise<string | null> {
-    const refreshToken = getRefreshToken()
-
-    if (!refreshToken) {
-      // Don't logout here, just return null
-      return null
-    }
-
-    try {
-      // Gramps backend expects refresh token via Authorization header
-      const response = await fetch(`${this.baseUrl}/api/token/refresh/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${refreshToken}`,
-          Accept: 'application/json',
-        },
-      })
-
-      if (!response.ok) {
-        // Only logout if the refresh token is definitively invalid (403 or 401)
-        if (response.status === 401 || response.status === 403) {
-          console.warn('Refresh token invalid, logging out')
-          logout()
-        }
-        return null
-      }
-
-      const data = await response.json()
-      const newAccessToken = data.access_token
-
-      if (newAccessToken) {
-        storeAuthTokens(newAccessToken, data.refresh_token || refreshToken)
-        return newAccessToken
-      }
-
-      return null
-    } catch (error) {
-      console.error('Token refresh failed:', error)
-      // Don't logout on network errors - the user might just be offline
-      return null
-    }
-  }
-
-  /**
-   * Ensure endpoint has trailing slash before query params (required by Gramps backend)
+   * The Gramps backend is strict about trailing slashes, in BOTH directions:
+   * collection endpoints require one (`/api/people/`), while detail and
+   * sub-resource endpoints reject one (`/api/people/{handle}/` → 404).
+   * So only auto-append a slash to bare collection roots (`/api/people`,
+   * `/api/token`) and otherwise trust the path exactly as the caller wrote it.
    */
   private normalizeEndpoint(endpoint: string): string {
-    // Split path and query string
     const queryIndex = endpoint.indexOf('?')
+    const path = queryIndex === -1 ? endpoint : endpoint.substring(0, queryIndex)
+    const queryString = queryIndex === -1 ? '' : endpoint.substring(queryIndex)
 
-    if (queryIndex !== -1) {
-      // Has query string - add slash before the ?
-      const path = endpoint.substring(0, queryIndex)
-      const queryString = endpoint.substring(queryIndex)
-
-      if (!path.endsWith('/')) {
-        return `${path}/${queryString}`
-      }
-      return endpoint
-    } else {
-      // No query string - add slash at end if not present
-      if (!endpoint.endsWith('/')) {
-        return `${endpoint}/`
-      }
-      return endpoint
+    // Single path segment after /api (a collection root) → ensure trailing slash.
+    if (/^\/api\/[^/]+$/.test(path)) {
+      return `${path}/${queryString}`
     }
+    return endpoint
   }
 
   /**
@@ -169,7 +86,7 @@ export class ApiClient {
           const token = getAccessToken()
           if (token) {
             // Try to refresh the token
-            const newToken = await this.refreshAccessToken()
+            const newToken = await refreshAccessToken()
             if (newToken) {
               // Retry the request with the new token
               headers.Authorization = `Bearer ${newToken}`

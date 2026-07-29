@@ -91,8 +91,6 @@ export default function TreePage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/vietfam/logomark.svg" alt="" width={22} height={22} />
           <span style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 19, color: 'var(--vf-fg-1)', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
             The family tree
           </span>

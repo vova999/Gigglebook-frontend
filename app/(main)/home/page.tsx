@@ -1,99 +1,83 @@
 'use client'
 
-import '@/app/vietfam.css'
-import Link from 'next/link'
-import { Network, Users, Image as ImageIcon, MapPin, ArrowUpRight } from 'lucide-react'
+/**
+ * Living Home — two zones, one feed.
+ *
+ *  · The Living (main column): greeting + presence, then the family feed.
+ *  · Remembrance (right rail): the approaching giỗ as the anchor, "ahead",
+ *    and "on this day" — all past-tense, gathered in one place.
+ *
+ * Navigation (the tree, people, search) lives in the top bar; memories are
+ * found through people and time, not filing-cabinet category sections.
+ */
 
-const RECORD = [
-  { href: '/tree', label: 'The family tree', note: 'Relationships & ancestor fan', icon: Network },
-  { href: '/people', label: 'People', note: 'Everyone in the record', icon: Users },
-  { href: '/map', label: 'Places', note: 'Where the family has lived', icon: MapPin },
-  { href: '/blog', label: 'Stories & photos', note: 'What has been written down', icon: ImageIcon },
-]
+import '@/app/vietfam.css'
+import { useMyName } from '@/hooks/use-user'
+import { useGioCandidates } from '@/hooks/use-home-data'
+import { givenName } from '@/lib/home/greeting'
+import { HomeHeader } from '@/components/home/home-header'
+import { AltarCard } from '@/components/home/altar-card'
+import { FeedSection } from '@/components/home/feed-section'
+import { RailGioAhead } from '@/components/home/rail-gio-ahead'
+import { RailOnThisDay } from '@/components/home/rail-on-this-day'
 
 export default function HomePage() {
+  const myName = useMyName()
+  const { candidates } = useGioCandidates(120)
+
   return (
-    <div className="vietfam" style={{ borderRadius: 16, padding: '64px 40px 56px', minHeight: 'calc(100vh - 8rem)' }}>
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
-        {/* Eyebrow */}
-        <div className="vf-section-mark" style={{ marginBottom: 28 }}>
-          Họ Nguyễn · Held in remembrance
-        </div>
+    <div className="vietfam" style={{ minHeight: 'calc(100vh - 4rem)' }}>
+      <div className="vf-home">
+        {/* The Living */}
+        <main style={{ display: 'flex', flexDirection: 'column', gap: 36, minWidth: 0 }}>
+          <HomeHeader />
+          <AltarCard candidate={candidates[0] ?? null} />
+          <FeedSection givenName={givenName(myName)} />
+        </main>
 
-        {/* Greeting */}
-        <h1
-          className="vf-display"
-          style={{ fontSize: 64, margin: '0 0 18px' }}
-        >
-          Chào buổi sáng.
-        </h1>
-        <p className="vf-lede" style={{ margin: '0 0 40px', maxWidth: 540 }}>
-          A quiet place to keep the family — the names, the dates, and how everyone
-          is held together. Begin with the tree.
-        </p>
+        {/* Remembrance */}
+        <aside className="vf-home-rail">
+          <div className="vf-rail-zone-label">· Remembrance</div>
+          <RailOnThisDay />
+          <RailGioAhead />
+        </aside>
+      </div>
 
-        {/* Record links */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
-          {RECORD.map(({ href, label, note, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 16,
-                padding: '20px 22px',
-                background: 'var(--vf-bg-elevated)',
-                border: '1px solid var(--vf-border)',
-                borderRadius: 12,
-                textDecoration: 'none',
-                boxShadow: 'var(--vf-shadow-xs)',
-                transition: 'all 220ms var(--vf-ease)',
-              }}
-              className="vf-record-card"
-            >
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  flex: '0 0 auto',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'var(--vf-bg-subtle)',
-                  color: 'var(--lacquer-600)',
-                }}
-              >
-                <Icon size={20} strokeWidth={1.6} />
-              </span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 19, color: 'var(--vf-fg-1)', lineHeight: 1.2 }}>
-                  {label}
-                </span>
-                <span style={{ fontSize: 12.5, color: 'var(--vf-fg-3)' }}>{note}</span>
-              </span>
-              <ArrowUpRight size={16} style={{ color: 'var(--vf-fg-4)' }} />
-            </Link>
-          ))}
-        </div>
-
-        {/* Footer line */}
-        <div
+      <footer
+        style={{
+          padding: '20px 28px 28px',
+          borderTop: '1px solid var(--vf-border)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+          background: 'var(--paper-50)',
+        }}
+      >
+        <span
           style={{
-            marginTop: 48,
-            paddingTop: 20,
-            borderTop: '1px solid var(--vf-border)',
             fontFamily: 'var(--vf-font-mono)',
             fontSize: 9,
             letterSpacing: '0.18em',
-            textTransform: 'uppercase',
             color: 'var(--bronze-500)',
+            textTransform: 'uppercase',
           }}
         >
-          VietFam · Your record, exportable always · MMXXVI
-        </div>
-      </div>
+          VietFam · Held in remembrance · MMXXVI · Your record, exportable always
+        </span>
+        <span
+          style={{
+            fontFamily: 'var(--vf-font-mono)',
+            fontSize: 9,
+            letterSpacing: '0.16em',
+            color: 'var(--vf-fg-4)',
+            textTransform: 'uppercase',
+          }}
+        >
+          Privacy · Open data · TV · EN
+        </span>
+      </footer>
     </div>
   )
 }

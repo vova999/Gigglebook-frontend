@@ -11,13 +11,13 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Gramps Web',
+  title: 'VietFam',
   description: 'Research & organize your family tree together',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Gramps Web',
+    title: 'VietFam',
   },
   icons: {
     icon: '/images/favicon.ico',

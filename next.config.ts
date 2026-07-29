@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  /* Emit a self-contained server bundle (.next/standalone) for the Docker image. */
+  output: 'standalone',
+
   /* Performance */
   compress: true,
 

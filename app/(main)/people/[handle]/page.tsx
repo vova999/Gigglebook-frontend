@@ -17,6 +17,7 @@ import { mediaApi, isMediaImage } from '@/lib/api/media'
 import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
+import { PersonMemories } from '@/components/home/person-memories'
 
 interface PersonPageProps {
   params: Promise<{ handle: string }>
@@ -232,6 +233,7 @@ export default function PersonPage({ params }: PersonPageProps) {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="memories">Memories</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="families">Families</TabsTrigger>
           <TabsTrigger value="media">Media</TabsTrigger>
@@ -321,6 +323,11 @@ export default function PersonPage({ params }: PersonPageProps) {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Memories Tab — the social layer's Memory Wall */}
+        <TabsContent value="memories">
+          <PersonMemories handle={handle} name={fullName} />
         </TabsContent>
 
         {/* Events Tab */}

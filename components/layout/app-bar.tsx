@@ -3,7 +3,7 @@
 import '@/app/vietfam.css'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Search, User } from 'lucide-react'
+import { Bell, Menu, Search, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuth, usePermission } from '@/contexts/auth-context'
+import { useMyName, useOwnUser } from '@/hooks/use-user'
+import { useMySocialProfile, useNotificationsSummary } from '@/hooks/use-social'
 import { getInitials } from '@/lib/utils'
 import { navItems, isNavItemActive } from './main-menu'
 
@@ -27,8 +29,11 @@ export function AppBar({ onMenuClick }: AppBarProps) {
   const pathname = usePathname() ?? ''
   const canUseChat = usePermission('canUseChat')
 
-  // Mock user data - in real app, this would come from auth context
-  const userName = 'Demo User'
+  const userName = useMyName()
+  const { data: ownUser } = useOwnUser()
+  const { data: socialProfile } = useMySocialProfile()
+  const unread = useNotificationsSummary().data?.unread ?? 0
+  const identitySubtitle = socialProfile?.genLabel || socialProfile?.city || ''
 
   const visibleItems = navItems.filter(
     (item) => item.requiresPermission !== 'canUseChat' || canUseChat
@@ -74,7 +79,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
               color: 'var(--vf-fg-1)',
             }}
           >
-            Gramps Web
+            VietFam
           </span>
         </Link>
 
@@ -128,11 +133,29 @@ export function AppBar({ onMenuClick }: AppBarProps) {
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Search Button */}
+        {/* Invite family */}
+        <a
+          href="#"
+          title="Coming soon"
+          onClick={(e) => e.preventDefault()}
+          className="hidden lg:inline-block"
+          style={{
+            fontSize: 12,
+            color: 'var(--vf-fg-2)',
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+            marginRight: 4,
+          }}
+        >
+          Invite family
+        </a>
+
+        {/* Search Button (mobile only — Search lives in the primary nav on desktop) */}
         <Button
           variant="ghost"
           size="icon"
           asChild
+          className="md:hidden"
           style={{ color: 'var(--vf-fg-2)' }}
         >
           <Link href="/search" aria-label="Search">
@@ -140,24 +163,86 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           </Link>
         </Button>
 
+        {/* Notifications (passive — full inbox is a later phase) */}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Notifications"
+          title={unread > 0 ? `${unread} new` : 'Notifications'}
+          style={{ color: 'var(--vf-fg-2)' }}
+        >
+          <span style={{ position: 'relative', display: 'inline-flex' }}>
+            <Bell className="h-5 w-5" />
+            {unread > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -2,
+                  right: -3,
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: 'var(--lacquer-500)',
+                  boxShadow: '0 0 0 2px var(--vf-bg-elevated)',
+                }}
+              />
+            )}
+          </span>
+        </Button>
+
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-              <Avatar className="h-9 w-9">
-                <AvatarFallback
-                  style={{ background: 'var(--lacquer-500)', color: '#fff' }}
+            <Button variant="ghost" className="relative h-10 rounded-full px-1.5">
+              <span className="flex items-center gap-2">
+                <Avatar
+                  className="h-9 w-9"
+                  style={{
+                    boxShadow:
+                      '0 0 0 1.5px var(--vf-bg-elevated), 0 0 0 3px var(--jade-500)',
+                  }}
                 >
-                  {getInitials(userName)}
-                </AvatarFallback>
-              </Avatar>
+                  <AvatarFallback
+                    style={{ background: 'var(--lacquer-500)', color: '#fff' }}
+                  >
+                    {getInitials(userName)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="hidden md:flex flex-col items-start" style={{ lineHeight: 1.15 }}>
+                  <span
+                    style={{
+                      fontFamily: 'var(--vf-font-display)',
+                      fontWeight: 500,
+                      fontSize: 14,
+                      color: 'var(--vf-fg-1)',
+                    }}
+                  >
+                    {userName}
+                  </span>
+                  {identitySubtitle && (
+                    <span
+                      style={{
+                        fontFamily: 'var(--vf-font-mono)',
+                        fontSize: 9,
+                        letterSpacing: '0.16em',
+                        color: 'var(--vf-fg-4)',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {identitySubtitle}
+                    </span>
+                  )}
+                </span>
+              </span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">{userName}</p>
-                <p className="text-xs leading-none text-muted-foreground">user@example.com</p>
+                {ownUser?.email && (
+                  <p className="text-xs leading-none text-muted-foreground">{ownUser.email}</p>
+                )}
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

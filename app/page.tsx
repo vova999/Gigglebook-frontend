@@ -47,7 +47,7 @@ export default function HomePage() {
         </div>
 
         <h1 className="mb-4 bg-gradient-to-r from-stone-900 to-stone-600 bg-clip-text text-6xl font-bold tracking-tight text-transparent dark:from-stone-100 dark:to-stone-400">
-          Gramps Web
+          VietFam
         </h1>
 
         <p className="mb-8 text-xl text-muted-foreground">

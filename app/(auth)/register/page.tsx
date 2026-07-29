@@ -69,7 +69,7 @@ export default function RegisterPage() {
       <CardHeader className="space-y-1">
         <CardTitle className="text-center text-2xl">Create an account</CardTitle>
         <CardDescription className="text-center">
-          Enter your details to get started with Gramps Web
+          Enter your details to get started with VietFam
         </CardDescription>
       </CardHeader>
       <CardContent>

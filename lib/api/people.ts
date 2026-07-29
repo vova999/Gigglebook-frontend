@@ -78,7 +78,8 @@ export const peopleApi = {
    */
   getPerson: async (handle: string, options?: { profile?: boolean }): Promise<Person> => {
     const queryParams = new URLSearchParams()
-    if (options?.profile) queryParams.set('profile', '1')
+    // Gramps expects named profile sections ("all", "self", …), not a boolean flag.
+    if (options?.profile) queryParams.set('profile', 'all')
 
     const endpoint = `/api/people/${handle}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`
     const response = await apiClient.get<Person>(endpoint)

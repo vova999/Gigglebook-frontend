@@ -1,22 +1,32 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
-import { Search, Filter, X, User, Users, MapPin, Calendar, Book, FileText, Folder, StickyNote, Image, Loader2 } from 'lucide-react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import {
+  Search,
+  X,
+  User,
+  Users,
+  MapPin,
+  Calendar,
+  Book,
+  FileText,
+  Folder,
+  StickyNote,
+  Image,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
 import { apiClient } from '@/lib/api/client'
-import { buildQueryString } from '@/hooks/use-api'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { QueryOptions } from '@/types/api'
-import type { SearchResult } from '@/types/models'
 
-// Entity types mapping
+// Object types as the Gramps search index names them (`type=` filter values).
 const ENTITY_TYPES = [
   { value: 'all', label: 'All', icon: Search },
   { value: 'person', label: 'People', icon: User },
@@ -27,28 +37,183 @@ const ENTITY_TYPES = [
   { value: 'citation', label: 'Citations', icon: FileText },
   { value: 'repository', label: 'Repositories', icon: Folder },
   { value: 'note', label: 'Notes', icon: StickyNote },
-  { value: 'media', label: 'Media', icon: Image }
+  { value: 'media', label: 'Media', icon: Image },
 ]
 
+// The search index ranks by relevance by default and additionally supports
+// sorting by last-modified (the same two the official Gramps Web client offers).
 const SORT_OPTIONS = [
   { value: 'relevance', label: 'Relevance' },
-  { value: 'change', label: 'Recently Changed' },
-  { value: 'name', label: 'Name' },
-  { value: 'date', label: 'Date' }
+  { value: 'change', label: 'Recently changed' },
 ]
 
-interface SearchResultItem {
+const PAGE_SIZE = 20
+
+/** One hit from GET /api/search/ — the full object is embedded per hit. */
+interface SearchHit {
   handle: string
-  _class: string
-  gramps_id?: string
-  name?: string
-  title?: string
-  label?: string
-  description?: string
-  change?: number
-  date?: any
-  type?: string
-  profile?: any
+  object_type: string
+  score?: number
+  object: {
+    handle?: string
+    gramps_id?: string
+    title?: string
+    desc?: string
+    page?: string
+    name?: { value?: string } | string
+    text?: { string?: string }
+    type?: { string?: string } | string
+    profile?: {
+      name_given?: string
+      name_surname?: string
+      name?: string
+      type?: string
+      date?: string
+      place_name?: string
+      place?: string
+      birth?: { date?: string; place_name?: string }
+      death?: { date?: string; place_name?: string }
+      father?: { name_given?: string; name_surname?: string }
+      mother?: { name_given?: string; name_surname?: string }
+    }
+  }
+}
+
+function personName(p?: SearchHit['object']['profile']): string {
+  if (!p) return ''
+  return [p.name_given, p.name_surname].filter(Boolean).join(' ')
+}
+
+/** Human title per object type, mirroring the official client's objectDescription. */
+function hitTitle(hit: SearchHit): string {
+  const obj = hit.object
+  const profile = obj.profile
+  switch (hit.object_type) {
+    case 'person':
+      return personName(profile) || obj.gramps_id || 'Person'
+    case 'family': {
+      const father = personName(profile?.father)
+      const mother = personName(profile?.mother)
+      const couple = [father, mother].filter(Boolean).join(' & ')
+      return couple || obj.gramps_id || 'Family'
+    }
+    case 'event': {
+      const type =
+        profile?.type || (typeof obj.type === 'string' ? obj.type : obj.type?.string)
+      return type || obj.gramps_id || 'Event'
+    }
+    case 'place':
+      return (
+        profile?.name ||
+        (typeof obj.name === 'string' ? obj.name : obj.name?.value) ||
+        obj.title ||
+        'Place'
+      )
+    case 'source':
+      return obj.title || obj.gramps_id || 'Source'
+    case 'citation':
+      return obj.page || obj.gramps_id || 'Citation'
+    case 'repository':
+      return (typeof obj.name === 'string' ? obj.name : obj.name?.value) || 'Repository'
+    case 'note': {
+      const snippet = obj.text?.string?.trim().split('\n')[0]
+      return snippet ? (snippet.length > 80 ? `${snippet.slice(0, 80)}…` : snippet) : 'Note'
+    }
+    case 'media':
+      return obj.desc || obj.title || 'Media'
+    default:
+      return obj.gramps_id || hit.object_type
+  }
+}
+
+/** Secondary line: dates/places for people & events, event type, etc. */
+function hitDetail(hit: SearchHit): string {
+  const profile = hit.object.profile
+  switch (hit.object_type) {
+    case 'person': {
+      const birth = profile?.birth
+      const death = profile?.death
+      const parts: string[] = []
+      if (birth?.date || birth?.place_name) {
+        parts.push(`* ${[birth.date, birth.place_name].filter(Boolean).join(', ')}`)
+      }
+      if (death?.date || death?.place_name) {
+        parts.push(`† ${[death.date, death.place_name].filter(Boolean).join(', ')}`)
+      }
+      return parts.join(' — ')
+    }
+    case 'event':
+      return [profile?.date, profile?.place_name || profile?.place].filter(Boolean).join(', ')
+    default:
+      return ''
+  }
+}
+
+// object_type → app route segment. Media has no detail page yet → its list.
+const ROUTE_BY_TYPE: Record<string, (handle: string) => string> = {
+  person: (h) => `/people/${h}`,
+  family: (h) => `/families/${h}`,
+  event: (h) => `/events/${h}`,
+  place: (h) => `/places/${h}`,
+  source: (h) => `/sources/${h}`,
+  citation: (h) => `/citations/${h}`,
+  repository: (h) => `/repositories/${h}`,
+  note: (h) => `/notes/${h}`,
+  media: () => `/media`,
+}
+
+interface SearchPage {
+  hits: SearchHit[]
+  totalCount: number
+}
+
+// How to filter by object type depends on the server's search backend:
+// newer Gramps Web (sifts index) takes a `type=` param; older ones want the
+// filter inside the query string ("nguyen (type:person)") and reject the
+// param with a 422. Learned once at runtime, then remembered.
+let typeFilterMode: 'param' | 'query' = 'param'
+
+async function fetchSearchPage(
+  query: string,
+  entityType: string,
+  sortBy: string,
+  page: number
+): Promise<SearchPage> {
+  // One request against the server-side full-text index (covers names,
+  // gramps IDs, note text, …) — not N requests over the list endpoints.
+  const attempt = async (mode: 'param' | 'query') => {
+    const params = new URLSearchParams({
+      query:
+        entityType !== 'all' && mode === 'query' ? `${query} (type:${entityType})` : query,
+      locale: 'en',
+      profile: 'all',
+      page: String(page),
+      pagesize: String(PAGE_SIZE),
+    })
+    if (entityType !== 'all' && mode === 'param') params.set('type', entityType)
+    if (sortBy === 'change') params.set('sort', '-change')
+    return apiClient.get<SearchHit[]>(`/api/search/?${params.toString()}`)
+  }
+
+  let response = await attempt(typeFilterMode)
+  if (
+    entityType !== 'all' &&
+    typeFilterMode === 'param' &&
+    'code' in response &&
+    response.code === 422
+  ) {
+    typeFilterMode = 'query'
+    response = await attempt(typeFilterMode)
+  }
+
+  if (!('data' in response) || !response.data) {
+    throw new Error(('error' in response && response.error) || 'Search failed')
+  }
+  const totalCount =
+    'totalCount' in response && typeof response.totalCount === 'number'
+      ? response.totalCount
+      : response.data.length
+  return { hits: response.data, totalCount }
 }
 
 export default function SearchClient() {
@@ -61,109 +226,51 @@ export default function SearchClient() {
   const [currentPage, setCurrentPage] = useState(1)
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery)
 
-  // Debounce search query
+  // Debounce keystrokes before hitting the API.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery)
-    }, 300)
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 300)
     return () => clearTimeout(timer)
   }, [searchQuery])
 
-  // Fetch search results
-  const { data: results, isLoading, error, refetch } = useQuery<SearchResultItem[]>({
+  // Back to page 1 whenever the question changes.
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [debouncedQuery, entityType, sortBy])
+
+  const { data, isLoading, isError, isPlaceholderData } = useQuery<SearchPage>({
     queryKey: ['search', debouncedQuery, entityType, sortBy, currentPage],
-    queryFn: async () => {
-      if (!debouncedQuery) return []
-
-      const endpoints = entityType === 'all'
-        ? ['people', 'families', 'events', 'places', 'sources', 'citations', 'repositories', 'notes', 'media']
-        : [entityType === 'person' ? 'people' : `${entityType}s`]
-
-      const allResults: SearchResultItem[] = []
-
-      for (const endpoint of endpoints) {
-        const params: QueryOptions = {
-          search: debouncedQuery,
-          pagesize: 20,
-          page: currentPage,
-          profile: 'all'
-        }
-
-        if (sortBy !== 'relevance') {
-          params.sort = sortBy === 'change' ? '-change' : sortBy
-        }
-
-        const queryString = buildQueryString(params)
-        const response = await apiClient.get<any[]>(`/api/${endpoint}/?${queryString}`)
-
-        if ('data' in response && response.data) {
-          allResults.push(...response.data.map((item: any) => ({
-            ...item,
-            _class: endpoint.slice(0, -1) // Remove 's' from endpoint name
-          })))
-        }
-      }
-
-      return allResults
-    },
-    enabled: !!debouncedQuery
+    queryFn: () => fetchSearchPage(debouncedQuery, entityType, sortBy, currentPage),
+    enabled: !!debouncedQuery,
+    // Keep the previous page on screen while the next one loads — no flicker
+    // while typing or paginating.
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
   })
 
-  // Update URL params
+  // Reflect the search in the URL (replace, not push — typing must not pile
+  // up history entries).
   useEffect(() => {
     const params = new URLSearchParams()
-    if (searchQuery) params.set('q', searchQuery)
+    if (debouncedQuery) params.set('q', debouncedQuery)
     if (entityType !== 'all') params.set('type', entityType)
     if (sortBy !== 'relevance') params.set('sort', sortBy)
+    router.replace(params.toString() ? `/search?${params.toString()}` : '/search', {
+      scroll: false,
+    })
+  }, [debouncedQuery, entityType, sortBy, router])
 
-    const newUrl = params.toString() ? `/search?${params.toString()}` : '/search'
-    router.push(newUrl, { scroll: false })
-  }, [searchQuery, entityType, sortBy, router])
+  const getEntityMeta = (type: string) =>
+    ENTITY_TYPES.find((e) => e.value === type) ?? { label: type, icon: FileText }
 
-  const getEntityIcon = (type: string) => {
-    const entity = ENTITY_TYPES.find(e => e.value === type.toLowerCase())
-    return entity?.icon || FileText
+  const handleItemClick = (hit: SearchHit) => {
+    const handle = hit.object.handle || hit.handle
+    const toRoute = ROUTE_BY_TYPE[hit.object_type]
+    if (toRoute && handle) router.push(toRoute(handle))
   }
 
-  const getEntityLabel = (type: string) => {
-    const entity = ENTITY_TYPES.find(e => e.value === type.toLowerCase())
-    return entity?.label || type
-  }
-
-  const getItemTitle = (item: SearchResultItem) => {
-    return item.name || item.title || item.label || item.gramps_id || 'Unnamed'
-  }
-
-  const getItemDescription = (item: SearchResultItem) => {
-    if (item.description) return item.description
-    if (item.profile?.name_given && item.profile?.name_surname) {
-      return `${item.profile.name_given} ${item.profile.name_surname}`
-    }
-    if (item.type) return item.type
-    return ''
-  }
-
-  const handleItemClick = (item: SearchResultItem) => {
-    const routeMap: Record<string, string> = {
-      'person': 'people',
-      'people': 'people',
-      'family': 'families',
-      'familie': 'families',
-      'event': 'events',
-      'place': 'places',
-      'source': 'sources',
-      'citation': 'citations',
-      'repository': 'repositories',
-      'repositorie': 'repositories',
-      'note': 'notes',
-      'media': 'media'
-    }
-
-    const route = routeMap[item._class.toLowerCase()]
-    if (route && item.handle) {
-      router.push(`/${route}/${item.handle}`)
-    }
-  }
+  const hits = data?.hits ?? []
+  const totalCount = data?.totalCount ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
   return (
     <div className="space-y-6">
@@ -183,18 +290,15 @@ export default function SearchClient() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search for people, places, events..."
+                  placeholder="Search for people, places, events…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9"
+                  autoFocus
                 />
               </div>
               {searchQuery && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setSearchQuery('')}
-                >
+                <Button variant="ghost" size="icon" onClick={() => setSearchQuery('')}>
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -206,7 +310,7 @@ export default function SearchClient() {
                   <SelectValue placeholder="Entity type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {ENTITY_TYPES.map(type => (
+                  {ENTITY_TYPES.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       <div className="flex items-center gap-2">
                         <type.icon className="h-4 w-4" />
@@ -222,7 +326,7 @@ export default function SearchClient() {
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
-                  {SORT_OPTIONS.map(option => (
+                  {SORT_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
@@ -235,13 +339,13 @@ export default function SearchClient() {
       </Card>
 
       {/* Results */}
-      {isLoading ? (
+      {isLoading && !!debouncedQuery ? (
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
+            <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
-      ) : error ? (
+      ) : isError ? (
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
@@ -249,7 +353,7 @@ export default function SearchClient() {
             </p>
           </CardContent>
         </Card>
-      ) : !searchQuery ? (
+      ) : !debouncedQuery ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Search className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
@@ -258,51 +362,74 @@ export default function SearchClient() {
             </p>
           </CardContent>
         </Card>
-      ) : results && results.length > 0 ? (
-        <div className="space-y-3">
+      ) : hits.length > 0 ? (
+        <div className="space-y-3" style={{ opacity: isPlaceholderData ? 0.6 : 1 }}>
           <p className="text-sm text-muted-foreground">
-            Found {results.length} results
+            {totalCount} {totalCount === 1 ? 'result' : 'results'}
           </p>
-          {results.map((item, index) => {
-            const Icon = getEntityIcon(item._class)
+          {hits.map((hit) => {
+            const meta = getEntityMeta(hit.object_type)
+            const Icon = meta.icon
+            const detail = hitDetail(hit)
             return (
               <Card
-                key={`${item._class}-${item.handle}-${index}`}
+                key={`${hit.object_type}-${hit.handle}`}
                 className="cursor-pointer transition-colors hover:bg-accent"
-                onClick={() => handleItemClick(item)}
+                onClick={() => handleItemClick(hit)}
               >
                 <CardContent className="flex items-center gap-4 p-4">
                   <div className="rounded-full bg-primary/10 p-2">
                     <Icon className="h-5 w-5 text-primary" />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">{getItemTitle(item)}</h3>
-                      <Badge variant="secondary">
-                        {getEntityLabel(item._class)}
-                      </Badge>
-                      {item.gramps_id && (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{hitTitle(hit)}</h3>
+                      <Badge variant="secondary">{meta.label}</Badge>
+                      {hit.object.gramps_id && (
                         <span className="text-sm text-muted-foreground">
-                          ({item.gramps_id})
+                          ({hit.object.gramps_id})
                         </span>
                       )}
                     </div>
-                    {getItemDescription(item) && (
-                      <p className="text-sm text-muted-foreground">
-                        {getItemDescription(item)}
-                      </p>
-                    )}
+                    {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
                   </div>
                 </CardContent>
               </Card>
             )
           })}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => p - 1)}
+              >
+                <ChevronLeft className="mr-1 h-4 w-4" />
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage((p) => p + 1)}
+              >
+                Next
+                <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
-              No results found for "{searchQuery}"
+              No results found for &ldquo;{debouncedQuery}&rdquo;
             </p>
           </CardContent>
         </Card>

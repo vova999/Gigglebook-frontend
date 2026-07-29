@@ -1,0 +1,154 @@
+/**
+ * Social layer contract — shared by the mock adapter (design-parity data)
+ * and the real adapter backed by the separate vietfam-social service.
+ *
+ * The UI talks only to the `SocialApi` interface via `getSocialApi()`
+ * (lib/api/social). Keep these shapes in sync with vietfam-social's
+ * pydantic schemas (app/schemas.py).
+ */
+
+// `memory` is the one user-facing type. story/photo/recipe linger only so
+// older posts still render; the card decides its layout from content, not kind.
+export type PostKind = 'memory' | 'story' | 'photo' | 'recipe'
+
+export type FeedFilter = 'all' | PostKind | 'replies'
+
+/** Gradient presets for placeholder photos (design's PhotoBlock tones). */
+export type PhotoTone = 'warm' | 'kitchen' | 'garden' | 'sepia' | 'market' | 'living'
+
+export interface SocialProfile {
+  id: string
+  displayName: string
+  /** Kinship label shown in italic serif, e.g. "grandmother · Hà Nội" or "that's you". */
+  kinLabel: string
+  city?: string
+  /** Mono uppercase identity subtitle, e.g. "Gen V · San Jose". */
+  genLabel?: string
+  /** Gramps person handle this member is linked to, if claimed. */
+  personHandle?: string
+  avatarUrl?: string
+  isMe?: boolean
+  alive?: boolean
+}
+
+export interface Reply {
+  id: string
+  author: SocialProfile
+  body: string
+  /** Human label like "yesterday", "22h". */
+  whenLabel: string
+  createdAt: string
+}
+
+export interface PostPhoto {
+  tone: PhotoTone
+  src?: string
+  caption?: string
+}
+
+export interface RecipeMeta {
+  stepsTotal: number
+  stepsTranscribed: number
+  savedToLabel: string
+}
+
+export interface Post {
+  id: string
+  kind: PostKind
+  author: SocialProfile
+  /** Mono label next to the kind, e.g. "about Cụ cố Tâm", "Bảo, first day of school". */
+  topic?: string
+  title?: string
+  body?: string
+  /** Quoted block (recipes). */
+  quote?: string
+  photo?: PostPhoto
+  hearts: number
+  myHeart: boolean
+  replies: Reply[]
+  /** Mono bronze line above replies, e.g. "3 replies · 2 saved to Cụ cố Tâm's page". */
+  repliesSummary?: string
+  /** Mono note bottom-right, e.g. "Pinned to Bảo's page". */
+  pinnedToLabel?: string
+  recipeMeta?: RecipeMeta
+  /** Gramps person handles this post is about. */
+  personHandles?: string[]
+  whenLabel: string
+  createdAt: string
+}
+
+export interface PostCreateInput {
+  kind: PostKind
+  title?: string
+  body?: string
+  topic?: string
+  quote?: string
+  photoTone?: PhotoTone
+  photoCaption?: string
+  personHandles?: string[]
+}
+
+export interface PresenceEntry {
+  profile: SocialProfile
+  /** Italic serif state, e.g. "reading", "wrote a reply", "asleep · last seen 6h". */
+  stateLabel: string
+  /** Mono right column, e.g. "Sài Gòn · 09:42". */
+  placeTimeLabel: string
+}
+
+export interface MentionItem {
+  id: string
+  who: string
+  body: string
+  whenLabel: string
+}
+
+export interface GioOffering {
+  id: string
+  /** Mono label, e.g. "· Bà nội" — or "· you · open" when state is open. */
+  whoLabel: string
+  item: string
+  note: string
+  state: 'set' | 'open'
+}
+
+export interface GioAttendees {
+  profiles: SocialProfile[]
+  moreCount: number
+  /** e.g. "Bà nội, Bố, Anh Hùng & 6 more" */
+  label: string
+}
+
+export interface NavCounts {
+  today: number
+  feed: number
+  mentions: number
+  ancestorPages: number
+  photos: number
+  stories: number
+  recipes: number
+}
+
+export interface NotificationsSummary {
+  unread: number
+}
+
+/**
+ * The full social surface the home screen consumes. The real adapter
+ * implements the feed slice (MVP) and delegates the rest to the mock
+ * until later phases land.
+ */
+export interface SocialApi {
+  /** `person` returns only memories anchored to that person (their wall). */
+  getFeed(params?: { filter?: FeedFilter; person?: string }): Promise<Post[]>
+  createPost(input: PostCreateInput): Promise<Post>
+  addReply(postId: string, body: string): Promise<Reply>
+  toggleHeart(postId: string, on: boolean): Promise<{ hearts: number; myHeart: boolean }>
+  getMyProfile(): Promise<SocialProfile>
+  getPresence(): Promise<PresenceEntry[]>
+  getMentions(): Promise<MentionItem[]>
+  getGioOfferings(personHandle: string, year: number): Promise<GioOffering[]>
+  getGioAttendees(personHandle: string, year: number): Promise<GioAttendees>
+  getNavCounts(): Promise<NavCounts>
+  getNotificationsSummary(): Promise<NotificationsSummary>
+}

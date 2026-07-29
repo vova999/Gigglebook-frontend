@@ -1,0 +1,54 @@
+'use client'
+
+/**
+ * Home header — the greeting and a single warm presence line.
+ * Presence is folded in here (no separate "Here today" rail block) so the
+ * Living zone reads as one calm opening.
+ */
+
+import { useMyName } from '@/hooks/use-user'
+import { usePresence } from '@/hooks/use-social'
+import { givenName, vietnameseDaypart } from '@/lib/home/greeting'
+import type { PresenceEntry } from '@/types/social'
+import { AliveDot } from './primitives'
+
+function presenceLine(entries: PresenceEntry[]): string {
+  const others = entries.filter((e) => !e.profile.isMe)
+  if (others.length === 0) return 'A quiet morning — no one else is here just yet.'
+  const names = others.slice(0, 2).map((e) => e.profile.displayName)
+  const rest = others.length - names.length
+  if (rest > 0) {
+    return `${names.join(', ')} & ${rest} ${rest === 1 ? 'other' : 'others'} are here today.`
+  }
+  if (names.length === 1) return `${names[0]} is here today.`
+  return `${names[0]} and ${names[1]} are here today.`
+}
+
+export function HomeHeader() {
+  const name = useMyName()
+  const presence = usePresence()
+
+  return (
+    <header>
+      <h1 className="vf-greeting">
+        Chào buổi {vietnameseDaypart()},{' '}
+        <em style={{ fontStyle: 'italic', color: 'var(--jade-700)' }}>{givenName(name)}</em>.
+      </h1>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          marginTop: 4,
+          fontFamily: 'var(--vf-font-display)',
+          fontStyle: 'italic',
+          fontSize: 16,
+          color: 'var(--vf-fg-3)',
+        }}
+      >
+        <AliveDot size={5} />
+        <span>{presence.data ? presenceLine(presence.data) : '…'}</span>
+      </div>
+    </header>
+  )
+}

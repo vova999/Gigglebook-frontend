@@ -11,9 +11,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const { isAuthenticated, isLoading } = useRequireAuth()
   const pathname = usePathname()
 
-  // The family tree is a full-bleed canvas experience — skip the centered
-  // container padding so it can fill the viewport.
-  const fullBleed = pathname?.startsWith('/tree')
+  // The family tree and map are full-bleed canvas experiences — skip the
+  // centered container padding so they can fill the viewport. The Living Home
+  // owns its own paper background and 3-column grid, so it is full-bleed too.
+  const fullBleed =
+    pathname?.startsWith('/tree') || pathname === '/home' || pathname === '/map'
 
   // Show loading while checking authentication
   if (isLoading) {

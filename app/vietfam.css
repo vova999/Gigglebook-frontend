@@ -227,3 +227,170 @@
 .vietfam .vf-tnum {
   font-variant-numeric: tabular-nums;
 }
+
+/* =========================================================
+   Living Home — the signed-in "Today" screen.
+   Ref layout 1280: sidebar 200 · main 1fr · rail 280 · gap 32.
+   Source: VietFam handoff bundle (src-living/HomeApp.jsx).
+   ========================================================= */
+.vietfam .vf-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 36px;
+  align-items: start;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 28px 28px 56px;
+}
+.vietfam .vf-home-rail {
+  position: sticky;
+  top: calc(4rem + 24px);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+/* "· Remembrance" zone label atop the rail */
+.vietfam .vf-rail-zone-label {
+  font-family: var(--vf-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bronze-500);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--vf-border);
+}
+
+/* compose chips + feed filter tabs */
+.vietfam .vf-chip {
+  font-family: var(--vf-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--vf-fg-2);
+  text-transform: uppercase;
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: var(--paper-0);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms var(--vf-ease), color 140ms var(--vf-ease);
+}
+.vietfam .vf-chip:hover {
+  border-color: var(--paper-300);
+  color: var(--vf-fg-1);
+}
+.vietfam .vf-chip[data-active='true'] {
+  border-color: var(--lacquer-500);
+  color: var(--lacquer-600);
+}
+.vietfam .vf-feed-tab {
+  font-family: var(--vf-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vf-fg-4);
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  padding: 0 0 2px;
+  cursor: pointer;
+}
+.vietfam .vf-feed-tab[data-active='true'] {
+  color: var(--vf-fg-1);
+  border-bottom-color: var(--vf-fg-1);
+}
+
+/* polaroid card (MiniPortrait / on-this-day) */
+.vietfam .vf-polaroid {
+  background: #fff;
+  border: 1px solid var(--vf-border);
+  box-shadow:
+    0 14px 30px rgba(58, 48, 36, 0.1),
+    0 4px 8px rgba(58, 48, 36, 0.05);
+  padding: 10px 10px 14px;
+  border-radius: 4px;
+}
+
+/* reply input pill */
+.vietfam .vf-reply-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper-50);
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  width: fit-content;
+  min-width: 220px;
+}
+.vietfam .vf-reply-pill input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--vf-font-display);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--vf-fg-1);
+  width: 100%;
+}
+.vietfam .vf-reply-pill input::placeholder {
+  color: var(--vf-fg-3);
+}
+
+/* responsive section grids (desktop defaults; overridden below) */
+.vietfam .vf-greeting {
+  font-family: var(--vf-font-display);
+  font-weight: 500;
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--vf-fg-1);
+  margin: 4px 0 8px;
+}
+.vietfam .vf-altar-grid {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 28px;
+  align-items: flex-start;
+}
+.vietfam .vf-offerings {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vf-border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.vietfam .vf-feed-two-up {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+}
+
+/* 1-col: Remembrance drops below the feed */
+@media (max-width: 859px) {
+  .vietfam .vf-home {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px 48px;
+  }
+  .vietfam .vf-home-rail {
+    position: static;
+  }
+  .vietfam .vf-greeting {
+    font-size: 34px;
+  }
+  .vietfam .vf-altar-grid {
+    grid-template-columns: 1fr;
+  }
+  .vietfam .vf-altar-grid .vf-altar-portrait {
+    max-width: 180px;
+  }
+  .vietfam .vf-offerings {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .vietfam .vf-feed-two-up {
+    grid-template-columns: 1fr;
+  }
+}

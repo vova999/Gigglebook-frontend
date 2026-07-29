@@ -67,7 +67,7 @@ export default function LoginPage() {
         </div>
         <CardTitle className="text-center text-2xl">Welcome back</CardTitle>
         <CardDescription className="text-center">
-          Sign in to your Gramps Web account
+          Sign in to your VietFam account
         </CardDescription>
       </CardHeader>
       <CardContent>
