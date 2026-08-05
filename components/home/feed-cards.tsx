@@ -6,17 +6,26 @@
  * There is no longer a photo/story/recipe split — a Memory renders from
  * whatever it contains (title, words, a photo, a quoted recipe), and shows
  * its anchor: "· about <person>", linking to that person's wall.
+ *
+ * A post may come from ANY of your families (the merged home stream). When
+ * it does, it carries its house: the card shows a house tag (a doorway to
+ * that family's page), and hearts/replies/person-links go back to that
+ * house — with its token, switching context only when navigation demands it.
  */
 
 import { useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import type { Post } from '@/types/social'
 import { useAddReply, useToggleHeart } from '@/hooks/use-social'
-import { useHandleNames } from '@/hooks/use-home-data'
+import { useHouseHeart, useHouseNames, useHouseReply } from '@/hooks/use-merged-feed'
+import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
 import type { TaggablePerson } from '@/hooks/use-home-data'
 import { GradientAvatar, PhotoBlock } from './primitives'
 import { FeedReply } from './feed-bits'
 import { ComposeDialog } from './compose-dialog'
+
+/** A Post, possibly tagged with the house it came from (merged stream). */
+export type FeedPost = Post & { houseId?: string; houseLabel?: string }
 
 const CARD_STYLE = {
   background: '#fff',
@@ -29,10 +38,13 @@ export function ComposeBar({
   givenName,
   about,
   prompt,
+  targetHouseId,
 }: {
   givenName: string
   about?: TaggablePerson
   prompt?: string
+  /** Lock composing to one family (the family page). Default: pick, or active. */
+  targetHouseId?: string
 }) {
   const [open, setOpen] = useState(false)
 
@@ -73,19 +85,28 @@ export function ComposeBar({
           Share a memory
         </span>
       </div>
-      <ComposeDialog open={open} onOpenChange={setOpen} about={about} />
+      <ComposeDialog open={open} onOpenChange={setOpen} about={about} targetHouseId={targetHouseId} />
     </>
   )
 }
 
-function ReplyPill({ post }: { post: Post }) {
+function ReplyPill({ post }: { post: FeedPost }) {
   const [text, setText] = useState('')
   const addReply = useAddReply()
+  const addHouseReply = useHouseReply()
+  const pending = addReply.isPending || addHouseReply.isPending
 
   const submit = () => {
     const body = text.trim()
-    if (!body || addReply.isPending) return
-    addReply.mutate({ postId: post.id, body }, { onSuccess: () => setText('') })
+    if (!body || pending) return
+    if (post.houseId) {
+      addHouseReply.mutate(
+        { houseId: post.houseId, postId: post.id, body },
+        { onSuccess: () => setText('') }
+      )
+    } else {
+      addReply.mutate({ postId: post.id, body }, { onSuccess: () => setText('') })
+    }
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -103,7 +124,7 @@ function ReplyPill({ post }: { post: Post }) {
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={`Reply to ${post.author.displayName}…`}
-          disabled={addReply.isPending}
+          disabled={pending}
           aria-label={`Reply to ${post.author.displayName}`}
         />
       </div>
@@ -120,9 +141,25 @@ const ANCHOR_STYLE = {
   marginTop: 2,
 } as const
 
-/** "· about Cụ cố Tâm, Bảo" — the anchor, linking to each person's wall. */
-function AnchorLine({ handles, topic }: { handles: string[]; topic?: string }) {
-  const nameOf = useHandleNames()
+/**
+ * "· about Cụ cố Tâm, Bảo" — the anchor, linking to each person's wall.
+ * Handles belong to the post's OWN house; names resolve there, and following
+ * one from another family's post switches into that family first.
+ */
+function AnchorLine({
+  handles,
+  topic,
+  houseId,
+}: {
+  handles: string[]
+  topic?: string
+  houseId?: string
+}) {
+  const nameOf = useHouseNames(houseId)
+  const { activeId } = useHouses()
+  const crossNav = useCrossHouseNav()
+  const foreign = Boolean(houseId) && houseId !== activeId
+
   if (handles.length === 0) {
     // Legacy/mock posts carried a freetext topic instead of real handles.
     return topic ? <div style={ANCHOR_STYLE}>· {topic}</div> : null
@@ -133,12 +170,31 @@ function AnchorLine({ handles, topic }: { handles: string[]; topic?: string }) {
       {handles.map((handle, i) => (
         <span key={handle}>
           {i > 0 ? ', ' : ''}
-          <Link
-            href={`/people/${handle}`}
-            style={{ color: 'var(--bronze-700)', textDecoration: 'none' }}
-          >
-            {nameOf(handle)}
-          </Link>
+          {foreign ? (
+            <button
+              type="button"
+              onClick={() => crossNav(houseId!, `/people/${handle}`)}
+              style={{
+                ...ANCHOR_STYLE,
+                marginTop: 0,
+                display: 'inline',
+                padding: 0,
+                border: 'none',
+                background: 'none',
+                cursor: 'pointer',
+                color: 'var(--bronze-700)',
+              }}
+            >
+              {nameOf(handle)}
+            </button>
+          ) : (
+            <Link
+              href={`/people/${handle}`}
+              style={{ color: 'var(--bronze-700)', textDecoration: 'none' }}
+            >
+              {nameOf(handle)}
+            </Link>
+          )}
         </span>
       ))}
     </div>
@@ -148,10 +204,26 @@ function AnchorLine({ handles, topic }: { handles: string[]; topic?: string }) {
 /**
  * One Memory, rendered from whatever it holds.
  */
-export function MemoryCard({ post }: { post: Post }) {
+export function MemoryCard({
+  post,
+  showHouseTag = true,
+}: {
+  post: FeedPost
+  /** The family page hides the tag — every post there is from that family. */
+  showHouseTag?: boolean
+}) {
   const toggleHeart = useToggleHeart()
+  const toggleHouseHeart = useHouseHeart()
   const anchors = post.personHandles ?? []
   const photoForward = Boolean(post.photo) && (post.body?.length ?? 0) < 120
+
+  const onHeart = () => {
+    if (post.houseId) {
+      toggleHouseHeart.mutate({ houseId: post.houseId, postId: post.id, on: !post.myHeart })
+    } else {
+      toggleHeart.mutate({ postId: post.id, on: !post.myHeart })
+    }
+  }
 
   return (
     <article style={{ ...CARD_STYLE, padding: 22, marginBottom: 16 }}>
@@ -189,7 +261,23 @@ export function MemoryCard({ post }: { post: Post }) {
           </div>
         </div>
         <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
-          <AnchorLine handles={anchors} topic={post.topic} />
+          {showHouseTag && post.houseId && post.houseLabel ? (
+            <Link
+              href={`/family/${post.houseId}`}
+              style={{
+                display: 'block',
+                fontFamily: 'var(--vf-font-mono)',
+                fontSize: 9,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'var(--jade-700)',
+                textDecoration: 'none',
+              }}
+            >
+              · {post.houseLabel}
+            </Link>
+          ) : null}
+          <AnchorLine handles={anchors} topic={post.topic} houseId={post.houseId} />
           <div style={{ fontSize: 11, color: 'var(--vf-fg-4)', marginTop: 2 }}>{post.whenLabel}</div>
         </div>
       </div>
@@ -295,7 +383,7 @@ export function MemoryCard({ post }: { post: Post }) {
         >
           <button
             type="button"
-            onClick={() => toggleHeart.mutate({ postId: post.id, on: !post.myHeart })}
+            onClick={onHeart}
             aria-pressed={post.myHeart}
             style={{
               background: 'none',

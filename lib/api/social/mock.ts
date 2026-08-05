@@ -67,7 +67,14 @@ export const mockSocialApi: SocialApi = {
       title: input.title,
       body: input.body,
       quote: input.quote,
-      photo: input.photoTone ? { tone: input.photoTone, caption: input.photoCaption } : undefined,
+      photo:
+        input.photoSrc || input.photoTone
+          ? {
+              tone: input.photoTone ?? 'warm',
+              src: input.photoSrc,
+              caption: input.photoCaption,
+            }
+          : undefined,
       hearts: 0,
       myHeart: false,
       replies: [],
@@ -77,6 +84,13 @@ export const mockSocialApi: SocialApi = {
     }
     posts = [post, ...posts]
     return clone(post)
+  },
+
+  async uploadPhoto(file: File) {
+    await sleep()
+    // No backend in mock mode — an object URL previews for this session.
+    idCounter += 1
+    return { id: `local-photo-${idCounter}`, url: URL.createObjectURL(file) }
   },
 
   async addReply(postId: string, body: string) {

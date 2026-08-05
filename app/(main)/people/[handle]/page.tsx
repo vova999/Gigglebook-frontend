@@ -18,6 +18,7 @@ import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
 import { PersonMemories } from '@/components/home/person-memories'
+import { IdentityClaim } from '@/components/people/identity-claim'
 
 interface PersonPageProps {
   params: Promise<{ handle: string }>
@@ -216,6 +217,8 @@ export default function PersonPage({ params }: PersonPageProps) {
               <Badge variant="secondary">b. {birthYear}</Badge>
             )}
           </div>
+          {/* Who is this record, among the living members? */}
+          <IdentityClaim personHandle={handle} deceased={Boolean(deathYear || person.profile?.death)} />
         </div>
         {canEdit && (
           <Button asChild>

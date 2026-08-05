@@ -1,26 +1,28 @@
 'use client'
 
 /**
- * The full family feed — one editorial column of Memories.
+ * The full feed — one editorial column of Memories from ALL your families,
+ * newest first (the merged home stream, uncut). Each post's house tag opens
+ * that family's own page for the single-family view.
  */
 
 import '@/app/vietfam.css'
-import { useFeed } from '@/hooks/use-social'
+import { useMergedFeed } from '@/hooks/use-merged-feed'
 import { useMyName } from '@/hooks/use-user'
 import { givenName } from '@/lib/home/greeting'
 import { SectionMark } from '@/components/home/primitives'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
 
 export default function FeedPage() {
-  const feed = useFeed('all')
+  const feed = useMergedFeed('all')
   const myName = useMyName()
-  const posts = feed.data ?? []
+  const posts = feed.posts
 
   return (
     <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
       <div style={{ maxWidth: 680, margin: '0 auto' }}>
         <div style={{ marginBottom: 8 }}>
-          <SectionMark>The feed</SectionMark>
+          <SectionMark>{feed.multiHouse ? 'The feed · all your families' : 'The feed'}</SectionMark>
         </div>
 
         <h1 className="vf-display" style={{ fontSize: 40, margin: '0 0 20px' }}>
@@ -28,6 +30,22 @@ export default function FeedPage() {
         </h1>
 
         <ComposeBar givenName={givenName(myName)} />
+
+        {feed.unreachable.map((house) => (
+          <div
+            key={house.houseId}
+            style={{
+              fontFamily: 'var(--vf-font-mono)',
+              fontSize: 10,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: 'var(--lacquer-600)',
+              padding: '6px 0 10px',
+            }}
+          >
+            · {house.label} could not be reached — its memories are missing here
+          </div>
+        ))}
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {feed.isLoading ? (
@@ -53,7 +71,7 @@ export default function FeedPage() {
               Nothing here yet. Be the first to write something down.
             </div>
           ) : (
-            posts.map((post) => <MemoryCard key={post.id} post={post} />)
+            posts.map((post) => <MemoryCard key={`${post.houseId}:${post.id}`} post={post} />)
           )}
         </div>
       </div>

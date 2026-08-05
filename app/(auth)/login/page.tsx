@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,6 +22,13 @@ type LoginFormData = z.infer<typeof loginSchema>
 export default function LoginPage() {
   const { login } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
+  // "Add a family" mode (?add=1, from the house switcher): same login form —
+  // a different tree's login lands as a NEW house next to the existing ones.
+  // Read from location (not useSearchParams) to skip the Suspense boundary.
+  const [isAddingFamily, setIsAddingFamily] = useState(false)
+  useEffect(() => {
+    setIsAddingFamily(new URLSearchParams(window.location.search).get('add') === '1')
+  }, [])
 
   const {
     register,
@@ -65,9 +72,13 @@ export default function LoginPage() {
             </svg>
           </div>
         </div>
-        <CardTitle className="text-center text-2xl">Welcome back</CardTitle>
+        <CardTitle className="text-center text-2xl">
+          {isAddingFamily ? 'Add a family' : 'Welcome back'}
+        </CardTitle>
         <CardDescription className="text-center">
-          Sign in to your VietFam account
+          {isAddingFamily
+            ? 'Sign in to another family space — you only do this once per family.'
+            : 'Sign in to your VietFam account'}
         </CardDescription>
       </CardHeader>
       <CardContent>

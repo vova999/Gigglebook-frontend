@@ -1,6 +1,7 @@
 'use client'
 
 import '@/app/vietfam.css'
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Bell, Menu, Search, User } from 'lucide-react'
@@ -16,9 +17,12 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuth, usePermission } from '@/contexts/auth-context'
 import { useMyName, useOwnUser } from '@/hooks/use-user'
-import { useMySocialProfile, useNotificationsSummary } from '@/hooks/use-social'
+import { useMySocialProfile } from '@/hooks/use-social'
+import { useHouses, useMergedUnread } from '@/hooks/use-houses'
 import { getInitials } from '@/lib/utils'
 import { navItems, isNavItemActive } from './main-menu'
+import { FamilyChip } from './family-chip'
+import { InviteDialog } from './invite-dialog'
 
 interface AppBarProps {
   onMenuClick: () => void
@@ -32,7 +36,10 @@ export function AppBar({ onMenuClick }: AppBarProps) {
   const userName = useMyName()
   const { data: ownUser } = useOwnUser()
   const { data: socialProfile } = useMySocialProfile()
-  const unread = useNotificationsSummary().data?.unread ?? 0
+  // One bell across every family — unread summed over all houses.
+  const unread = useMergedUnread()
+  const { houses } = useHouses()
+  const [inviteOpen, setInviteOpen] = useState(false)
   const identitySubtitle = socialProfile?.genLabel || socialProfile?.city || ''
 
   const visibleItems = navItems.filter(
@@ -83,8 +90,13 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           </span>
         </Link>
 
+        {/* Which family am I in? Always visible; one click to switch. */}
+        <div className="ml-1.5">
+          <FamilyChip />
+        </div>
+
         {/* Horizontal Nav (desktop) */}
-        <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Primary">
           {visibleItems.map((item) => {
             const active = isNavItemActive(item, pathname)
             return (
@@ -133,22 +145,24 @@ export function AppBar({ onMenuClick }: AppBarProps) {
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Invite family */}
-        <a
-          href="#"
-          title="Coming soon"
-          onClick={(e) => e.preventDefault()}
+        {/* Invite family — group-style invite link (docs/MEMBERSHIP_DESIGN.md) */}
+        <button
+          type="button"
+          onClick={() => setInviteOpen(true)}
           className="hidden lg:inline-block"
           style={{
             fontSize: 12,
             color: 'var(--vf-fg-2)',
-            textDecoration: 'none',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
             whiteSpace: 'nowrap',
             marginRight: 4,
           }}
         >
           Invite family
-        </a>
+        </button>
+        <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
 
         {/* Search Button (mobile only — Search lives in the primary nav on desktop) */}
         <Button
@@ -254,7 +268,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={logout}>
-              Sign Out
+              {houses.length > 1 ? 'Sign out of this family' : 'Sign Out'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

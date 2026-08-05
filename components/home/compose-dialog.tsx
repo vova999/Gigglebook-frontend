@@ -5,12 +5,18 @@
  * matters is "who is this about?": tagging anchors the memory to people in
  * the gia phả, so it lands on their Memory Walls. An untagged memory is
  * allowed but gently nudged, because it deposits nowhere.
+ *
+ * A memory is KEPT IN ONE FAMILY. With several families signed in, the
+ * composer asks which one (defaulting to the active house); the photo, the
+ * post, and the taggable people all follow that choice — a memory for Nhà
+ * Ngoại uploads with Nhà Ngoại's token and tags Nhà Ngoại's people.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { toast } from 'sonner'
 import {
   Dialog,
   DialogContent,
@@ -20,10 +26,15 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { useCreatePost } from '@/hooks/use-social'
+import { useHousePost, useHouseTaggablePeople } from '@/hooks/use-merged-feed'
+import { useHouses } from '@/hooks/use-houses'
+import { uploadHousePhoto } from '@/lib/api/social/house-feed'
+import { getActiveHouse, getHouse } from '@/lib/auth/sessions'
 import type { TaggablePerson } from '@/hooks/use-home-data'
 import type { PostCreateInput } from '@/types/social'
 import { PersonTagPicker } from './person-tag-picker'
+
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 const composeSchema = z
   .object({
@@ -41,39 +52,108 @@ export function ComposeDialog({
   open,
   onOpenChange,
   about,
+  targetHouseId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Pre-tag the memory (e.g. composing from a person's wall). */
   about?: TaggablePerson
+  /** Lock the memory to one family (the family page). */
+  targetHouseId?: string
 }) {
-  const createPost = useCreatePost()
+  const createPost = useHousePost()
+  const { houses, activeId } = useHouses()
   const [tagged, setTagged] = useState<TaggablePerson[]>([])
-  const [withPhoto, setWithPhoto] = useState(false)
+  const [targetId, setTargetId] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // A pre-tagged person belongs to the ACTIVE house's tree — lock to it.
+  const lockedId = targetHouseId ?? (about ? (activeId ?? undefined) : undefined)
+  const effectiveTarget = lockedId ?? targetId ?? activeId ?? undefined
+  const showFamilyPicker = !lockedId && houses.length > 1
+  const targetLabel = useMemo(
+    () => houses.find((h) => h.id === effectiveTarget)?.label ?? null,
+    [houses, effectiveTarget]
+  )
+  const { people: taggablePeople } = useHouseTaggablePeople(effectiveTarget)
 
   const form = useForm<ComposeValues>({
     resolver: zodResolver(composeSchema),
     defaultValues: { title: '', body: '' },
   })
 
+  const clearPhoto = () => {
+    setPhotoFile(null)
+    setPhotoPreview((old) => {
+      if (old) URL.revokeObjectURL(old)
+      return null
+    })
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
   useEffect(() => {
     if (open) {
       form.reset({ title: '', body: '' })
       setTagged(about ? [about] : [])
-      setWithPhoto(false)
+      setTargetId(null)
+      clearPhoto()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, about?.handle])
 
-  const onSubmit = (values: ComposeValues) => {
+  // Person handles live inside one tree — switching family drops the tags.
+  const onPickFamily = (id: string) => {
+    setTargetId(id)
+    setTagged([])
+  }
+
+  const onPickPhoto = (file: File | undefined) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('That file is not an image')
+      return
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast.error('Photos can be at most 10 MB')
+      return
+    }
+    setPhotoFile(file)
+    setPhotoPreview((old) => {
+      if (old) URL.revokeObjectURL(old)
+      return URL.createObjectURL(file)
+    })
+  }
+
+  const onSubmit = async (values: ComposeValues) => {
+    const house = (effectiveTarget ? getHouse(effectiveTarget) : null) ?? getActiveHouse()
+    if (!house) {
+      toast.error('No family to keep this in — sign in first')
+      return
+    }
+    let photoSrc: string | undefined
+    if (photoFile) {
+      setUploading(true)
+      try {
+        photoSrc = (await uploadHousePhoto(house, photoFile)).url
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Photo upload failed')
+        setUploading(false)
+        return
+      }
+      setUploading(false)
+    }
     const input: PostCreateInput = {
       kind: 'memory',
       title: values.title?.trim() || undefined,
       body: values.body?.trim() || undefined,
-      photoTone: withPhoto ? 'warm' : undefined,
+      photoSrc,
+      photoTone: photoSrc ? 'warm' : undefined,
       personHandles: tagged.map((p) => p.handle),
     }
-    createPost.mutate(input, { onSuccess: () => onOpenChange(false) })
+    createPost.mutate({ houseId: house.id, input }, { onSuccess: () => onOpenChange(false) })
   }
 
   return (
@@ -107,6 +187,56 @@ export function ComposeDialog({
           onSubmit={form.handleSubmit(onSubmit)}
           style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
         >
+          {showFamilyPicker ? (
+            <label
+              style={{
+                fontFamily: 'var(--vf-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'var(--bronze-500)',
+              }}
+            >
+              Keep this in
+              <select
+                value={effectiveTarget ?? ''}
+                onChange={(e) => onPickFamily(e.target.value)}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  marginTop: 6,
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  border: '1px solid var(--vf-border)',
+                  background: '#fff',
+                  fontFamily: 'var(--vf-font-sans)',
+                  fontSize: 13,
+                  letterSpacing: 'normal',
+                  textTransform: 'none',
+                  color: 'var(--vf-fg-1)',
+                }}
+              >
+                {houses.map((house) => (
+                  <option key={house.id} value={house.id}>
+                    {house.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : targetLabel && houses.length > 1 ? (
+            <div
+              style={{
+                fontFamily: 'var(--vf-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'var(--bronze-500)',
+              }}
+            >
+              Kept in · {targetLabel}
+            </div>
+          ) : null}
+
           <Input placeholder="A title, if it wants one" {...form.register('title')} />
           <Textarea
             rows={5}
@@ -119,7 +249,7 @@ export function ComposeDialog({
             </div>
           ) : null}
 
-          <PersonTagPicker selected={tagged} onChange={setTagged} />
+          <PersonTagPicker selected={tagged} onChange={setTagged} people={taggablePeople} />
           {tagged.length === 0 ? (
             <div
               style={{
@@ -133,24 +263,57 @@ export function ComposeDialog({
             </div>
           ) : null}
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 13,
-              color: 'var(--vf-fg-2)',
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={withPhoto}
-              onChange={(e) => setWithPhoto(e.target.checked)}
-            />
-            Add a photo
-            <span style={{ fontSize: 11, color: 'var(--vf-fg-4)' }}>(upload coming soon)</span>
-          </label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            style={{ display: 'none' }}
+            onChange={(e) => onPickPhoto(e.target.files?.[0])}
+          />
+          {photoPreview ? (
+            <div style={{ position: 'relative' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photoPreview}
+                alt="Photo to attach"
+                style={{
+                  width: '100%',
+                  maxHeight: 220,
+                  objectFit: 'cover',
+                  borderRadius: 8,
+                  border: '1px solid var(--vf-border)',
+                }}
+              />
+              <button
+                type="button"
+                onClick={clearPhoto}
+                aria-label="Remove photo"
+                style={{
+                  position: 'absolute',
+                  top: 8,
+                  right: 8,
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '4px 8px',
+                  fontSize: 11,
+                  background: 'rgba(0,0,0,0.55)',
+                  color: '#fff',
+                  cursor: 'pointer',
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="vf-btn vf-btn-ghost"
+              style={{ fontSize: 13, alignSelf: 'flex-start', padding: '6px 10px' }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              + Add a photo
+            </button>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button
@@ -165,9 +328,13 @@ export function ComposeDialog({
               type="submit"
               className="vf-btn vf-btn-primary"
               style={{ fontSize: 13 }}
-              disabled={createPost.isPending}
+              disabled={createPost.isPending || uploading}
             >
-              {createPost.isPending ? 'Keeping…' : 'Keep this memory'}
+              {uploading
+                ? 'Sending the photo…'
+                : createPost.isPending
+                  ? 'Keeping…'
+                  : 'Keep this memory'}
             </button>
           </div>
         </form>

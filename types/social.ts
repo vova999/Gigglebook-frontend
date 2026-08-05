@@ -85,7 +85,14 @@ export interface PostCreateInput {
   quote?: string
   photoTone?: PhotoTone
   photoCaption?: string
+  /** URL returned by uploadPhoto — attaches the uploaded image. */
+  photoSrc?: string
   personHandles?: string[]
+}
+
+export interface UploadedPhoto {
+  id: string
+  url: string
 }
 
 export interface PresenceEntry {
@@ -142,6 +149,8 @@ export interface SocialApi {
   /** `person` returns only memories anchored to that person (their wall). */
   getFeed(params?: { filter?: FeedFilter; person?: string }): Promise<Post[]>
   createPost(input: PostCreateInput): Promise<Post>
+  /** Upload a photo; the returned url goes into PostCreateInput.photoSrc. */
+  uploadPhoto(file: File): Promise<UploadedPhoto>
   addReply(postId: string, body: string): Promise<Reply>
   toggleHeart(postId: string, on: boolean): Promise<{ hearts: number; myHeart: boolean }>
   getMyProfile(): Promise<SocialProfile>

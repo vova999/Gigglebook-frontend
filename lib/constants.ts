@@ -25,6 +25,7 @@ export const STORAGE_KEYS = {
   SETTINGS_TREE: 'grampsjs_settings_tree',
   THEME: 'grampsjs_theme',
   RECENT_OBJECTS: 'recentObjects',
+  SESSIONS: 'vietfam_sessions',
 } as const
 
 export const ROUTES = {

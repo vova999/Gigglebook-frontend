@@ -8,6 +8,7 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { getAccessToken, getPermissions, getTreeId, logout as authLogout } from '@/lib/auth/tokens'
+import { HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
 import { apiClient } from '@/lib/api/client'
 import type { Permissions } from '@/types/api'
 
@@ -50,16 +51,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     checkAuth()
 
-    // Listen for auth changes
+    // Listen for auth changes (login/logout and house switches)
     const handleStorageChange = () => checkAuth()
     window.addEventListener('storage', handleStorageChange)
     window.addEventListener('user:loggedout', handleStorageChange)
     window.addEventListener('user:loggedin', handleStorageChange)
+    window.addEventListener(HOUSE_CHANGED_EVENT, handleStorageChange)
 
     return () => {
       window.removeEventListener('storage', handleStorageChange)
       window.removeEventListener('user:loggedout', handleStorageChange)
       window.removeEventListener('user:loggedin', handleStorageChange)
+      window.removeEventListener(HOUSE_CHANGED_EVENT, handleStorageChange)
     }
   }, [])
 
@@ -89,7 +92,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router])
 
   const logout = React.useCallback(() => {
-    authLogout()
+    // Signs out of the active house only; another house takes over if present.
+    const anotherHouseRemains = authLogout()
+    if (anotherHouseRemains) {
+      router.push('/home')
+      return
+    }
     setIsAuthenticated(false)
     setPermissions(null)
     setTreeId(null)

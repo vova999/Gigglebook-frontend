@@ -7,6 +7,7 @@ import {
   Search,
   Map,
   GitBranch,
+  Image,
   MessageSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -29,6 +30,7 @@ export const navItems: MenuItem[] = [
   { title: 'Search', href: '/search', icon: Search },
   { title: 'Map', href: '/map', icon: Map },
   { title: 'Family Tree', href: '/tree', icon: GitBranch },
+  { title: 'Photos', href: '/media', icon: Image },
   { title: 'Chat', href: '/chat', icon: MessageSquare, requiresPermission: 'canUseChat' },
 ]
 

@@ -1,0 +1,221 @@
+'use client'
+
+/**
+ * A family's own page — the single-family view of the merged home stream
+ * (the "group page" to Home's "news feed"). Only this family's memories,
+ * a composer locked to this family, and a doorway to make it the active
+ * context for the rest of the app (tree, people, search).
+ *
+ * Visiting is cheap: the feed is fetched with THIS house's own token, so
+ * peeking at Nhà Ngoại never disturbs the active context.
+ */
+
+import '@/app/vietfam.css'
+import { useState } from 'react'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import { toast } from 'sonner'
+import { Pencil } from 'lucide-react'
+import { useHouseFeed } from '@/hooks/use-merged-feed'
+import { useHouses } from '@/hooks/use-houses'
+import { useMyName } from '@/hooks/use-user'
+import { givenName } from '@/lib/home/greeting'
+import { renameHouse, setActiveHouse } from '@/lib/auth/sessions'
+import { SectionMark } from '@/components/home/primitives'
+import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
+import { IdentityHub } from '@/components/family/identity-hub'
+import { Input } from '@/components/ui/input'
+
+export default function FamilyPage() {
+  const params = useParams<{ houseId: string }>()
+  const houseId = params?.houseId ?? ''
+  const { activeId } = useHouses()
+  const { house, posts, isLoading, isError } = useHouseFeed(houseId)
+  const myName = useMyName()
+  const [editingName, setEditingName] = useState<string | null>(null)
+
+  const saveName = () => {
+    const name = editingName?.trim()
+    if (house && name && name !== house.label) {
+      renameHouse(house.id, name)
+      toast.success('Family renamed')
+    }
+    setEditingName(null)
+  }
+
+  if (!house) {
+    return (
+      <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
+        <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
+          <h1 className="vf-display" style={{ fontSize: 32, margin: '0 0 12px' }}>
+            Not one of your families
+          </h1>
+          <p
+            style={{
+              fontFamily: 'var(--vf-font-display)',
+              fontStyle: 'italic',
+              fontSize: 15,
+              color: 'var(--vf-fg-3)',
+            }}
+          >
+            This family space isn&apos;t signed in on this device. Join it with an invite
+            link, or add it from the family menu.
+          </p>
+          <Link
+            href="/home"
+            className="vf-btn vf-btn-secondary"
+            style={{ fontSize: 13, textDecoration: 'none' }}
+          >
+            ← Back home
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const isActive = house.id === activeId
+
+  return (
+    <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
+      <div style={{ maxWidth: 680, margin: '0 auto' }}>
+        <div style={{ marginBottom: 8 }}>
+          <SectionMark>Family space</SectionMark>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+            marginBottom: 6,
+          }}
+        >
+          {editingName !== null ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}>
+              <Input
+                autoFocus
+                value={editingName}
+                onChange={(e) => setEditingName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveName()
+                  if (e.key === 'Escape') setEditingName(null)
+                }}
+                style={{ fontSize: 18 }}
+              />
+              <button
+                type="button"
+                className="vf-btn vf-btn-primary"
+                style={{ fontSize: 12 }}
+                onClick={saveName}
+              >
+                Save
+              </button>
+            </div>
+          ) : (
+            <h1
+              className="vf-display"
+              style={{ fontSize: 40, margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}
+            >
+              {house.label}
+              <button
+                type="button"
+                aria-label="Rename this family"
+                title="Rename — how it appears on this device"
+                onClick={() => setEditingName(house.label)}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--vf-fg-4)',
+                  padding: 2,
+                }}
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            </h1>
+          )}
+          {isActive ? (
+            <span
+              style={{
+                fontFamily: 'var(--vf-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'var(--jade-700)',
+                paddingBottom: 10,
+              }}
+            >
+              · your active family
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="vf-btn vf-btn-secondary"
+              style={{ fontSize: 12 }}
+              onClick={() => {
+                setActiveHouse(house.id)
+                toast.success(`${house.label} is now your active family`)
+              }}
+            >
+              Switch into this family
+            </button>
+          )}
+        </div>
+
+        <div style={{ marginBottom: 20 }} />
+
+        {/* Step 2 of the journey: who are you here? */}
+        <IdentityHub isActiveHouse={isActive} />
+
+        <ComposeBar
+          givenName={givenName(myName)}
+          targetHouseId={house.id}
+          prompt={`Share a memory with ${house.label}…`}
+        />
+
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {isLoading ? (
+            <div
+              style={{
+                fontFamily: 'var(--vf-font-display)',
+                fontStyle: 'italic',
+                fontSize: 14,
+                color: 'var(--vf-fg-3)',
+              }}
+            >
+              Gathering this family&apos;s memories…
+            </div>
+          ) : isError ? (
+            <div
+              style={{
+                fontFamily: 'var(--vf-font-display)',
+                fontStyle: 'italic',
+                fontSize: 14,
+                color: 'var(--vf-fg-3)',
+              }}
+            >
+              {house.label} could not be reached. Its memories will return when it can.
+            </div>
+          ) : posts.length === 0 ? (
+            <div
+              style={{
+                fontFamily: 'var(--vf-font-display)',
+                fontStyle: 'italic',
+                fontSize: 14,
+                color: 'var(--vf-fg-3)',
+              }}
+            >
+              Nothing here yet. Be the first to write something down.
+            </div>
+          ) : (
+            posts.map((post) => (
+              <MemoryCard key={post.id} post={post} showHouseTag={false} />
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

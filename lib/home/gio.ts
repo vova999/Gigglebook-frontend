@@ -1,11 +1,18 @@
 /**
  * Giỗ (death anniversary) derivation from Gramps death dates.
  *
- * v1 computes SOLAR (gregorian) anniversaries — traditional giỗ follows the
- * lunar calendar; that lands in a later phase (amlich conversion in the
- * social backend). Labels must stay honest about this: real data shows the
- * solar date, never a made-up lunar phrase.
+ * Anniversaries follow the LUNAR calendar (âm lịch), as tradition does: the
+ * death date is converted to its lunar date once, and each year's observance
+ * (chính kỵ) is that lunar day/month mapped back onto the solar calendar.
+ * Conventions applied:
+ *   · a death in a leap (nhuận) month is observed in the main month;
+ *   · lunar day 30 clamps to 29 in years where that month has 29 days.
+ * If conversion ever fails (out-of-range date), we fall back to the solar
+ * anniversary and the candidate says so via `calendar: 'solar'` — labels must
+ * stay honest, never invent a lunar phrase.
  */
+
+import { lunarMonthLength, lunarToSolar, solarToLunar, type LunarDate } from './amlich'
 
 export interface DeathRecord {
   personHandle: string
@@ -22,11 +29,17 @@ export interface GioCandidate {
   deathY: number
   deathM: number
   deathD: number
-  /** Next solar anniversary. */
+  /** Which calendar produced nextDate. Lunar unless conversion failed. */
+  calendar: 'lunar' | 'solar'
+  /** Death date on the lunar calendar (when calendar === 'lunar'). */
+  lunar: LunarDate | null
+  /** Lunar year of the upcoming observance (when calendar === 'lunar'). */
+  nextLunarYear: number | null
+  /** Next observance on the solar calendar (what you put in your diary). */
   nextDate: Date
   /** Whole days from `today` (0 = today). */
   daysUntil: number
-  /** Which remembrance this is (e.g. 28th). */
+  /** Which remembrance this is (e.g. 28th) — counted in lunar years. */
   nth: number
 }
 
@@ -37,10 +50,22 @@ function startOfDay(date: Date): Date {
 }
 
 /**
- * Next occurrence of (m, d) on or after `today`. Feb 29 falls back to
- * Feb 28 in non-leap years.
+ * Solar date of this person's giỗ in lunar year `targetYear`.
+ * Applies the main-month and day-30 conventions.
  */
-function nextAnniversary(m: number, d: number, today: Date): Date {
+export function gioSolarDate(deathLunar: LunarDate, targetYear: number): Date | null {
+  const day = Math.min(deathLunar.day, lunarMonthLength(deathLunar.month, targetYear, false))
+  const solar = lunarToSolar(day, deathLunar.month, targetYear, false)
+  if (!solar) return null
+  const [d, m, y] = solar
+  return new Date(y, m - 1, d)
+}
+
+/**
+ * Next solar occurrence of (m, d) on or after `today`. Feb 29 falls back to
+ * Feb 28 in non-leap years. Fallback path only.
+ */
+function nextSolarAnniversary(m: number, d: number, today: Date): Date {
   const build = (year: number) => {
     const date = new Date(year, m - 1, d)
     // JS rolls invalid dates over (Feb 29 → Mar 1); clamp instead.
@@ -62,13 +87,38 @@ export function deriveGioCandidates(
   horizonDays: number = 120
 ): GioCandidate[] {
   const todayStart = startOfDay(today)
+  const todayLunar = solarToLunar(today.getDate(), today.getMonth() + 1, today.getFullYear())
   const candidates: GioCandidate[] = []
 
   for (const record of records) {
     if (!record.y || record.m < 1 || record.m > 12 || record.d < 1 || record.d > 31) {
       continue
     }
-    const nextDate = nextAnniversary(record.m, record.d, today)
+
+    let calendar: 'lunar' | 'solar' = 'lunar'
+    let lunar: LunarDate | null = solarToLunar(record.d, record.m, record.y)
+    let nextDate: Date | null = null
+    let nextLunarYear: number | null = null
+
+    if (lunar) {
+      // The upcoming observance is in this lunar year or the next.
+      for (const targetYear of [todayLunar.year, todayLunar.year + 1]) {
+        const date = gioSolarDate(lunar, targetYear)
+        if (date && date >= todayStart) {
+          nextDate = date
+          nextLunarYear = targetYear
+          break
+        }
+      }
+    }
+
+    if (!nextDate) {
+      // Honest fallback: solar anniversary, labeled as such.
+      calendar = 'solar'
+      lunar = null
+      nextDate = nextSolarAnniversary(record.m, record.d, today)
+    }
+
     const daysUntil = Math.round((startOfDay(nextDate).getTime() - todayStart.getTime()) / DAY_MS)
     if (daysUntil > horizonDays) continue
 
@@ -78,9 +128,15 @@ export function deriveGioCandidates(
       deathY: record.y,
       deathM: record.m,
       deathD: record.d,
+      calendar,
+      lunar,
+      nextLunarYear,
       nextDate,
       daysUntil,
-      nth: nextDate.getFullYear() - record.y,
+      nth:
+        calendar === 'lunar' && lunar && nextLunarYear
+          ? nextLunarYear - lunar.year
+          : nextDate.getFullYear() - record.y,
     })
   }
 
@@ -115,6 +171,21 @@ const MONTH_SHORT = [
 /** "22 May" — solar date label for the altar header. */
 export function solarDateLabel(date: Date): string {
   return `${date.getDate()} ${MONTH_SHORT[date.getMonth()]}`
+}
+
+/** "12/8 ÂL" — lunar day/month label. Leap months get "nhuận". */
+export function lunarDateLabel(lunar: LunarDate): string {
+  return `${lunar.day}/${lunar.month}${lunar.leap ? ' nhuận' : ''} ÂL`
+}
+
+/**
+ * The calendar tag for a candidate's date line: the lunar date when we have
+ * one, or an honest "solar" marker on the fallback path.
+ */
+export function calendarTag(candidate: GioCandidate): string {
+  return candidate.calendar === 'lunar' && candidate.lunar
+    ? lunarDateLabel(candidate.lunar)
+    : 'solar'
 }
 
 /** "T.5" — Vietnamese-style month tag for the giỗ-ahead rail. */

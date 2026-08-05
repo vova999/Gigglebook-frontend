@@ -1,12 +1,14 @@
 'use client'
 
 /**
- * "The week so far" — the family feed. One stream of Memories (no format
- * filters; you find old memories through people and time, not categories).
+ * "The week so far" — ALL your families' feeds in one stream, newest first
+ * (the Facebook-home model — no switching to keep up). Each post carries a
+ * house tag that opens that family's own page. Families that can't be
+ * reached are named loudly; a shorter feed must never look complete.
  */
 
 import Link from 'next/link'
-import { useFeed } from '@/hooks/use-social'
+import { useMergedFeed } from '@/hooks/use-merged-feed'
 import { SectionMark } from './primitives'
 import { ComposeBar, MemoryCard } from './feed-cards'
 
@@ -30,20 +32,38 @@ function FeedSkeleton() {
 }
 
 export function FeedSection({ givenName }: { givenName: string }) {
-  const feed = useFeed('all')
-  const posts = feed.data ?? []
+  const feed = useMergedFeed('all')
+  const posts = feed.posts
 
   return (
     <section id="feed" style={{ scrollMarginTop: '5.5rem' }}>
       <div style={{ marginBottom: 16 }}>
-        <SectionMark>The week so far</SectionMark>
+        <SectionMark>
+          {feed.multiHouse ? 'The week so far · all your families' : 'The week so far'}
+        </SectionMark>
       </div>
 
       <ComposeBar givenName={givenName} />
 
+      {feed.unreachable.map((house) => (
+        <div
+          key={house.houseId}
+          style={{
+            fontFamily: 'var(--vf-font-mono)',
+            fontSize: 10,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'var(--lacquer-600)',
+            padding: '6px 0 10px',
+          }}
+        >
+          · {house.label} could not be reached — its memories are missing here
+        </div>
+      ))}
+
       {feed.isLoading ? (
         <FeedSkeleton />
-      ) : feed.isError ? (
+      ) : posts.length === 0 && feed.unreachable.length > 0 ? (
         <div
           style={{
             fontFamily: 'var(--vf-font-display)',
@@ -68,7 +88,7 @@ export function FeedSection({ givenName }: { givenName: string }) {
           Nothing here yet. Be the first to write something down.
         </div>
       ) : (
-        posts.map((post) => <MemoryCard key={post.id} post={post} />)
+        posts.map((post) => <MemoryCard key={`${post.houseId}:${post.id}`} post={post} />)
       )}
 
       <div style={{ marginTop: 18, textAlign: 'center' }}>

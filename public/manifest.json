@@ -1,0 +1,13 @@
+{
+  "name": "VietFam",
+  "short_name": "VietFam",
+  "description": "Research & organize your family tree together",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#224432",
+  "icons": [
+    { "src": "/images/icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/icon512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

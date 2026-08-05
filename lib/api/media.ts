@@ -27,11 +27,11 @@ export const mediaApi = {
     const endpoint = `/api/media/?${queryParams.toString()}`
     const response = await apiClient.get<Media[]>(endpoint)
 
-    if ('data' in response) {
+    if ('data' in response && response.data) {
       return response.data
     }
 
-    throw new Error(response.error || 'Failed to fetch media')
+    throw new Error(('error' in response && response.error) || 'Failed to fetch media')
   },
 
   /**
@@ -40,11 +40,11 @@ export const mediaApi = {
   getMediaObject: async (handle: string): Promise<Media> => {
     const response = await apiClient.get<Media>(`/api/media/${handle}`)
 
-    if ('data' in response) {
+    if ('data' in response && response.data) {
       return response.data
     }
 
-    throw new Error(response.error || 'Failed to fetch media object')
+    throw new Error(('error' in response && response.error) || 'Failed to fetch media object')
   },
 
   /**
@@ -87,11 +87,11 @@ export const mediaApi = {
   updateMedia: async (handle: string, data: Partial<Media>): Promise<Media> => {
     const response = await apiClient.put<Media>(`/api/media/${handle}`, data)
 
-    if ('data' in response) {
+    if ('data' in response && response.data) {
       return response.data
     }
 
-    throw new Error(response.error || 'Failed to update media')
+    throw new Error(('error' in response && response.error) || 'Failed to update media')
   },
 
   /**
@@ -106,18 +106,25 @@ export const mediaApi = {
   },
 
   /**
-   * Get media file URL (for viewing/downloading)
+   * Get media file URL (for viewing/downloading).
+   *
+   * Media file/thumbnail endpoints are fetched by the BROWSER via plain
+   * <img src>, which can't send an Authorization header — Gramps Web
+   * accepts the token as a `jwt` query param for exactly this case (the
+   * official client does the same).
    */
-  getMediaFileUrl: (handle: string, size?: 'thumbnail' | 'medium' | 'full'): string => {
-    const sizeParam = size ? `?size=${size}` : ''
-    return `${API_URL}/api/media/${handle}/file${sizeParam}`
+  getMediaFileUrl: (handle: string): string => {
+    const token = getAccessToken()
+    return `${API_URL}/api/media/${handle}/file${token ? `?jwt=${token}` : ''}`
   },
 
   /**
-   * Get media thumbnail URL
+   * Get media thumbnail URL. NOTE: size is a PATH param —
+   * /api/media/{handle}/thumbnail/{size} — not a query param (404 otherwise).
    */
   getMediaThumbnailUrl: (handle: string, size: number = 200): string => {
-    return `${API_URL}/api/media/${handle}/thumbnail?size=${size}`
+    const token = getAccessToken()
+    return `${API_URL}/api/media/${handle}/thumbnail/${size}${token ? `?jwt=${token}` : ''}`
   },
 
   /**

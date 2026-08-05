@@ -1,59 +1,44 @@
 /**
- * Shared access-token freshness logic. Token refresh ALWAYS targets the
- * Gramps Web API (the auth issuer) — never any other service. Both the
- * Gramps ApiClient and the social API client (separate host) use this.
+ * Shared access-token freshness logic, per house. Token refresh ALWAYS
+ * targets the house's own Gramps Web API (the auth issuer) — never any other
+ * service. The Gramps ApiClient and the social client refresh the ACTIVE
+ * house; the merged remembrance calendar and switcher badges refresh
+ * non-active houses in the background via ensureFreshHouseToken.
  */
 
-import { API_URL } from '@/lib/constants'
 import {
-  getAccessToken,
-  getRefreshToken,
-  isTokenExpired,
-  storeAuthTokens,
-  logout,
-} from '@/lib/auth/tokens'
+  getActiveHouse,
+  getHouse,
+  updateHouseTokens,
+  type HouseSession,
+} from '@/lib/auth/sessions'
+import { isTokenExpired, logout } from '@/lib/auth/tokens'
 
-let refreshPromise: Promise<string | null> | null = null
+// Single-flight per house: concurrent callers share one in-flight refresh.
+const refreshPromises = new Map<string, Promise<string | null>>()
 
-/**
- * Exchange the refresh token for a new access token at the Gramps Web API.
- * Concurrent callers share a single in-flight request.
- */
-export async function refreshAccessToken(): Promise<string | null> {
-  if (refreshPromise) {
-    return refreshPromise
-  }
-
-  refreshPromise = doRefresh()
-  try {
-    return await refreshPromise
-  } finally {
-    refreshPromise = null
-  }
-}
-
-async function doRefresh(): Promise<string | null> {
-  const refreshToken = getRefreshToken()
-
-  if (!refreshToken) {
-    // Don't logout here, just return null
+async function doRefresh(houseId: string, isActive: boolean): Promise<string | null> {
+  const house = getHouse(houseId)
+  if (!house?.refreshToken) {
     return null
   }
 
   try {
-    // Gramps backend expects refresh token via Authorization header
-    const response = await fetch(`${API_URL}/api/token/refresh/`, {
+    // Gramps backend expects the refresh token via Authorization header
+    const response = await fetch(`${house.serverUrl}/api/token/refresh/`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${refreshToken}`,
+        Authorization: `Bearer ${house.refreshToken}`,
         Accept: 'application/json',
       },
     })
 
     if (!response.ok) {
-      // Only logout if the refresh token is definitively invalid (403 or 401)
-      if (response.status === 401 || response.status === 403) {
-        console.warn('Refresh token invalid, logging out')
+      // Definitively dead refresh token: sign the ACTIVE house out. A
+      // background house is never removed here — the calendar degrades
+      // loudly ("sign in again") instead of silently losing a family.
+      if ((response.status === 401 || response.status === 403) && isActive) {
+        console.warn('Refresh token invalid, signing out of this family')
         logout()
       }
       return null
@@ -63,7 +48,7 @@ async function doRefresh(): Promise<string | null> {
     const newAccessToken = data.access_token
 
     if (newAccessToken) {
-      storeAuthTokens(newAccessToken, data.refresh_token || refreshToken)
+      updateHouseTokens(houseId, newAccessToken, data.refresh_token || house.refreshToken)
       return newAccessToken
     }
 
@@ -75,19 +60,50 @@ async function doRefresh(): Promise<string | null> {
   }
 }
 
+function refreshFor(houseId: string, isActive: boolean): Promise<string | null> {
+  const inFlight = refreshPromises.get(houseId)
+  if (inFlight) return inFlight
+
+  const promise = doRefresh(houseId, isActive).finally(() => {
+    refreshPromises.delete(houseId)
+  })
+  refreshPromises.set(houseId, promise)
+  return promise
+}
+
 /**
- * Return a non-expired access token, refreshing first when needed.
+ * Exchange the refresh token for a new access token — ACTIVE house.
+ */
+export async function refreshAccessToken(): Promise<string | null> {
+  const house = getActiveHouse()
+  if (!house) return null
+  return refreshFor(house.id, true)
+}
+
+/**
+ * Return a non-expired access token for the ACTIVE house, refreshing first
+ * when needed.
  */
 export async function ensureFreshAccessToken(): Promise<string | null> {
-  const token = getAccessToken()
+  const house = getActiveHouse()
+  if (!house) return null
 
-  if (!token) {
-    return null
+  if (!isTokenExpired(house.accessToken)) {
+    return house.accessToken
   }
 
-  if (!isTokenExpired(token)) {
-    return token
-  }
+  return refreshFor(house.id, true)
+}
 
-  return refreshAccessToken()
+/**
+ * Return a non-expired access token for ANY house (background fetches:
+ * merged calendar, switcher badges). Never signs the house out on failure.
+ */
+export async function ensureFreshHouseToken(house: HouseSession): Promise<string | null> {
+  const current = getHouse(house.id) ?? house
+  if (!isTokenExpired(current.accessToken)) {
+    return current.accessToken
+  }
+  const isActive = getActiveHouse()?.id === current.id
+  return refreshFor(current.id, isActive)
 }

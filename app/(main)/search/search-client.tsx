@@ -19,6 +19,9 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { apiClient } from '@/lib/api/client'
+import type { SearchHit, SearchPage } from '@/lib/api/house-search'
+import { useOtherFamiliesSearch } from '@/hooks/use-house-search'
+import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -48,36 +51,6 @@ const SORT_OPTIONS = [
 ]
 
 const PAGE_SIZE = 20
-
-/** One hit from GET /api/search/ — the full object is embedded per hit. */
-interface SearchHit {
-  handle: string
-  object_type: string
-  score?: number
-  object: {
-    handle?: string
-    gramps_id?: string
-    title?: string
-    desc?: string
-    page?: string
-    name?: { value?: string } | string
-    text?: { string?: string }
-    type?: { string?: string } | string
-    profile?: {
-      name_given?: string
-      name_surname?: string
-      name?: string
-      type?: string
-      date?: string
-      place_name?: string
-      place?: string
-      birth?: { date?: string; place_name?: string }
-      death?: { date?: string; place_name?: string }
-      father?: { name_given?: string; name_surname?: string }
-      mother?: { name_given?: string; name_surname?: string }
-    }
-  }
-}
 
 function personName(p?: SearchHit['object']['profile']): string {
   if (!p) return ''
@@ -149,7 +122,7 @@ function hitDetail(hit: SearchHit): string {
   }
 }
 
-// object_type → app route segment. Media has no detail page yet → its list.
+// object_type → app route segment.
 const ROUTE_BY_TYPE: Record<string, (handle: string) => string> = {
   person: (h) => `/people/${h}`,
   family: (h) => `/families/${h}`,
@@ -159,12 +132,7 @@ const ROUTE_BY_TYPE: Record<string, (handle: string) => string> = {
   citation: (h) => `/citations/${h}`,
   repository: (h) => `/repositories/${h}`,
   note: (h) => `/notes/${h}`,
-  media: () => `/media`,
-}
-
-interface SearchPage {
-  hits: SearchHit[]
-  totalCount: number
+  media: (h) => `/media/${h}`,
 }
 
 // How to filter by object type depends on the server's search backend:
@@ -219,6 +187,9 @@ async function fetchSearchPage(
 export default function SearchClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { houses, activeId } = useHouses()
+  const crossNav = useCrossHouseNav()
+  const activeLabel = houses.find((h) => h.id === activeId)?.label
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
   const [entityType, setEntityType] = useState(searchParams.get('type') || 'all')
@@ -268,6 +239,9 @@ export default function SearchClient() {
     if (toRoute && handle) router.push(toRoute(handle))
   }
 
+  // Lookups merge: the other families' top hits ride along with every query.
+  const otherFamilies = useOtherFamiliesSearch(debouncedQuery)
+
   const hits = data?.hits ?? []
   const totalCount = data?.totalCount ?? 0
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
@@ -278,7 +252,9 @@ export default function SearchClient() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Search</h1>
         <p className="text-muted-foreground">
-          Search across all entities in your family tree
+          {otherFamilies.multiHouse && activeLabel
+            ? `Searching ${activeLabel} — matches from your other families appear below`
+            : 'Search across all entities in your family tree'}
         </p>
       </div>
 
@@ -430,10 +406,70 @@ export default function SearchClient() {
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
               No results found for &ldquo;{debouncedQuery}&rdquo;
+              {otherFamilies.multiHouse ? ' in this family' : ''}
             </p>
           </CardContent>
         </Card>
       )}
+
+      {/* From your other families — lookups merge; opening a hit switches in. */}
+      {otherFamilies.multiHouse && debouncedQuery
+        ? otherFamilies.groups.map((group) => {
+            if (group.isError) {
+              return (
+                <p key={group.house.id} className="text-sm text-destructive">
+                  {group.house.label} could not be searched — sign in again to include it.
+                </p>
+              )
+            }
+            if (group.hits.length === 0) return null
+            return (
+              <div key={group.house.id} className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2 border-t pt-4">
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                    From {group.house.label}
+                  </h2>
+                  <span className="text-xs text-muted-foreground">
+                    {group.totalCount} {group.totalCount === 1 ? 'match' : 'matches'} — opening
+                    one switches you into this family
+                  </span>
+                </div>
+                {group.hits.map((hit) => {
+                  const meta = getEntityMeta(hit.object_type)
+                  const Icon = meta.icon
+                  const detail = hitDetail(hit)
+                  const handle = hit.object.handle || hit.handle
+                  const toRoute = ROUTE_BY_TYPE[hit.object_type]
+                  return (
+                    <Card
+                      key={`${group.house.id}-${hit.object_type}-${hit.handle}`}
+                      className="cursor-pointer transition-colors hover:bg-accent"
+                      onClick={() => {
+                        if (toRoute && handle) crossNav(group.house.id, toRoute(handle))
+                      }}
+                    >
+                      <CardContent className="flex items-center gap-4 p-4">
+                        <div className="rounded-full bg-primary/10 p-2">
+                          <Icon className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-semibold">{hitTitle(hit)}</h3>
+                            <Badge variant="secondary">{meta.label}</Badge>
+                            <Badge variant="outline">{group.house.label}</Badge>
+                          </div>
+                          {detail && (
+                            <p className="text-sm text-muted-foreground">{detail}</p>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )
+                })}
+              </div>
+            )
+          })
+        : null}
     </div>
   )
 }

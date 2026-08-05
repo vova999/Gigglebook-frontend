@@ -1,21 +1,22 @@
 import { jwtDecode } from 'jwt-decode'
 import { STORAGE_KEYS } from '@/lib/constants'
+import {
+  clearAllHouses,
+  getActiveHouse,
+  removeHouse,
+  upsertHouseFromLogin,
+} from '@/lib/auth/sessions'
 import type { TokenClaims } from '@/types/api'
 
 /**
- * Store authentication tokens in localStorage
+ * Store authentication tokens from a login. Backed by the per-house session
+ * store: the (server, tree) pair this token belongs to is created or updated
+ * and becomes the active house (see lib/auth/sessions.ts).
  */
 export function storeAuthTokens(accessToken: string, refreshToken?: string): void {
   try {
-    const decoded = jwtDecode<TokenClaims>(accessToken)
-    const expiresAt = decoded.exp * 1000 // Convert to milliseconds
-
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken)
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN_EXPIRES, expiresAt.toString())
-
-    if (refreshToken) {
-      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken)
-    }
+    jwtDecode<TokenClaims>(accessToken) // validate before storing
+    upsertHouseFromLogin(accessToken, refreshToken ?? null)
   } catch (error) {
     console.error('Error storing tokens:', error)
     throw error
@@ -23,17 +24,17 @@ export function storeAuthTokens(accessToken: string, refreshToken?: string): voi
 }
 
 /**
- * Get access token
+ * Get access token (of the active house)
  */
 export function getAccessToken(): string | null {
-  return localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)
+  return getActiveHouse()?.accessToken ?? null
 }
 
 /**
- * Get refresh token
+ * Get refresh token (of the active house)
  */
 export function getRefreshToken(): string | null {
-  return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN)
+  return getActiveHouse()?.refreshToken ?? null
 }
 
 /**
@@ -104,12 +105,10 @@ export function getPermissions(): { canAdd: boolean; canEdit: boolean; canViewPr
 }
 
 /**
- * Clear all auth tokens
+ * Clear ALL sessions (every house) — the nuclear sign-out.
  */
 export function clearAuthTokens(): void {
-  localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN)
-  localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN_EXPIRES)
-  localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN)
+  clearAllHouses()
   localStorage.removeItem(STORAGE_KEYS.ID_TOKEN)
 }
 
@@ -121,11 +120,15 @@ export function fireLogoutEvent(): void {
 }
 
 /**
- * Logout user
+ * Sign out of the ACTIVE house only. If other houses remain, the next one
+ * becomes active (the caller decides where to navigate). Returns true when
+ * another house took over, false when no sessions are left.
  */
-export function logout(): void {
-  clearAuthTokens()
+export function logout(): boolean {
+  const active = getActiveHouse()
+  const next = active ? removeHouse(active.id) : null
   fireLogoutEvent()
+  return next !== null
 }
 
 /**

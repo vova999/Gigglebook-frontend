@@ -3,18 +3,23 @@
  * (FastAPI). Auth: the same Gramps Web JWT, kept fresh via
  * ensureFreshAccessToken (refresh always goes to the Gramps host).
  *
- * MVP surface: feed, posts, replies, hearts, own profile. Everything else
- * (presence, mentions, giỗ offerings, nav counts, notifications) delegates
- * to the mock adapter until those backend phases land.
+ * Implemented for real: feed, posts, replies, hearts, own profile, photo
+ * upload, notifications, mentions, giỗ offerings & attendees. Still mock:
+ * presence and nav counts (no backend yet).
  */
 
 import type {
   FeedFilter,
+  GioAttendees,
+  GioOffering,
+  MentionItem,
+  NotificationsSummary,
   Post,
   PostCreateInput,
   Reply,
   SocialApi,
   SocialProfile,
+  UploadedPhoto,
 } from '@/types/social'
 import { ensureFreshAccessToken, refreshAccessToken } from '@/lib/auth/refresh'
 import { mockSocialApi } from './mock'
@@ -25,7 +30,8 @@ const BASE_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
 async function socialFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const doFetch = async (token: string | null) => {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      // FormData must set its own multipart boundary — no manual content-type.
+      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(init.headers as Record<string, string> | undefined),
     }
     if (token) {
@@ -56,6 +62,14 @@ async function socialFetch<T>(path: string, init: RequestInit = {}): Promise<T> 
   return (await response.json()) as T
 }
 
+/** Uploaded photos come back as "/media/…" — point them at the social host. */
+export function absolutize(post: Post): Post {
+  if (post.photo?.src?.startsWith('/')) {
+    return { ...post, photo: { ...post.photo, src: `${BASE_URL}${post.photo.src}` } }
+  }
+  return post
+}
+
 export const realSocialApi: SocialApi = {
   async getFeed(params) {
     const filter: FeedFilter = params?.filter ?? 'all'
@@ -68,14 +82,22 @@ export const realSocialApi: SocialApi = {
     }
     const qs = query.toString()
     const page = await socialFetch<{ items: Post[] }>(`/v1/feed${qs ? `?${qs}` : ''}`)
-    return page.items
+    return page.items.map(absolutize)
   },
 
   async createPost(input: PostCreateInput) {
-    return socialFetch<Post>('/v1/posts', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    })
+    return absolutize(
+      await socialFetch<Post>('/v1/posts', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      })
+    )
+  },
+
+  async uploadPhoto(file: File): Promise<UploadedPhoto> {
+    const form = new FormData()
+    form.append('file', file)
+    return socialFetch<UploadedPhoto>('/v1/media', { method: 'POST', body: form })
   },
 
   async addReply(postId: string, body: string) {
@@ -95,11 +117,27 @@ export const realSocialApi: SocialApi = {
     return socialFetch<SocialProfile>('/v1/me/profile')
   },
 
+  async getMentions(): Promise<MentionItem[]> {
+    return socialFetch<MentionItem[]>('/v1/me/mentions')
+  },
+
+  async getNotificationsSummary(): Promise<NotificationsSummary> {
+    return socialFetch<NotificationsSummary>('/v1/me/notifications/summary')
+  },
+
+  async getGioOfferings(handle: string, year: number): Promise<GioOffering[]> {
+    return socialFetch<GioOffering[]>(
+      `/v1/gio/${encodeURIComponent(handle)}/offerings?year=${year}`
+    )
+  },
+
+  async getGioAttendees(handle: string, year: number): Promise<GioAttendees> {
+    return socialFetch<GioAttendees>(
+      `/v1/gio/${encodeURIComponent(handle)}/attendees?year=${year}`
+    )
+  },
+
   // ---- not yet implemented by the backend: delegate to mock ----
   getPresence: () => mockSocialApi.getPresence(),
-  getMentions: () => mockSocialApi.getMentions(),
-  getGioOfferings: (handle, year) => mockSocialApi.getGioOfferings(handle, year),
-  getGioAttendees: (handle, year) => mockSocialApi.getGioAttendees(handle, year),
   getNavCounts: () => mockSocialApi.getNavCounts(),
-  getNotificationsSummary: () => mockSocialApi.getNotificationsSummary(),
 }

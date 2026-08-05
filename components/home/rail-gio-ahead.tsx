@@ -1,13 +1,16 @@
 'use client'
 
 /**
- * Rail · "Giỗ · ahead" — the next remembrances. Real solar anniversaries
- * when the tree has death dates; design sample otherwise.
+ * Rail · "Giỗ · ahead" — the next remembrances, merged across EVERY
+ * signed-in house (lunar anniversaries mapped onto solar dates). Entries
+ * from another house are badged and switch you into that family space.
+ * A house we can't reach is announced, never silently dropped.
  */
 
 import Link from 'next/link'
-import { useGioCandidates } from '@/hooks/use-home-data'
-import { monthTag, ordinal } from '@/lib/home/gio'
+import { useMergedGio } from '@/hooks/use-merged-gio'
+import { useCrossHouseNav } from '@/hooks/use-houses'
+import { calendarTag, monthTag, ordinal } from '@/lib/home/gio'
 import { HOME_FALLBACK } from '@/lib/api/social/mock-data'
 
 interface Row {
@@ -16,19 +19,39 @@ interface Row {
   who: string
   detail: string
   href?: string
+  houseId?: string
+  crossHouse?: boolean
+}
+
+function lastSyncedLabel(ms: number | null): string {
+  if (!ms) return 'never synced'
+  const days = Math.floor((Date.now() - ms) / (24 * 60 * 60 * 1000))
+  if (days <= 0) return 'last synced today'
+  if (days === 1) return 'last synced yesterday'
+  return `last synced ${days} days ago`
 }
 
 export function RailGioAhead() {
-  const { candidates, isLoading } = useGioCandidates(120)
+  const { entries, unreachable, isLoading, activeId, multiHouse } = useMergedGio(120)
+  const goToHouse = useCrossHouseNav()
 
   const rows: Row[] =
-    candidates.length > 0
-      ? candidates.slice(0, 3).map((candidate) => ({
-          day: String(candidate.nextDate.getDate()).padStart(2, '0'),
-          month: monthTag(candidate.nextDate),
-          who: candidate.name,
-          detail: `${ordinal(candidate.nth)} · in ${candidate.daysUntil}d`,
-          href: `/people/${candidate.personHandle}`,
+    entries.length > 0
+      ? entries.slice(0, 3).map((entry) => ({
+          day: String(entry.nextDate.getDate()).padStart(2, '0'),
+          month: monthTag(entry.nextDate),
+          who: entry.name,
+          detail: [
+            ordinal(entry.nth),
+            calendarTag(entry),
+            multiHouse ? entry.houseLabel : null,
+            `in ${entry.daysUntil}d`,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          href: `/people/${entry.personHandle}`,
+          houseId: entry.houseId,
+          crossHouse: entry.houseId !== activeId,
         }))
       : isLoading
         ? []
@@ -65,7 +88,7 @@ export function RailGioAhead() {
         >
           Giỗ · ahead
         </span>
-        <Link href="/events" style={{ fontSize: 11, color: 'var(--vf-fg-3)' }}>
+        <Link href="/lich-gio" style={{ fontSize: 11, color: 'var(--vf-fg-3)' }}>
           full →
         </Link>
       </div>
@@ -139,6 +162,13 @@ export function RailGioAhead() {
             key={`${row.who}-${index}`}
             href={row.href}
             style={{ textDecoration: 'none', display: 'block' }}
+            onClick={(e) => {
+              // A giỗ in another house is a doorway: switch there first.
+              if (row.crossHouse && row.houseId) {
+                e.preventDefault()
+                goToHouse(row.houseId, row.href as string)
+              }
+            }}
           >
             {inner}
           </Link>
@@ -159,6 +189,26 @@ export function RailGioAhead() {
           Reading the record…
         </div>
       ) : null}
+      {/* Loud degradation: an unreachable house is named, never dropped. */}
+      {unreachable.map((house) => (
+        <div
+          key={house.houseId}
+          style={{
+            fontFamily: 'var(--vf-font-mono)',
+            fontSize: 9,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'var(--lacquer-600)',
+            padding: '10px 0 2px',
+            borderTop: '1px dotted var(--vf-border)',
+          }}
+        >
+          {house.label} · {lastSyncedLabel(house.lastSyncedAt)} ·{' '}
+          <Link href="/login?add=1" style={{ color: 'var(--lacquer-600)' }}>
+            sign in again
+          </Link>
+        </div>
+      ))}
     </div>
   )
 }

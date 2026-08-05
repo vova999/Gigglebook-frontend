@@ -17,7 +17,11 @@ name: vietfam
 
 # Shared by the Gramps Web API web + celery services (same image, same config).
 x-grampsweb-env: &grampsweb-env
-  GRAMPSWEB_TREE: ${GRAMPSWEB_TREE:-VietFam}
+  # "*" = multi-tree mode: one server hosts every family's tree
+  # (docs/MEMBERSHIP_DESIGN.md). MEDIA_PREFIX_TREE keeps each tree's media
+  # in its own subdirectory so families can't read each other's photos.
+  GRAMPSWEB_TREE: ${GRAMPSWEB_TREE:-*}
+  GRAMPSWEB_MEDIA_PREFIX_TREE: ${GRAMPSWEB_MEDIA_PREFIX_TREE:-true}
   GRAMPSWEB_SECRET_KEY: ${GRAMPS_JWT_SECRET:?set GRAMPS_JWT_SECRET in .env (shared with social)}
   GRAMPSWEB_BASE_URL: ${GRAMPSWEB_BASE_URL:-http://localhost:5555}
   GRAMPSWEB_CORS_ORIGINS: ${FRONTEND_ORIGIN:-http://localhost:3000}
@@ -83,9 +87,18 @@ services:
       GRAMPS_JWT_SECRET: ${GRAMPS_JWT_SECRET:?set GRAMPS_JWT_SECRET in .env (shared with grampsweb)}
       DEFAULT_TREE_ID: ${DEFAULT_TREE_ID:-default}
       CORS_ORIGINS: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      # Shadow-account provisioning (docs/MEMBERSHIP_DESIGN.md): social
+      # reaches Gramps on the internal network as a site admin; the public
+      # URL is what house tokens are stamped with for the browser.
+      GRAMPS_API_URL: http://grampsweb:5000
+      GRAMPS_PUBLIC_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5555}
+      GRAMPS_ADMIN_USERNAME: ${GRAMPS_ADMIN_USERNAME:-}
+      GRAMPS_ADMIN_PASSWORD: ${GRAMPS_ADMIN_PASSWORD:-}
       AUTO_CREATE_TABLES: "false" # the image runs `alembic upgrade head` on boot
     ports:
       - "8001:8001"
+    volumes:
+      - social_media:/app/media # uploaded feed photos
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/healthz').status==200 else 1)\""]
       interval: 15s
@@ -119,3 +132,4 @@ volumes:
   grampsweb_media:
   grampsweb_redis:
   social_pg:
+  social_media:

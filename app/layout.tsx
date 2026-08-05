@@ -20,13 +20,18 @@ export const metadata: Metadata = {
     title: 'VietFam',
   },
   icons: {
-    icon: '/images/favicon.ico',
+    // The banyan mark: crisp SVG where supported, rasterized ICO fallback.
+    icon: [
+      { url: '/vietfam/logomark.svg', type: 'image/svg+xml' },
+      { url: '/images/favicon.ico', sizes: 'any' },
+    ],
     apple: '/images/icon192.png',
   },
 }
 
 export const viewport = {
-  themeColor: '#6D4C41',
+  // jade-700 — the banyan canopy (brand tokens: colors_and_type.css).
+  themeColor: '#224432',
 }
 
 export default function RootLayout({

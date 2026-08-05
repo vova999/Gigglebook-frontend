@@ -13,7 +13,7 @@
 
 import '@/app/vietfam.css'
 import { useMyName } from '@/hooks/use-user'
-import { useGioCandidates } from '@/hooks/use-home-data'
+import { useMergedGio } from '@/hooks/use-merged-gio'
 import { givenName } from '@/lib/home/greeting'
 import { HomeHeader } from '@/components/home/home-header'
 import { AltarCard } from '@/components/home/altar-card'
@@ -23,7 +23,9 @@ import { RailOnThisDay } from '@/components/home/rail-on-this-day'
 
 export default function HomePage() {
   const myName = useMyName()
-  const { candidates } = useGioCandidates(120)
+  // Merged across every signed-in house — the soonest giỗ anywhere anchors
+  // the altar, whichever family space it belongs to.
+  const { entries: candidates } = useMergedGio(120)
 
   return (
     <div className="vietfam" style={{ minHeight: 'calc(100vh - 4rem)' }}>

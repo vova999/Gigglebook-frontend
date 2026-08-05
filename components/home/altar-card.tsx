@@ -10,7 +10,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useGioAttendees, useGioOfferings } from '@/hooks/use-social'
-import { ordinal, solarDateLabel, type GioCandidate } from '@/lib/home/gio'
+import { calendarTag, ordinal, solarDateLabel, type GioCandidate } from '@/lib/home/gio'
+import type { MergedGioEntry } from '@/lib/home/merged-gio'
+import { getActiveHouse } from '@/lib/auth/sessions'
+import { useCrossHouseNav } from '@/hooks/use-houses'
 import { HOME_FALLBACK } from '@/lib/api/social/mock-data'
 import { MiniPortrait, SectionMark } from './primitives'
 import { ComposeDialog } from './compose-dialog'
@@ -47,8 +50,9 @@ function buildView(candidate: GioCandidate | null): AltarView {
       portraitName: candidate.name,
       portraitKin: 'in remembrance',
       portraitYears: `–${candidate.deathY}`,
-      // Honest label: this is the solar anniversary (lunar giỗ in a later phase).
-      topRight: `· ${inDaysLabel(candidate.daysUntil)} · ${dateLabel} · solar ·`,
+      // The lunar date ("15/8 ÂL") when we have one; an honest "solar"
+      // marker on the rare fallback path.
+      topRight: `· ${inDaysLabel(candidate.daysUntil)} · ${dateLabel} · ${calendarTag(candidate)} ·`,
       eyebrow: `Giỗ · ${candidate.name} · ${ordinal(candidate.nth)} remembrance`,
       headlinePre: 'On ',
       headlineEm: dateLabel,
@@ -81,8 +85,16 @@ function buildView(candidate: GioCandidate | null): AltarView {
   }
 }
 
-export function AltarCard({ candidate }: { candidate: GioCandidate | null }) {
+export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEntry | null }) {
   const view = buildView(candidate)
+  // A giỗ from another of your houses: badge it, and make every doorway
+  // switch into that family space first.
+  const houseId = candidate && 'houseId' in candidate ? candidate.houseId : null
+  const crossHouse = houseId !== null && houseId !== getActiveHouse()?.id
+  const goToHouse = useCrossHouseNav()
+  if (crossHouse && candidate && 'houseLabel' in candidate) {
+    view.topRight = `${view.topRight} ${candidate.houseLabel} ·`
+  }
   const offerings = useGioOfferings(view.offeringsHandle, view.offeringsYear)
   const attendees = useGioAttendees(view.offeringsHandle, view.offeringsYear)
   const [composeOpen, setComposeOpen] = useState(false)
@@ -256,6 +268,12 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | null }) {
               href={view.secondaryHref}
               className="vf-btn vf-btn-secondary"
               style={{ fontSize: 13, padding: '10px 14px' }}
+              onClick={(e) => {
+                if (crossHouse && houseId) {
+                  e.preventDefault()
+                  goToHouse(houseId, view.secondaryHref)
+                }
+              }}
             >
               {view.secondaryLabel}
             </Link>

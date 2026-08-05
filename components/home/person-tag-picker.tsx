@@ -11,11 +11,17 @@ import { useTaggablePeople, type TaggablePerson } from '@/hooks/use-home-data'
 export function PersonTagPicker({
   selected,
   onChange,
+  people: peopleOverride,
+  label = 'Who is this about?',
 }: {
   selected: TaggablePerson[]
   onChange: (people: TaggablePerson[]) => void
+  /** Tag against a specific family's people (composing to another house). */
+  people?: TaggablePerson[]
+  label?: string
 }) {
-  const { people } = useTaggablePeople()
+  const { people: activePeople } = useTaggablePeople()
+  const people = peopleOverride ?? activePeople
   const [query, setQuery] = useState('')
 
   const selectedHandles = new Set(selected.map((p) => p.handle))
@@ -47,7 +53,7 @@ export function PersonTagPicker({
           marginBottom: 8,
         }}
       >
-        Who is this about?
+        {label}
       </label>
 
       {selected.length > 0 ? (
