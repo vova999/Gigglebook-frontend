@@ -24,6 +24,7 @@ import { renameHouse, setActiveHouse } from '@/lib/auth/sessions'
 import { SectionMark } from '@/components/home/primitives'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
 import { IdentityHub } from '@/components/family/identity-hub'
+import { InviteDialog } from '@/components/layout/invite-dialog'
 import { Input } from '@/components/ui/input'
 
 export default function FamilyPage() {
@@ -33,6 +34,7 @@ export default function FamilyPage() {
   const { house, posts, isLoading, isError } = useHouseFeed(houseId)
   const myName = useMyName()
   const [editingName, setEditingName] = useState<string | null>(null)
+  const [inviteOpen, setInviteOpen] = useState(false)
 
   const saveName = () => {
     const name = editingName?.trim()
@@ -136,41 +138,57 @@ export default function FamilyPage() {
               </button>
             </h1>
           )}
-          {isActive ? (
-            <span
-              style={{
-                fontFamily: 'var(--vf-font-mono)',
-                fontSize: 10,
-                letterSpacing: '0.16em',
-                textTransform: 'uppercase',
-                color: 'var(--jade-700)',
-                paddingBottom: 10,
-              }}
-            >
-              · your active family
-            </span>
-          ) : (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingBottom: 6 }}>
+            {/* Inviting is a per-family act — it lives here, where the
+                family is named on the page, not in the global bar. */}
             <button
               type="button"
               className="vf-btn vf-btn-secondary"
               style={{ fontSize: 12 }}
               onClick={() => {
-                setActiveHouse(house.id)
-                toast.success(`${house.label} is now your active family`)
+                if (!isActive) setActiveHouse(house.id)
+                setInviteOpen(true)
               }}
             >
-              Switch into this family
+              Invite to {house.label}
             </button>
-          )}
+            {isActive ? (
+              <span
+                style={{
+                  fontFamily: 'var(--vf-font-mono)',
+                  fontSize: 10,
+                  letterSpacing: '0.16em',
+                  textTransform: 'uppercase',
+                  color: 'var(--jade-700)',
+                }}
+              >
+                · you&apos;re browsing this one
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="vf-btn vf-btn-ghost"
+                style={{ fontSize: 12 }}
+                onClick={() => {
+                  setActiveHouse(house.id)
+                  toast.success(`Now browsing ${house.label}`)
+                }}
+              >
+                Browse this family&apos;s tree
+              </button>
+            )}
+          </div>
         </div>
 
         <div style={{ marginBottom: 20 }} />
+
+        <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
 
         {/* Step 2 of the journey: who are you here? */}
         <IdentityHub isActiveHouse={isActive} />
 
         <ComposeBar
-          givenName={givenName(myName)}
+          givenName={myName ? givenName(myName) : undefined}
           targetHouseId={house.id}
           prompt={`Share a memory with ${house.label}…`}
         />

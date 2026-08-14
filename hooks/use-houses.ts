@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth/sessions'
 import { ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { resolveHouseLabels } from '@/lib/auth/house-label'
+import { openAllFamilies } from '@/lib/auth/open-families'
 
 const SOCIAL_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
 
@@ -49,6 +50,18 @@ export function switchLanding(pathname: string, newHouseId: string): string {
   ])
   if (SECTION_ROOT.has(section)) return section
   return '/home'
+}
+
+/**
+ * Self-heal on app entry: mint sessions for any of the account's families
+ * this device doesn't hold yet (new device; a family joined elsewhere). The
+ * merged surfaces must never silently show a subset. Quiet no-op without an
+ * identity, and when every family is already open.
+ */
+export function useEnsureFamilySessions() {
+  useEffect(() => {
+    void openAllFamilies()
+  }, [])
 }
 
 export function useHouses() {

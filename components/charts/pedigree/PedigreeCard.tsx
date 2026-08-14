@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { PersonNode } from '../base/types'
+import { GENDER_COLOR as genderColor, ROOT_RING as rootRing } from '../base/palette'
 import { getPersonName, getBirthDate, getDeathDate } from '../utils/tree-builder'
 
 // Card + spacing constants shared by the pedigree charts (ancestors,
@@ -20,11 +22,9 @@ export const ROW_STEP = CARD_H + 64 // top-to-top distance between generation ro
 export const V_LEAF_PITCH = CARD_W + 24 // horizontal pitch of a known leaf card
 export const V_PH_PITCH = PH_W + 16 // horizontal pitch of a placeholder card
 
-// Same MyHeritage-style palette as the family view.
-export const GENDER_COLOR = (g?: number) =>
-  g === 1 ? '#17B4CE' : g === 0 ? '#FC8181' : '#CCCCCC'
-export const CONNECTOR = '#999999'
-export const ROOT_RING = '#b23a2a' // lacquer accent marks the root person
+// Same MyHeritage-style palette as the family view — defined once in
+// ../base/palette and re-exported here, where the charts already look.
+export { GENDER_COLOR, CONNECTOR, ROOT_RING } from '../base/palette'
 
 export type PedigreeOrientation = 'horizontal' | 'vertical'
 
@@ -52,7 +52,7 @@ export function PersonCard({
   const person = slot.person!
   const x = slot.x - CARD_W / 2
   const y = slot.y - CARD_H / 2
-  const gender = GENDER_COLOR(person.gender)
+  const gender = genderColor(person.gender)
   const name = getPersonName(person, nameFormat)
   const birth = getBirthDate(person)
   const death = getDeathDate(person)
@@ -73,7 +73,7 @@ export function PersonCard({
           height={CARD_H + 8}
           rx={(CARD_H + 8) / 2}
           fill="none"
-          stroke={ROOT_RING}
+          stroke={rootRing(person.gender)}
           strokeWidth={2.5}
         />
       )}
@@ -142,19 +142,35 @@ export function PersonCard({
   )
 }
 
-export function PlaceholderCard({ slot, label }: { slot: PedigreeSlot; label: string }) {
+export function PlaceholderCard({
+  slot,
+  label,
+  onClick,
+}: {
+  slot: PedigreeSlot
+  label: string
+  /** Present for keepers and editors — the card becomes an add button. */
+  onClick?: () => void
+}) {
+  const [hover, setHover] = useState(false)
+  const lit = hover && !!onClick
   const x = slot.x - PH_W / 2
   const y = slot.y - PH_H / 2
   return (
-    <g>
+    <g
+      style={onClick ? { cursor: 'pointer' } : undefined}
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
       <rect
         x={x}
         y={y}
         width={PH_W}
         height={PH_H}
         rx={PH_H / 2}
-        fill="rgba(255,255,255,0.6)"
-        stroke="#c4baa6"
+        fill={lit ? '#fff' : 'rgba(255,255,255,0.6)'}
+        stroke={lit ? '#8a7a5a' : '#c4baa6'}
         strokeWidth={1.2}
         strokeDasharray="5,4"
       />
@@ -164,7 +180,7 @@ export function PlaceholderCard({ slot, label }: { slot: PedigreeSlot; label: st
         textAnchor="middle"
         fontFamily="'Inter', sans-serif"
         fontSize={12}
-        fill="#8a7a5a"
+        fill={lit ? '#5f5340' : '#8a7a5a'}
         style={{ pointerEvents: 'none' }}
       >
         {label}
@@ -174,16 +190,22 @@ export function PlaceholderCard({ slot, label }: { slot: PedigreeSlot; label: st
 }
 
 // Orthogonal bracket between a child-edge and a parent-edge, for either
-// orientation. `from`/`to` are the two card-edge points.
+// orientation. `from`/`to` are the two card-edge points. `elbow` is the
+// main-axis coordinate where the fork turns: every arm of one fork must
+// share it — deriving it per-arm from the target's own edge bends a mixed
+// person/placeholder pair into a zigzag, because the two cards are different
+// sizes. Callers pass the midpoint of the gutter between the generations;
+// without it the bracket falls back to the midpoint of its own two ends.
 export function bracketPath(
   orientation: PedigreeOrientation,
   from: { x: number; y: number },
-  to: { x: number; y: number }
+  to: { x: number; y: number },
+  elbow?: number
 ): string {
   if (orientation === 'horizontal') {
-    const midX = (from.x + to.x) / 2
+    const midX = elbow ?? (from.x + to.x) / 2
     return `M ${from.x} ${from.y} L ${midX} ${from.y} L ${midX} ${to.y} L ${to.x} ${to.y}`
   }
-  const midY = (from.y + to.y) / 2
+  const midY = elbow ?? (from.y + to.y) / 2
   return `M ${from.x} ${from.y} L ${from.x} ${midY} L ${to.x} ${midY} L ${to.x} ${to.y}`
 }

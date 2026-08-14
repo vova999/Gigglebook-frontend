@@ -8,6 +8,7 @@
 import * as React from 'react'
 import { Check, User, Users } from 'lucide-react'
 import { Label } from '@/components/ui/label'
+import { FEMALE, GENDER_OPTIONS, MALE, OTHER, UNKNOWN } from '@/lib/people/gender'
 import { cn } from '@/lib/utils'
 
 export interface GenderSelectorProps {
@@ -17,14 +18,21 @@ export interface GenderSelectorProps {
   className?: string
 }
 
-const genders = [
-  { value: 0, label: 'Unknown', icon: User, color: 'text-gray-500' },
-  { value: 1, label: 'Male', icon: User, color: 'text-blue-500' },
-  { value: 2, label: 'Female', icon: User, color: 'text-pink-500' },
-  { value: 3, label: 'Other', icon: Users, color: 'text-purple-500' },
-]
+// Codes come from lib/people/gender.ts — Gramps' own (0 = female, 2 =
+// unknown). This list used to say 2 = Female, so choosing Female wrote
+// "unknown" into the record.
+const LOOK = (value: number) =>
+  value === OTHER
+    ? { icon: Users, color: 'text-purple-500' }
+    : value === MALE
+      ? { icon: User, color: 'text-blue-500' }
+      : value === FEMALE
+        ? { icon: User, color: 'text-pink-500' }
+        : { icon: User, color: 'text-gray-500' }
 
-export function GenderSelector({ value = 0, onChange, disabled, className }: GenderSelectorProps) {
+const genders = GENDER_OPTIONS.map((option) => ({ ...option, ...LOOK(option.value) }))
+
+export function GenderSelector({ value = UNKNOWN, onChange, disabled, className }: GenderSelectorProps) {
   return (
     <div className={cn('space-y-2', className)}>
       <Label>Gender</Label>

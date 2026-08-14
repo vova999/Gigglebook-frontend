@@ -222,10 +222,13 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
 
             {/* Actions */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-              <Link href={`/people/${person.gramps_id}`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
+              {/* Person routes are keyed by HANDLE. The tree works in Gramps
+                  IDs, and linking one where the other belongs is what made
+                  Profile and Edit land on "Person not found". */}
+              <Link href={`/people/${person.handle ?? person.gramps_id}`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
                 <User size={14} /> Profile
               </Link>
-              <Link href={`/people/${person.gramps_id}/edit`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
+              <Link href={`/people/${person.handle ?? person.gramps_id}/edit`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
                 <Edit3 size={14} /> Edit
               </Link>
               <button

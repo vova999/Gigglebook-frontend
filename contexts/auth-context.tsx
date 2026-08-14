@@ -7,7 +7,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { getAccessToken, getPermissions, getTreeId, logout as authLogout } from '@/lib/auth/tokens'
+import { getAccessToken, getPermissions, getTreeId, signOutEverywhere } from '@/lib/auth/tokens'
 import { HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
 import { apiClient } from '@/lib/api/client'
 import type { Permissions } from '@/types/api'
@@ -19,7 +19,7 @@ interface AuthContextType {
   treeId: string | null
   login: (username: string, password: string) => Promise<void>
   logout: () => void
-  hasPermission: (permission: string) => boolean
+  hasPermission: (permission: keyof Permissions) => boolean
 }
 
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined)
@@ -92,22 +92,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router])
 
   const logout = React.useCallback(() => {
-    // Signs out of the active house only; another house takes over if present.
-    const anotherHouseRemains = authLogout()
-    if (anotherHouseRemains) {
-      router.push('/home')
-      return
-    }
+    // One act: every family session and the account identity. Anything less
+    // leaves the account signed in, so /login greets you with the account
+    // page and a second Sign out button — the two-step exit users hit.
+    signOutEverywhere()
     setIsAuthenticated(false)
     setPermissions(null)
     setTreeId(null)
     router.push('/login')
   }, [router])
 
+  // Keyed by `keyof Permissions`, not `string`: the raw Gramps names
+  // ('EditObject', 'AddObject') are mapped away in `getPermissions()`, and
+  // passing one here silently returned false — hiding Edit and Add buttons
+  // from every role, keepers included. Let the type system say so.
   const hasPermission = React.useCallback(
-    (permission: string) => {
+    (permission: keyof Permissions) => {
       if (!permissions) return false
-      return (permissions as any)[permission] === true
+      return permissions[permission] === true
     },
     [permissions]
   )
@@ -136,7 +138,7 @@ export function useAuth() {
 /**
  * Hook to check if user has a specific permission
  */
-export function usePermission(permission: string) {
+export function usePermission(permission: keyof Permissions) {
   const { hasPermission } = useAuth()
   return hasPermission(permission)
 }

@@ -12,7 +12,13 @@ export function FeedReply({ reply, seed = 0 }: { reply: Reply; seed?: number }) 
   const mine = reply.author.isMe
   return (
     <div style={{ display: 'flex', gap: 10, padding: '8px 0', alignItems: 'flex-start' }}>
-      <GradientAvatar size={22} mine={mine} seed={seed} style={{ marginTop: 2 }} />
+      <GradientAvatar
+        size={22}
+        mine={mine}
+        seed={seed}
+        src={reply.author.avatarUrl}
+        style={{ marginTop: 2 }}
+      />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 1 }}>
           <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--vf-fg-1)' }}>

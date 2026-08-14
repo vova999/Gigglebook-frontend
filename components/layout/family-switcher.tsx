@@ -90,7 +90,8 @@ export function FamilySwitcher() {
         />
       ))}
       <DropdownMenuItem asChild>
-        <Link href="/login?add=1">
+        {/* The account home: restore a family, paste an invite, or found one. */}
+        <Link href="/login">
           <Plus className="mr-2 h-4 w-4" />
           Add a family…
         </Link>

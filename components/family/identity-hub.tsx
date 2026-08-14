@@ -21,8 +21,10 @@ import {
   useResolvePlacement,
 } from '@/hooks/use-identity'
 import { isIdentityAvailable } from '@/lib/api/social/identity-claims'
+import { createRecoveryCode } from '@/lib/api/social/membership'
 import { PersonTagPicker } from '@/components/home/person-tag-picker'
 import { Input } from '@/components/ui/input'
+import { toast } from 'sonner'
 
 const LABEL_STYLE = {
   fontFamily: 'var(--vf-font-mono)',
@@ -191,6 +193,90 @@ function KeeperQueue() {
   )
 }
 
+/** Keeper lever: mint a one-time password-reset link for a locked-out member. */
+function KeeperRecovery() {
+  const [email, setEmail] = useState('')
+  const [link, setLink] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const mint = async () => {
+    setBusy(true)
+    try {
+      const result = await createRecoveryCode(email.trim())
+      setLink(`${window.location.origin}/reset/${result.code}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not create a reset link')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div style={CARD_STYLE}>
+      <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Help someone back in</div>
+      {link ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Input readOnly value={link} onFocus={(e) => e.target.select()} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 11.5, color: 'var(--vf-fg-4)' }}>
+              One-time link, lives 24h — send it to them yourself.
+            </span>
+            <button
+              type="button"
+              className="vf-btn vf-btn-primary"
+              style={{ fontSize: 12 }}
+              onClick={async () => {
+                await navigator.clipboard.writeText(link)
+                toast.success('Reset link copied')
+              }}
+            >
+              Copy
+            </button>
+          </div>
+          <button
+            type="button"
+            style={{
+              alignSelf: 'flex-start',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: 0,
+              fontSize: 12,
+              color: 'var(--vf-fg-4)',
+              textDecoration: 'underline',
+              textUnderlineOffset: 3,
+            }}
+            onClick={() => {
+              setLink(null)
+              setEmail('')
+            }}
+          >
+            help someone else
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Input
+            type="email"
+            placeholder="Their account email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <button
+            type="button"
+            className="vf-btn vf-btn-secondary"
+            style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+            disabled={busy || !email.includes('@')}
+            onClick={mint}
+          >
+            {busy ? '…' : 'Reset link'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function IdentityHub({ isActiveHouse }: { isActiveHouse: boolean }) {
   const available = isIdentityAvailable()
   const { myPersonHandle } = useMyClaim()
@@ -215,6 +301,7 @@ export function IdentityHub({ isActiveHouse }: { isActiveHouse: boolean }) {
   return (
     <>
       {canManage ? <KeeperQueue /> : null}
+      {canManage ? <KeeperRecovery /> : null}
       <div style={CARD_STYLE}>
         <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>You in this family</div>
 

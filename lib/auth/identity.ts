@@ -17,6 +17,19 @@ export interface Identity {
 
 const KEY = 'vietfam_identity'
 
+/**
+ * Fired whenever the stored identity changes (sign-in, rename, sign-out) —
+ * the identity twin of HOUSE_CHANGED_EVENT in lib/auth/sessions.ts. Without
+ * it a rename in Settings writes localStorage with nobody listening, and the
+ * app bar keeps the old name until a reload.
+ */
+export const IDENTITY_CHANGED_EVENT = 'identity:changed'
+
+function announce(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(IDENTITY_CHANGED_EVENT))
+}
+
 export function getIdentity(): Identity | null {
   if (typeof window === 'undefined') return null
   try {
@@ -29,8 +42,10 @@ export function getIdentity(): Identity | null {
 
 export function storeIdentity(identity: Identity): void {
   localStorage.setItem(KEY, JSON.stringify(identity))
+  announce()
 }
 
 export function clearIdentity(): void {
   localStorage.removeItem(KEY)
+  announce()
 }

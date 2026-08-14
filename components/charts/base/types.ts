@@ -1,3 +1,5 @@
+import type { RelativeKind } from '@/lib/tree/add-relative'
+
 export interface PersonNode {
   handle: string
   gramps_id: string
@@ -97,6 +99,18 @@ export interface BaseChartProps {
   // Re-root the chart on a person (explore their relatives as the new focus).
   onSetRoot?: (personId: string) => void
   settings?: Partial<TreeSettings>
+  /** Keepers and editors get the add affordances; everyone else never sees them. */
+  canEdit?: boolean
+  /**
+   * Open the add-relative form for `anchor`. `nameOf` resolves any handle the
+   * chart has loaded to a display name — the form needs it to say "with Thanh
+   * Trinh" rather than "Family 2".
+   */
+  onAddRelative?: (
+    anchor: PersonNode,
+    kind: RelativeKind,
+    nameOf: (handle: string) => string
+  ) => void
 }
 
 export type TreeDirection = 'LTR' | 'RTL' | 'vertical' | 'radial'

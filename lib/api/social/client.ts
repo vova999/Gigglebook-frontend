@@ -22,6 +22,7 @@ import type {
   UploadedPhoto,
 } from '@/types/social'
 import { ensureFreshAccessToken, refreshAccessToken } from '@/lib/auth/refresh'
+import { mediaUrl } from './media-url'
 import { mockSocialApi } from './mock'
 
 // Read directly from env (not from ./index) to avoid a circular import.
@@ -64,8 +65,9 @@ async function socialFetch<T>(path: string, init: RequestInit = {}): Promise<T> 
 
 /** Uploaded photos come back as "/media/…" — point them at the social host. */
 export function absolutize(post: Post): Post {
-  if (post.photo?.src?.startsWith('/')) {
-    return { ...post, photo: { ...post.photo, src: `${BASE_URL}${post.photo.src}` } }
+  const src = mediaUrl(post.photo?.src)
+  if (post.photo && src && src !== post.photo.src) {
+    return { ...post, photo: { ...post.photo, src } }
   }
   return post
 }

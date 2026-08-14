@@ -1,0 +1,109 @@
+/**
+ * Writing a person's birth and death back to the API.
+ *
+ * The two cases differ on the wire:
+ *  - The event already exists → read it fresh, rewrite date/place, PUT. The
+ *    person row is untouched.
+ *  - No event yet → create one, then the PERSON must also be rewritten to
+ *    reference it. This function creates the event and returns the patched
+ *    person for the caller to PUT — keeping the person write in one place
+ *    (`useUpdatePerson`) with its cache invalidation and toasts.
+ *
+ * A brand-new place named in the form is created first and referenced by
+ * handle. Like the add-relative flow, a failure between steps leaves real,
+ * linkable rows behind rather than half-rolled-back ones.
+ */
+
+import { apiClient } from './client'
+import { createdIn, unwrap, type TransactionRecord } from './transactions'
+import type { GrampsDateValue, PlaceValue } from './person-create'
+import {
+  vitalEventHandle,
+  withEditedEvent,
+  withVitalEventRef,
+  type PersonEventsLike,
+  type VitalKind,
+} from '@/lib/people/edit-events'
+
+export async function fetchEvent(handle: string): Promise<Record<string, unknown>> {
+  return unwrap(
+    await apiClient.get<Record<string, unknown>>(`/api/events/${handle}`),
+    'read the event'
+  )
+}
+
+/** undefined = leave the recorded place alone; null = clear it. */
+async function resolvePlaceEdit(
+  place: PlaceValue | null | undefined
+): Promise<string | null | undefined> {
+  if (place === undefined) return undefined
+  if (place === null) return null
+  if (place.kind === 'existing') return place.handle
+  const name = place.name.trim()
+  if (!name) return null
+  const txn = unwrap(
+    await apiClient.post<TransactionRecord[]>('/api/places/', {
+      _class: 'Place',
+      name: { _class: 'PlaceName', value: name },
+    }),
+    'create the place'
+  )
+  return createdIn(txn, 'Place').handle
+}
+
+export interface SaveVitalEventArgs<P extends PersonEventsLike> {
+  person: P
+  which: VitalKind
+  /** New date; null clears the recorded one; undefined leaves it alone. */
+  date?: GrampsDateValue | null
+  /** Place from the form; null clears; undefined leaves alone. */
+  place?: PlaceValue | null
+}
+
+export type SaveVitalEventResult<P> =
+  | { kind: 'unchanged' }
+  | { kind: 'event-updated'; eventHandle: string }
+  /** The event exists now, but the person still has to be PUT by the caller. */
+  | { kind: 'event-created'; eventHandle: string; person: P }
+
+export async function saveVitalEvent<P extends PersonEventsLike>(
+  args: SaveVitalEventArgs<P>
+): Promise<SaveVitalEventResult<P>> {
+  const { person, which } = args
+  const existing = vitalEventHandle(person, which)
+
+  if (existing) {
+    if (args.date === undefined && args.place === undefined) return { kind: 'unchanged' }
+    const placeEdit = await resolvePlaceEdit(args.place)
+    const event = await fetchEvent(existing)
+    unwrap(
+      await apiClient.put<TransactionRecord[]>(
+        `/api/events/${existing}`,
+        withEditedEvent(event, { date: args.date, place: placeEdit })
+      ),
+      'update the event'
+    )
+    return { kind: 'event-updated', eventHandle: existing }
+  }
+
+  if (!args.date && !args.place) return { kind: 'unchanged' }
+  const placeEdit = await resolvePlaceEdit(args.place)
+  if (!args.date && !placeEdit) return { kind: 'unchanged' }
+
+  const payload = {
+    _class: 'Event',
+    type: which === 'birth' ? 'Birth' : 'Death',
+    ...(args.date ? { date: args.date } : {}),
+    ...(placeEdit ? { place: placeEdit } : {}),
+  }
+  const txn = unwrap(
+    await apiClient.post<TransactionRecord[]>('/api/events/', payload),
+    'create the event'
+  )
+  const record = createdIn(txn, 'Event')
+  return {
+    kind: 'event-created',
+    eventHandle: record.handle,
+    person: withVitalEventRef(person, which, record.handle),
+  }
+}

@@ -132,10 +132,11 @@ export const BaseGrampsObjectSchema = z.object({
 /**
  * Gender Enum
  */
+// Gramps' own codes — see lib/people/gender.ts.
 export const GenderSchema = z.union([
-  z.literal(0), // Unknown
+  z.literal(0), // Female
   z.literal(1), // Male
-  z.literal(2), // Female
+  z.literal(2), // Unknown
   z.literal(3), // Other
 ])
 

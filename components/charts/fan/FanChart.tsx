@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { BaseChartProps, PersonNode } from '../base/types'
+import { ROOT_RING } from '../base/palette'
 import { getTreePeople } from '@/lib/api/tree'
 import { getPersonName } from '../utils/tree-builder'
+import { relativeLabel } from '@/lib/tree/add-relative'
 
 // Default number of ancestor generations (rings) the fan renders beyond the root.
 const DEFAULT_FAN_GENERATIONS = 4
@@ -28,6 +30,13 @@ interface FanSlot {
   gen: number
   startAngle: number
   endAngle: number
+  /**
+   * For empty wedges: the person whose parent slot this is — the anchor an
+   * add starts from. Only set when the slot is genuinely empty in the record
+   * AND the child is a known person; deeper empty wedges stay quiet until the
+   * generations between are filled in.
+   */
+  childOf?: PersonNode
 }
 
 // Branch-coded rims in the VietFam palette: the paternal half runs through
@@ -62,10 +71,18 @@ const datesLine = (birth?: string, death?: string): string => {
 // get branch-coded segments, unrecorded slots stay as quiet "+" wedges, so
 // gaps in the record are visible at a glance. Pan with drag, zoom with
 // scroll; the initial view frames the known ancestors, not the empty slots.
-export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps) {
+export function FanChart({
+  personId,
+  onPersonSelect,
+  settings,
+  canEdit = false,
+  onAddRelative,
+}: BaseChartProps) {
   const [people, setPeople] = useState<PersonNode[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Index of the empty wedge under the pointer, for the hover affordance.
+  const [hotSlot, setHotSlot] = useState<number | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const gRef = useRef<SVGGElement>(null)
@@ -124,13 +141,21 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
       if (!ref || typeof ref !== 'string') return undefined
       return byHandle.get(ref) ?? people.find((p) => p.gramps_id === ref)
     }
+    // Gramps writes an absent parent as "" rather than null. A parent who is
+    // recorded but fell outside the fetch window must not offer an add —
+    // "adding" them would create a second parent family.
+    const recorded = (ref: unknown): boolean => typeof ref === 'string' && ref.trim() !== ''
     const parentsOf = (person?: PersonNode) => {
       const pf = person?.extended?.primary_parent_family as
         | { father?: string; mother?: string; father_handle?: string; mother_handle?: string }
         | undefined
+      const fatherRef = pf?.father ?? pf?.father_handle
+      const motherRef = pf?.mother ?? pf?.mother_handle
       return {
-        father: resolve(pf?.father ?? pf?.father_handle),
-        mother: resolve(pf?.mother ?? pf?.mother_handle),
+        father: resolve(fatherRef),
+        mother: resolve(motherRef),
+        fatherAddable: person !== undefined && !recorded(fatherRef),
+        motherAddable: person !== undefined && !recorded(motherRef),
       }
     }
 
@@ -140,19 +165,20 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
       role: FanSlot['role'],
       startAngle: number,
       endAngle: number,
-      gen: number
+      gen: number,
+      childOf?: PersonNode
     ) => {
-      out.push({ person, role, gen, startAngle, endAngle })
+      out.push({ person, role, gen, startAngle, endAngle, childOf: person ? undefined : childOf })
       if (gen < maxGen) {
-        const { father, mother } = parentsOf(person)
+        const { father, mother, fatherAddable, motherAddable } = parentsOf(person)
         const mid = (startAngle + endAngle) / 2
-        add(father, 'father', startAngle, mid, gen + 1)
-        add(mother, 'mother', mid, endAngle, gen + 1)
+        add(father, 'father', startAngle, mid, gen + 1, fatherAddable ? person : undefined)
+        add(mother, 'mother', mid, endAngle, gen + 1, motherAddable ? person : undefined)
       }
     }
-    const { father, mother } = parentsOf(rootPerson)
-    add(father, 'father', START, -Math.PI / 2, 1)
-    add(mother, 'mother', -Math.PI / 2, END, 1)
+    const { father, mother, fatherAddable, motherAddable } = parentsOf(rootPerson)
+    add(father, 'father', START, -Math.PI / 2, 1, fatherAddable ? rootPerson : undefined)
+    add(mother, 'mother', -Math.PI / 2, END, 1, motherAddable ? rootPerson : undefined)
     return { root: rootPerson, slots: out }
   }, [people, personId, maxGen])
 
@@ -166,6 +192,8 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.15, 3])
+      // Let a click wobble a few px without being swallowed as a pan.
+      .clickDistance(8)
       .on('zoom', (event) => g.attr('transform', event.transform.toString()))
     svg.call(zoom)
 
@@ -253,6 +281,12 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
   const rootName = getPersonName(root, nameFormat)
   const rootDates = datesLine(yearOf(root.profile?.birth), yearOf(root.profile?.death))
 
+  // The add form says "with Thanh Trinh" rather than "Family 2".
+  const nameOf = (handle: string): string => {
+    const known = people.find((p) => p.handle === handle)
+    return known ? getPersonName(known, nameFormat).replace(/,\s*/g, ' ') : ''
+  }
+
   return (
     <div ref={containerRef} className="h-full w-full" style={{ cursor: 'grab' }}>
       <svg ref={svgRef} width="100%" height="100%">
@@ -266,15 +300,27 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
             const span = seg.endAngle - seg.startAngle
 
             if (!seg.person) {
+              const addable = canEdit && onAddRelative && seg.childOf
+              const hot = addable && hotSlot === i
               return (
-                <g key={`slot-${i}`}>
+                <g
+                  key={`slot-${i}`}
+                  style={addable ? { cursor: 'pointer' } : undefined}
+                  onClick={
+                    addable ? () => onAddRelative!(seg.childOf!, seg.role, nameOf) : undefined
+                  }
+                  onMouseEnter={addable ? () => setHotSlot(i) : undefined}
+                  onMouseLeave={addable ? () => setHotSlot(null) : undefined}
+                >
                   <path
                     d={describeArc(seg.startAngle, seg.endAngle, ri, ro)}
-                    fill="#f8f6f1"
-                    stroke="rgba(58,48,36,0.10)"
+                    fill={hot ? '#f1ece1' : '#f8f6f1'}
+                    stroke={hot ? 'rgba(58,48,36,0.22)' : 'rgba(58,48,36,0.10)'}
                     strokeWidth={1}
                   >
-                    <title>{`No ${seg.role} recorded`}</title>
+                    <title>
+                      {addable ? relativeLabel(seg.role) : `No ${seg.role} recorded`}
+                    </title>
                   </path>
                   <text
                     x={label.x}
@@ -283,7 +329,7 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
                     dominantBaseline="middle"
                     fontFamily="'Inter', sans-serif"
                     fontSize={15}
-                    fill="#b8a684"
+                    fill={hot ? '#8a7a5a' : '#b8a684'}
                     style={{ pointerEvents: 'none' }}
                   >
                     +
@@ -390,7 +436,16 @@ export function FanChart({ personId, onPersonSelect, settings }: BaseChartProps)
               clipPath="url(#fan-root-portrait)"
               preserveAspectRatio="xMidYMin slice"
             />
-            <circle cx={CX} cy={CY - 32} r={24} fill="none" stroke="#b23a2a" strokeWidth={1.5} />
+            {/* The root's portrait ring carries their gender, like the ring
+                around the root card in every other view. */}
+            <circle
+              cx={CX}
+              cy={CY - 32}
+              r={24}
+              fill="none"
+              stroke={ROOT_RING(root.gender)}
+              strokeWidth={1.5}
+            />
             <text
               x={CX}
               y={CY + 10}

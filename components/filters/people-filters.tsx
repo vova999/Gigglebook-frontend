@@ -18,6 +18,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { GENDER_OPTIONS, genderLabel } from '@/lib/people/gender'
 import {
   Accordion,
   AccordionContent,
@@ -201,10 +202,12 @@ export function PeopleFilters({
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="">Any gender</SelectItem>
-                            <SelectItem value="1">Male</SelectItem>
-                            <SelectItem value="2">Female</SelectItem>
-                            <SelectItem value="0">Unknown</SelectItem>
-                            <SelectItem value="3">Other</SelectItem>
+                            {/* Gramps codes — 0 is female, 2 is unknown. */}
+                            {GENDER_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={String(option.value)}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -346,7 +349,7 @@ export function PeopleFilters({
           )}
           {filters.gender && (
             <Badge variant="secondary" className="gap-1">
-              Gender: {filters.gender === '1' ? 'Male' : filters.gender === '2' ? 'Female' : filters.gender === '0' ? 'Unknown' : 'Other'}
+              Gender: {genderLabel(Number(filters.gender))}
               <button onClick={() => removeFilter('gender')}>
                 <X className="h-3 w-3" />
               </button>

@@ -23,7 +23,8 @@ import {
   registerAccount,
   type InvitePreview,
 } from '@/lib/api/social/membership'
-import { getIdentity, clearIdentity, type Identity } from '@/lib/auth/identity'
+import { getIdentity, type Identity } from '@/lib/auth/identity'
+import { signOutEverywhere } from '@/lib/auth/tokens'
 import { renameHouse, upsertHouseFromLogin } from '@/lib/auth/sessions'
 
 const ROLE_LABEL: Record<number, string> = {
@@ -74,7 +75,11 @@ export default function InviteAcceptPage() {
       )
       renameHouse(house.id, grant.familyLabel)
       toast.success(`Welcome to ${grant.familyLabel}`)
-      router.push('/home')
+      // Land on the family's own page, not the merged Home: this is the one
+      // moment they're motivated to answer "who am I here?", and the page
+      // leads with it — recognition for a targeted invite, "find yourself"
+      // otherwise. Founders already land here.
+      router.push(`/family/${house.id}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not join')
       setBusy(false)
@@ -146,7 +151,10 @@ export default function InviteAcceptPage() {
               type="button"
               className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:underline"
               onClick={() => {
-                clearIdentity()
+                // Family sessions belong to the account being dropped —
+                // clear them too, or the invitee joins on top of someone
+                // else's open houses.
+                signOutEverywhere()
                 setIdentity(null)
               }}
             >

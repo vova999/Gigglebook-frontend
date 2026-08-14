@@ -16,7 +16,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import type { Post } from '@/types/social'
-import { useAddReply, useToggleHeart } from '@/hooks/use-social'
+import { useAddReply, useMySocialProfile, useToggleHeart } from '@/hooks/use-social'
 import { useHouseHeart, useHouseNames, useHouseReply } from '@/hooks/use-merged-feed'
 import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
 import type { TaggablePerson } from '@/hooks/use-home-data'
@@ -40,13 +40,17 @@ export function ComposeBar({
   prompt,
   targetHouseId,
 }: {
-  givenName: string
+  /** Omitted when we have no human name for the person yet. */
+  givenName?: string
   about?: TaggablePerson
   prompt?: string
   /** Lock composing to one family (the family page). Default: pick, or active. */
   targetHouseId?: string
 }) {
   const [open, setOpen] = useState(false)
+  // Your own face on the composer — same ['social','me'] query the app bar
+  // already holds, so this costs no extra request.
+  const { data: myProfile } = useMySocialProfile()
 
   return (
     <>
@@ -65,7 +69,7 @@ export function ComposeBar({
         }}
         onClick={() => setOpen(true)}
       >
-        <GradientAvatar size={30} mine />
+        <GradientAvatar size={30} mine src={myProfile?.avatarUrl} />
         <span
           style={{
             flex: 1,
@@ -76,7 +80,7 @@ export function ComposeBar({
             minWidth: 0,
           }}
         >
-          {prompt ?? `What do you remember, ${givenName}?`}
+          {prompt ?? (givenName ? `What do you remember, ${givenName}?` : 'What do you remember?')}
         </span>
         <span
           className="vf-btn vf-btn-secondary"
@@ -230,7 +234,7 @@ export function MemoryCard({
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <GradientAvatar size={32} mine={post.author.isMe} />
+          <GradientAvatar size={32} mine={post.author.isMe} src={post.author.avatarUrl} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 13.5, color: 'var(--vf-fg-1)', fontWeight: 500 }}>
               {post.author.displayName}

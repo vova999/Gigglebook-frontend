@@ -32,6 +32,12 @@ export function useMergedGio(horizonDays: number = 120) {
     })),
   })
 
+  // One string, not a spread. `results` holds one entry per house, so a
+  // spread dependency array changes LENGTH — when houses are first read out
+  // of storage (0 → n), and whenever one is joined or left — and React
+  // requires a constant size. Same information, fixed shape.
+  const signature = results.map((r) => `${r.status}:${r.dataUpdatedAt}`).join('|')
+
   return useMemo(() => {
     const entries: MergedGioEntry[] = []
     const unreachable: UnreachableHouse[] = []
@@ -60,5 +66,5 @@ export function useMergedGio(horizonDays: number = 120) {
     entries.sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name))
     return { entries, unreachable, isLoading, houses, activeId, multiHouse: houses.length > 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [houses, activeId, horizonDays, ...results.map((r) => r.dataUpdatedAt), ...results.map((r) => r.status)])
+  }, [houses, activeId, horizonDays, signature])
 }

@@ -40,7 +40,7 @@ export function PersonMemories({ handle, name }: { handle: string; name: string 
         </p>
 
         <ComposeBar
-          givenName={givenName(myName)}
+          givenName={myName ? givenName(myName) : undefined}
           about={{ handle, name }}
           prompt={`Share a memory of ${name}…`}
         />

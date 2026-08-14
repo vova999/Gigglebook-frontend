@@ -146,6 +146,77 @@ export async function membershipSession(membershipId: string): Promise<HouseSess
   )
 }
 
+/** Found a brand-new family: new tree, the founder as its keeper. */
+export async function foundFamily(name: string): Promise<HouseSessionGrant> {
+  const identity = getIdentity()
+  if (!identity) throw new Error('Sign in to your VietFam account first')
+  return request<HouseSessionGrant>(
+    '/v1/families',
+    { method: 'POST', body: JSON.stringify({ name }) },
+    identity.token
+  )
+}
+
+/**
+ * Edit the account: display name and photo (how the family sees you — the
+ * backend copies both into the profile row behind each membership), or email
+ * (the login key — requires the current password). Stores the refreshed
+ * identity. Pass `avatarUrl: ''` to remove the photo everywhere.
+ */
+export async function updateAccount(changes: {
+  displayName?: string
+  email?: string
+  currentPassword?: string
+  avatarUrl?: string
+}): Promise<Identity> {
+  const identity = getIdentity()
+  if (!identity) throw new Error('Sign in to your VietFam account first')
+  const fresh = await request<Identity>(
+    '/v1/me/account',
+    { method: 'PATCH', body: JSON.stringify(changes) },
+    identity.token
+  )
+  storeIdentity(fresh)
+  return fresh
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<Identity> {
+  const identity = getIdentity()
+  if (!identity) throw new Error('Sign in to your VietFam account first')
+  const fresh = await request<Identity>(
+    '/v1/auth/change-password',
+    { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
+    identity.token
+  )
+  storeIdentity(fresh)
+  return fresh
+}
+
+/** Keeper-assisted recovery: owner mints a one-time reset code for a member. */
+export async function createRecoveryCode(
+  email: string
+): Promise<{ code: string; email: string; expiresAt: string }> {
+  const grampsToken = await ensureFreshAccessToken()
+  return request<{ code: string; email: string; expiresAt: string }>(
+    '/v1/auth/recovery',
+    { method: 'POST', body: JSON.stringify({ email }) },
+    grampsToken
+  )
+}
+
+/** Burn a reset code; signs the account straight in. */
+export async function resetPassword(code: string, newPassword: string): Promise<Identity> {
+  const identity = await request<Identity>('/v1/auth/reset', {
+    method: 'POST',
+    body: JSON.stringify({ code, newPassword }),
+  })
+  storeIdentity(identity)
+  return identity
+}
+
 export async function linkCurrentHouse(familyLabel: string): Promise<MembershipInfo> {
   const identity = getIdentity()
   if (!identity) throw new Error('Sign in to your VietFam account first')

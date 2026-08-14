@@ -9,9 +9,10 @@
  * - Profile strings (people fetched with `profile=...`): a locale-formatted
  *   string like "1923-05-22", "22 May 1923", or "May 22, 1923".
  *
- * NOTE: lib/api/people.ts getPersonBirthYear/getPersonDeathYear read
- * `dateval[0]` as the year — that is wrong for raw quadruples. Prefer the
- * helpers here.
+ * Every year-reading path goes through here, including
+ * lib/api/people.ts getPersonBirthYear/getPersonDeathYear — those two used
+ * to take `dateval[0]` themselves, which is the DAY on a raw quadruple and
+ * undefined on a profile string.
  */
 
 export interface YMD {

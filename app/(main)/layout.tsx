@@ -3,19 +3,42 @@
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRequireAuth } from '@/contexts/auth-context'
+import { useEnsureFamilySessions, useHouses } from '@/hooks/use-houses'
 import { AppBar } from '@/components/layout/app-bar'
 import { Sidebar } from '@/components/layout/sidebar'
+import { FamilyScopeBar } from '@/components/layout/family-scope'
+import { scopeOf, sectionLabel } from '@/lib/family-scope'
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { isAuthenticated, isLoading } = useRequireAuth()
   const pathname = usePathname()
+  const { activeId } = useHouses()
+  // All the account's families should be open wherever you are — quietly
+  // mint any session this device is missing (new device, joined elsewhere).
+  useEnsureFamilySessions()
 
   // The family tree and map are full-bleed canvas experiences — skip the
   // centered container padding so they can fill the viewport. The Living Home
   // owns its own paper background and 3-column grid, so it is full-bleed too.
   const fullBleed =
     pathname?.startsWith('/tree') || pathname === '/home' || pathname === '/map'
+
+  const scope = scopeOf(pathname ?? '')
+
+  // Pages that render ONE family carry their family selector in the page
+  // header, where switching visibly changes what you see (lib/family-scope).
+  // Full-bleed canvases (tree, map) keep their chip in the app bar instead —
+  // there is no page header to sit in.
+  const showScopeBar = scope === 'scoped' && !fullBleed
+
+  // Switching families is a hard context switch: everything a scoped page
+  // holds in component state (tree root, open person panel, photo pager,
+  // map selection) belongs to the family it was picked in. Remounting the
+  // page subtree on switch resets it all; queries were already swapped by
+  // the per-house QueryClient. Merged and account pages keep a stable key —
+  // they span families by design.
+  const contentKey = scope === 'scoped' && activeId ? activeId : 'shared'
 
   // Show loading while checking authentication
   if (isLoading) {
@@ -58,8 +81,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <AppBar onMenuClick={() => setSidebarOpen(true)} />
       {/* Mobile-only slide-out menu; desktop navigation lives in the top bar */}
       <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
-      <main className="min-w-0">
-        {fullBleed ? children : <div className="container mx-auto p-6">{children}</div>}
+      <main key={contentKey} className="min-w-0">
+        {fullBleed ? (
+          children
+        ) : (
+          <div className="container mx-auto p-6">
+            {showScopeBar ? <FamilyScopeBar section={sectionLabel(pathname ?? '')} /> : null}
+            {children}
+          </div>
+        )}
       </main>
     </div>
   )

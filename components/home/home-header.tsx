@@ -30,9 +30,17 @@ export function HomeHeader() {
 
   return (
     <header>
+      {/* No name yet (or only a machine id behind it) — greet without one
+          rather than saying "Chào buổi sáng, You." */}
       <h1 className="vf-greeting">
-        Chào buổi {vietnameseDaypart()},{' '}
-        <em style={{ fontStyle: 'italic', color: 'var(--jade-700)' }}>{givenName(name)}</em>.
+        Chào buổi {vietnameseDaypart()}
+        {name ? (
+          <>
+            ,{' '}
+            <em style={{ fontStyle: 'italic', color: 'var(--jade-700)' }}>{givenName(name)}</em>
+          </>
+        ) : null}
+        .
       </h1>
       <div
         style={{

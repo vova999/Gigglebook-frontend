@@ -160,6 +160,18 @@ prevent; stale-but-visible is fine, invisible is not.
   about your grandmother belongs to *her* family's space.
 - **Aggregate only metadata:** per-house unread badges in the switcher,
   fetched with each house's own token.
+- **Name and face are stored per house, edited once.** `display_name` and
+  `avatar_url` live on each family's profile row (so posts keep the name and
+  face that family knew), but everyday editing happens at the account level:
+  `PATCH /v1/me/account` fans both out across every membership, and a family
+  joined later inherits them at provisioning. `PUT /v1/me/profile` remains
+  the per-family primitive — the extension point for "a different photo in
+  this family" — so nothing is unified, only defaulted.
+- **Merged chrome asks the account who you are.** `useMyName()` resolves
+  account → active profile → Gramps, because the greeting appears on Home
+  and the feed, which span every family; answering with one family's name
+  there would be a category error. Per-family names still render everywhere
+  they belong, straight from `post.author.displayName`.
 
 ## 7. Implementation traps (known land mines)
 

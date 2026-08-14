@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from './client'
+import { createdIn, unwrap, type TransactionRecord } from './transactions'
 import { getAccessToken } from '@/lib/auth/tokens'
 import { API_URL } from '@/lib/constants'
 import type { Media } from '@/types/models'
@@ -48,37 +49,46 @@ export const mediaApi = {
   },
 
   /**
-   * Upload media file
+   * Upload media file.
+   *
+   * `POST /api/media/` takes the RAW FILE BYTES as the body — not multipart
+   * form data — and answers with a transaction array, mirroring the official
+   * client's GrampsjsFormNewMedia. A follow-up PUT then sets the description
+   * (and any caller metadata); it defaults to the filename sans extension.
    */
   uploadMedia: async (file: File, metadata?: Partial<Media>): Promise<Media> => {
-    const formData = new FormData()
-    formData.append('file', file)
-
-    if (metadata) {
-      // Add metadata as JSON
-      Object.entries(metadata).forEach(([key, value]) => {
-        if (value !== undefined) {
-          formData.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value))
-        }
-      })
-    }
-
-    // Upload with multipart/form-data
     const token = getAccessToken()
     const response = await fetch(`${API_URL}/api/media/`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        // No Content-Type: the browser sends the file's own mime type.
       },
-      body: formData,
+      body: file,
     })
 
+    const payload: unknown = await response.json().catch(() => null)
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-      throw new Error(errorData.error || errorData.message || 'Failed to upload media')
+      const message =
+        (payload as { error?: { message?: string } } | null)?.error?.message ||
+        response.statusText ||
+        'Failed to upload media'
+      throw new Error(message)
     }
 
-    return response.json()
+    const record = createdIn(payload as TransactionRecord[], 'Media')
+    const media = {
+      ...(record.new as Partial<Media>),
+      handle: record.handle,
+      desc: file.name.replace(/\.[^/.]+$/, ''),
+      ...metadata,
+    } as Media
+    unwrap(
+      await apiClient.put<TransactionRecord[]>(`/api/media/${record.handle}`, media),
+      'describe the uploaded media'
+    )
+    return media
   },
 
   /**

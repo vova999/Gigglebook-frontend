@@ -1,7 +1,7 @@
 import { useApiQuery } from './use-api'
 import { peopleApi } from '@/lib/api/people'
 import type { Person } from '@/types/models'
-import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 /**
@@ -33,22 +33,27 @@ export function usePerson(handle: string, options?: { profile?: boolean; enabled
 }
 
 /**
- * Hook to create a new person
+ * Hook to fetch a person from a URL segment that may be either a handle or
+ * a Gramps ID — see `peopleApi.resolvePerson`. Use this on routes, where we
+ * don't control what the incoming link carried; use `usePerson` when the
+ * handle is known to be a handle.
  */
-export function useCreatePerson() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (data: Partial<Person>) => peopleApi.createPerson(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['people'] })
-      toast.success('Person created successfully')
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to create person')
-    },
+export function usePersonRef(ref: string, options?: { profile?: boolean; enabled?: boolean }) {
+  // `useQuery` directly, not `useApiQuery`: the latter's legacy overload
+  // widens `data` to `Person | ApiResponse | ApiError`, and this hook feeds
+  // an edit form that must read real fields off a real Person.
+  return useQuery<Person>({
+    queryKey: ['person-ref', ref, options],
+    queryFn: () => peopleApi.resolvePerson(ref, options),
+    enabled: options?.enabled !== false && !!ref,
+    retry: false, // a miss here means "no such person", not a flaky network
   })
 }
+
+// Creating people lives in `lib/api/person-create.ts` (`createDetailedPerson`),
+// not here: the API wants a full Person object (plus its events/places/note)
+// in one `/api/objects/` transaction. The old hook posted flat `name_*`
+// fields, which the server rejects.
 
 /**
  * Hook to update a person
@@ -62,6 +67,10 @@ export function useUpdatePerson() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['people'] })
       queryClient.invalidateQueries({ queryKey: ['person', variables.handle] })
+      // The same person is also cached under whatever reference the URL
+      // carried (handle or Gramps ID) — without this, saving and returning
+      // to the profile shows the old name.
+      queryClient.invalidateQueries({ queryKey: ['person-ref'] })
       toast.success('Person updated successfully')
     },
     onError: (error: Error) => {
@@ -80,6 +89,7 @@ export function useDeletePerson() {
     mutationFn: (handle: string) => peopleApi.deletePerson(handle),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['people'] })
+      queryClient.invalidateQueries({ queryKey: ['person-ref'] })
       toast.success('Person deleted successfully')
     },
     onError: (error: Error) => {

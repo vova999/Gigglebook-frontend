@@ -1,7 +1,6 @@
 'use client'
 
 import '@/app/vietfam.css'
-import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Bell, Menu, Search, User } from 'lucide-react'
@@ -14,15 +13,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { mediaUrl } from '@/lib/api/social/media-url'
 import { useAuth, usePermission } from '@/contexts/auth-context'
-import { useMyName, useOwnUser } from '@/hooks/use-user'
+import { useIdentity, useMyName, useOwnUser } from '@/hooks/use-user'
 import { useMySocialProfile } from '@/hooks/use-social'
-import { useHouses, useMergedUnread } from '@/hooks/use-houses'
+import { useMergedUnread } from '@/hooks/use-houses'
 import { getInitials } from '@/lib/utils'
 import { navItems, isNavItemActive } from './main-menu'
 import { FamilyChip } from './family-chip'
-import { InviteDialog } from './invite-dialog'
+import { FamilySwitcher } from './family-switcher'
+import { AllFamiliesNote } from './family-scope'
+import { scopeOf } from '@/lib/family-scope'
 
 interface AppBarProps {
   onMenuClick: () => void
@@ -34,13 +36,15 @@ export function AppBar({ onMenuClick }: AppBarProps) {
   const canUseChat = usePermission('canUseChat')
 
   const userName = useMyName()
+  const accountEmail = useIdentity()?.account.email ?? null
   const { data: ownUser } = useOwnUser()
   const { data: socialProfile } = useMySocialProfile()
   // One bell across every family — unread summed over all houses.
   const unread = useMergedUnread()
-  const { houses } = useHouses()
-  const [inviteOpen, setInviteOpen] = useState(false)
   const identitySubtitle = socialProfile?.genLabel || socialProfile?.city || ''
+  // Family is a property of the page: the chip appears only where one
+  // family is actually being rendered (lib/family-scope.ts).
+  const scope = scopeOf(pathname)
 
   const visibleItems = navItems.filter(
     (item) => item.requiresPermission !== 'canUseChat' || canUseChat
@@ -90,9 +94,10 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           </span>
         </Link>
 
-        {/* Which family am I in? Always visible; one click to switch. */}
-        <div className="ml-1.5">
-          <FamilyChip />
+        {/* Scoped pages carry their family here; merged pages say so plainly
+            (the page-level selector lives in each scoped page's header). */}
+        <div className="ml-1.5 hidden sm:flex items-center">
+          {scope === 'scoped' ? <FamilyChip /> : scope === 'merged' ? <AllFamiliesNote /> : null}
         </div>
 
         {/* Horizontal Nav (desktop) */}
@@ -145,24 +150,8 @@ export function AppBar({ onMenuClick }: AppBarProps) {
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Invite family — group-style invite link (docs/MEMBERSHIP_DESIGN.md) */}
-        <button
-          type="button"
-          onClick={() => setInviteOpen(true)}
-          className="hidden lg:inline-block"
-          style={{
-            fontSize: 12,
-            color: 'var(--vf-fg-2)',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            marginRight: 4,
-          }}
-        >
-          Invite family
-        </button>
-        <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+        {/* Inviting belongs to ONE family — it lives on that family's page,
+            not in the global bar where "which family?" is ambiguous. */}
 
         {/* Search Button (mobile only — Search lives in the primary nav on desktop) */}
         <Button
@@ -216,10 +205,14 @@ export function AppBar({ onMenuClick }: AppBarProps) {
                       '0 0 0 1.5px var(--vf-bg-elevated), 0 0 0 3px var(--jade-500)',
                   }}
                 >
+                  {/* Radix keeps the fallback until the image loads, and
+                      forever if it errors — graceful degradation is its
+                      contract, so no extra state here. */}
+                  <AvatarImage src={mediaUrl(socialProfile?.avatarUrl)} alt="" />
                   <AvatarFallback
                     style={{ background: 'var(--lacquer-500)', color: '#fff' }}
                   >
-                    {getInitials(userName)}
+                    {getInitials(userName ?? accountEmail ?? '')}
                   </AvatarFallback>
                 </Avatar>
                 <span className="hidden md:flex flex-col items-start" style={{ lineHeight: 1.15 }}>
@@ -231,7 +224,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
                       color: 'var(--vf-fg-1)',
                     }}
                   >
-                    {userName}
+                    {userName ?? accountEmail}
                   </span>
                   {identitySubtitle && (
                     <span
@@ -253,22 +246,33 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{userName}</p>
-                {ownUser?.email && (
-                  <p className="text-xs leading-none text-muted-foreground">{ownUser.email}</p>
-                )}
+                <p className="text-sm font-medium leading-none">{userName ?? accountEmail}</p>
+                {/* The account email — what Settings shows and what you sign
+                    in with; the Gramps email is internal plumbing. */}
+                {accountEmail ?? ownUser?.email ? (
+                  <p className="text-xs leading-none text-muted-foreground">
+                    {accountEmail ?? ownUser?.email}
+                  </p>
+                ) : null}
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {/* Families are an account-level concern: join, found, switch. */}
+            <FamilySwitcher />
+            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/settings/user">
+              <Link href="/settings">
                 <User className="mr-2 h-4 w-4" />
                 Settings
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            {/* Always the whole account. Per-family sign-out was a leftover
+                from signing into each family separately; today one sign-in
+                opens them all, so closing just one strands a session the
+                user can't reopen without visiting /login. */}
             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={logout}>
-              {houses.length > 1 ? 'Sign out of this family' : 'Sign Out'}
+              Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

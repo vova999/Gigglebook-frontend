@@ -4,7 +4,10 @@
  */
 
 import { apiClient } from './client'
-import type { Person } from '@/types/models'
+import { genderLabel } from '@/lib/people/gender'
+import { personName } from '@/lib/people/person-name'
+import { extractYear } from '@/lib/home/gramps-dates'
+import type { Person, PersonProfile } from '@/types/models'
 import type { PaginatedResponse } from '@/types/api'
 
 /**
@@ -89,6 +92,45 @@ export const peopleApi = {
     }
 
     throw new Error(response.error || 'Failed to fetch person')
+  },
+
+  /**
+   * Find a person by their Gramps ID (`I2157`) rather than their handle.
+   * `/api/people/{id}` accepts ONLY handles, so this goes through the list
+   * endpoint's filter.
+   */
+  findByGrampsId: async (
+    grampsId: string,
+    options?: { profile?: boolean }
+  ): Promise<Person | null> => {
+    const queryParams = new URLSearchParams({ gramps_id: grampsId })
+    if (options?.profile) queryParams.set('profile', 'all')
+
+    const response = await apiClient.get<Person[]>(`/api/people/?${queryParams.toString()}`)
+    if ('data' in response && Array.isArray(response.data)) {
+      return response.data[0] ?? null
+    }
+    return null
+  },
+
+  /**
+   * Load a person from whatever the URL happens to carry.
+   *
+   * Person routes are keyed by handle, but plenty of links hold a Gramps ID
+   * instead — the whole tree view addresses people that way (its root, its
+   * selection, `?person=`), and a Gramps ID is what a person would ever
+   * bookmark or type. Handles are tried first (the common case, one
+   * request); a miss falls back to the ID lookup rather than showing
+   * "Person not found" for a person who plainly exists.
+   */
+  resolvePerson: async (ref: string, options?: { profile?: boolean }): Promise<Person> => {
+    try {
+      return await peopleApi.getPerson(ref, options)
+    } catch (error) {
+      const found = await peopleApi.findByGrampsId(ref, options)
+      if (found) return found
+      throw error
+    }
   },
 
   /**
@@ -189,42 +231,57 @@ export const peopleApi = {
  * Get full name of person
  */
 export function getPersonName(person: Person): string {
-  if (person.profile?.name_display) {
-    return person.profile.name_display
-  }
-
-  const parts = []
-  if (person.name_given) parts.push(person.name_given)
-  if (person.name_surname) parts.push(person.name_surname)
-  if (person.name_suffix) parts.push(person.name_suffix)
-
-  return parts.join(' ') || 'Unknown'
+  return personName(person)
 }
 
 /**
- * Get person's birth year
+ * Get person's birth year.
+ *
+ * Both of these read through `extractYear`, which copes with the two shapes
+ * the API actually returns. They used to take `date.dateval[0]` directly,
+ * which is wrong twice over: a person fetched WITH a profile carries
+ * `date` as a formatted STRING ("1962", "about 1950-03"), so `.dateval` is
+ * undefined; and on a raw date object `dateval` is (day, month, year), so
+ * index 0 is the day, not the year. The profile page therefore said "No
+ * life events recorded" for everyone who had a birth date.
  */
 export function getPersonBirthYear(person: Person): number | null {
-  if (person.profile?.birth?.date) {
-    const dateVal = person.profile.birth.date.dateval
-    if (dateVal && dateVal.length > 0) {
-      return dateVal[0]
-    }
-  }
-  return null
+  return extractYear(person.profile?.birth?.date)
 }
 
 /**
  * Get person's death year
  */
 export function getPersonDeathYear(person: Person): number | null {
-  if (person.profile?.death?.date) {
-    const dateVal = person.profile.death.date.dateval
-    if (dateVal && dateVal.length > 0) {
-      return dateVal[0]
-    }
-  }
-  return null
+  return extractYear(person.profile?.death?.date)
+}
+
+/**
+ * Does the profile actually carry this event?
+ *
+ * Gramps hands back `profile.birth` / `profile.death` as `{}` when the person
+ * has no such event — and `{}` is truthy, so a bare `person.profile?.death`
+ * test reads every living person as departed. Ask for content, not presence.
+ */
+export function hasProfileEvent(event?: PersonProfile['death']): boolean {
+  return Boolean(event && Object.keys(event).length > 0)
+}
+
+/**
+ * The place name on a profile event, however the API spelled it.
+ *
+ * A profile event carries `place` as a formatted STRING (plus a duplicate
+ * `place_name`), not the Place object the page assumed — `place.name` was
+ * always undefined, so birth and death places never rendered. Objects are
+ * still accepted because events fetched without a profile do nest one.
+ */
+export function profileEventPlace(event?: PersonProfile['death']): string {
+  if (!event) return ''
+  const raw = event as unknown as { place?: unknown; place_name?: unknown }
+  if (typeof raw.place_name === 'string' && raw.place_name) return raw.place_name
+  if (typeof raw.place === 'string') return raw.place
+  const nested = raw.place as { name?: unknown } | null | undefined
+  return typeof nested?.name === 'string' ? nested.name : ''
 }
 
 /**
@@ -242,14 +299,9 @@ export function isPersonLiving(person: Person): boolean {
 }
 
 /**
- * Get gender label
+ * Get gender label. Codes are Gramps': 0 = female, 2 = unknown — see
+ * lib/people/gender.ts, which this used to contradict.
  */
 export function getGenderLabel(gender?: number): string {
-  const labels: Record<number, string> = {
-    0: 'Unknown',
-    1: 'Male',
-    2: 'Female',
-    3: 'Other',
-  }
-  return labels[gender ?? 0] || 'Unknown'
+  return genderLabel(gender)
 }

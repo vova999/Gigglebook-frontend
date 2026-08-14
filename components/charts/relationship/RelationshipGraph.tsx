@@ -3,9 +3,18 @@
 import { useRef, useEffect, useState } from 'react'
 import * as d3 from 'd3'
 import { BaseChartProps, PersonNode } from '../base/types'
+import { GENDER_COLOR, CONNECTOR, ROOT_RING } from '../base/palette'
 import { getTreeSettings } from '@/app/(main)/tree/components/TreeSettings'
 import { getRelationshipPeople } from '@/lib/api/tree'
 import { getPersonName, getBirthDate, getDeathDate } from '../utils/tree-builder'
+import {
+  anchorFromPerson,
+  offeredRelatives,
+  relativeLabel,
+  type OfferedKind,
+} from '@/lib/tree/add-relative'
+import { GHOST, ringGeometry } from '@/lib/tree/ring-geometry'
+import { FEMALE, MALE } from '@/lib/people/gender'
 
 /* =========================================================================
    MyHeritage-style family-tree presentation.
@@ -37,10 +46,20 @@ const SPOUSE_RAISE = 18 // a reach-over marriage bar is lifted this much per in-
 const T_STUB = 9 // length of the little T tick at each card edge a raised bar passes
 const TICK_GAP = 5 // nudge the T tick this far into the gap, clear of the card border
 
-const GENDER_COLOR = (g?: number) =>
-  g === 1 ? '#17B4CE' : g === 0 ? '#FC8181' : '#CCCCCC'
-const CONNECTOR = '#999999'
-const ROOT_RING = '#b23a2a' // lacquer accent marks the root person
+// "Add a relative" ghost cards — smaller than a real card, so a ring of them
+// reads as an invitation rather than as seven more people in the tree. Their
+// placement is derived (and overlap-tested) in lib/tree/ring-geometry.
+const GHOST_W = GHOST.w
+const GHOST_H = GHOST.h
+const RING = ringGeometry({ w: CARD_W, h: CARD_H })
+const GHOST_SLOT = RING.slot
+// The ring's connector lines. Light, because they are drawn on the dimming
+// scrim, and 2px because the chart is often zoomed out below 1:1 — at the
+// fitted scale of a large tree a hairline disappears entirely.
+const GHOST_LINK = 'rgba(255,251,242,0.8)'
+const GHOST_LINK_W = 2
+
+// Palette lives in ../base/palette so every chart marks the root the same way.
 
 interface XY {
   x: number
@@ -55,12 +74,31 @@ interface FamilyLite {
   divorced: boolean
 }
 
-export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, settings }: BaseChartProps) {
+export function RelationshipGraph({
+  personId,
+  onPersonSelect,
+  onSetRoot,
+  settings,
+  canEdit = false,
+  onAddRelative,
+}: BaseChartProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [people, setPeople] = useState<PersonNode[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Whose ring of "add a relative" ghosts is open, by handle.
+  const [addFor, setAddFor] = useState<string | null>(null)
+  // What the layout worked out, kept so the ghost ring can be drawn (and
+  // erased) without re-running the whole layout.
+  const layoutRef = useRef<{
+    pos: Map<string, XY>
+    byHandle: Map<string, PersonNode>
+    rootHandle: string
+    nameFormat: 'surname-first' | 'given-first'
+  } | null>(null)
+  // The zoom behaviour, kept so opening the ring can drive the camera.
+  const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null)
 
   // ---- Load the people around the root ------------------------------------
   useEffect(() => {
@@ -689,8 +727,22 @@ export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, setting
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 3])
-      .on('zoom', (event) => g.attr('transform', event.transform.toString()))
+      // A human click almost always travels a few pixels between press and
+      // release; d3's default clickDistance of 0 reclassifies that wobble as
+      // a pan and swallows the click, which is why targets sometimes took two
+      // tries. 8px keeps every real click a click — a deliberate pan moves
+      // far more than that before release.
+      .clickDistance(8)
+      .on('zoom', (event) => {
+        // The open "add a relative" ring is a separate layer above the scrim,
+        // so it has to be carried by the same transform or it would drift off
+        // the card it belongs to as soon as you pan.
+        const transform = event.transform.toString()
+        g.attr('transform', transform)
+        svg.select('#add-ring').attr('transform', transform)
+      })
     svg.call(zoom)
+    zoomRef.current = zoom
 
     // Connectors (drawn under the cards).
     units.forEach((u) => drawFamilyConnector(connectorLayer, u, pos))
@@ -747,8 +799,12 @@ export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, setting
         onSelect: onPersonSelect,
         onSetRoot,
         hasHiddenParents: hasHiddenUpward(handle),
+        onAdd: canEdit ? () => setAddFor(handle) : undefined,
       })
     })
+
+    // Hand the ghost-ring effect what it needs to draw over this layout.
+    layoutRef.current = { pos, byHandle, rootHandle, nameFormat }
 
     // Fit the whole tree into view.
     const xs = [...pos.values()].map((p) => p.x)
@@ -768,7 +824,114 @@ export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, setting
         .translate(width / 2 - cx * scale, height / 2 - cy * scale)
         .scale(scale)
     )
-  }, [people, settings, personId, onPersonSelect, onSetRoot])
+  }, [people, settings, personId, onPersonSelect, onSetRoot, canEdit])
+
+  // A fresh layout wipes the SVG, so any open ring belongs to the old one.
+  useEffect(() => setAddFor(null), [people, settings, personId])
+
+  // ---- The "add a relative" ring ------------------------------------------
+  // Drawn as its own layer over the finished chart: the rest of the tree is
+  // dimmed and one card is left lit, so the question being asked ("who are we
+  // adding, and to whom?") has a single visible answer.
+  useEffect(() => {
+    if (!svgRef.current || !containerRef.current) return
+    const svg = d3.select(svgRef.current)
+    svg.select('#add-scrim').remove()
+    svg.select('#add-ring').remove()
+
+    const layout = layoutRef.current
+    if (!addFor || !layout) return
+    const xy = layout.pos.get(addFor)
+    const person = layout.byHandle.get(addFor)
+    if (!xy || !person) return
+
+    // The scrim is a sibling of #chart-content in SCREEN coordinates, sized to
+    // the viewport — it used to live inside the zoomed group as a rect padded
+    // by 20,000 units so that panning couldn't reach its edge, which worked
+    // until you zoomed in: at 3× that rect is over 100,000px across and the
+    // browser simply stops painting it, so the dimming vanished exactly when
+    // the ring was most in use. A viewport-sized rect can't have that problem.
+    const { width, height } = containerRef.current.getBoundingClientRect()
+    svg
+      .append('rect')
+      .attr('id', 'add-scrim')
+      .attr('x', 0)
+      .attr('y', 0)
+      .attr('width', width)
+      .attr('height', height)
+      // Dark enough that the thin connector lines have something to be thin
+      // against: at 0.55 the tree behind stayed legible and competed with the
+      // ring for the eye, which is the opposite of what a scrim is for.
+      .attr('fill', 'rgba(28,22,14,0.72)')
+      .style('cursor', 'pointer')
+      .on('click', () => setAddFor(null))
+
+    // The ring itself stays in chart coordinates so it sits exactly on the
+    // card it belongs to, which means carrying the chart's current zoom.
+    const layer = svg
+      .append('g')
+      .attr('id', 'add-ring')
+      .attr('transform', d3.zoomTransform(svgRef.current).toString())
+
+    const offered = offeredRelatives(anchorFromPerson(person))
+
+    // Connectors first, so every card is drawn over the line that reaches it.
+    drawGhostConnectors(
+      layer.append('g').attr('transform', `translate(${xy.x},${xy.y})`),
+      offered
+    )
+
+    // The anchor, redrawn undimmed and inert — it is the subject here, not a
+    // target, so it carries none of its usual click handlers.
+    const anchorCard = layer.append('g').attr('transform', `translate(${xy.x},${xy.y})`)
+    renderCard(anchorCard, person, {
+      isRoot: addFor === layout.rootHandle,
+      nameFormat: layout.nameFormat,
+      hasHiddenParents: false,
+    })
+
+    // Focus the camera on the person being added to: glide the view until the
+    // anchor — and with it every offered ghost — sits centred and fully on
+    // screen. Clicking + is the user saying "this person"; the chart sliding
+    // them to the middle both confirms the subject and guarantees the ring is
+    // never left half off-screen at the edge of the tree. The zoom handler
+    // carries #add-ring along, so the open ring glides with the tree.
+    const zoomBehavior = zoomRef.current
+    if (zoomBehavior) {
+      const slots = Object.values(GHOST_SLOT)
+      const ringHalfW = Math.max(...slots.map((s) => Math.abs(s.dx))) + GHOST_W / 2
+      const ringHalfH = Math.max(...slots.map((s) => Math.abs(s.dy))) + GHOST_H / 2
+      const FOCUS_PAD = 48
+      // Fit the whole ring with breathing room, but never above 1:1 — cards
+      // larger than life-size read as an error, not as focus.
+      const scale = Math.min(
+        width / ((ringHalfW + FOCUS_PAD) * 2),
+        height / ((ringHalfH + FOCUS_PAD) * 2),
+        1
+      )
+      svg
+        .transition()
+        .duration(420)
+        .call(
+          zoomBehavior.transform,
+          d3.zoomIdentity.translate(width / 2 - xy.x * scale, height / 2 - xy.y * scale).scale(scale)
+        )
+    }
+
+    offered.forEach((kind) => {
+      const slot = GHOST_SLOT[kind]
+      const ghost = layer
+        .append('g')
+        .attr('transform', `translate(${xy.x + slot.dx},${xy.y + slot.dy})`)
+      drawGhostCard(ghost, kind, () => {
+        setAddFor(null)
+        onAddRelative?.(person, kind, (handle) => {
+          const known = layout.byHandle.get(handle)
+          return known ? getPersonName(known, layout.nameFormat).replace(/,\s*/g, ' ') : ''
+        })
+      })
+    })
+  }, [addFor, onAddRelative])
 
   if (loading) {
     return (
@@ -800,6 +963,217 @@ export function RelationshipGraph({ personId, onPersonSelect, onSetRoot, setting
       <svg ref={svgRef} width="100%" height="100%" className="cursor-move" style={{ background: 'transparent' }} />
     </div>
   )
+}
+
+/* ---- Connector lines into the ring -------------------------------------- */
+/**
+ * Thin lines from the anchor card out to each ghost, in the chart's own
+ * connector vocabulary:
+ *
+ *   parents  — a marriage bar above the card, with a stem down into it
+ *   children — a stem down to a child rail, then a drop into each child
+ *   siblings — a bracket into the card's left edge (siblings sit in its row)
+ *   partner  — a marriage bar straight out to the right
+ *
+ * Without these the ring was seven cards hovering at arm's length with
+ * nothing saying which one they belonged to. The line is what makes it a
+ * tree growing rather than a context menu.
+ *
+ * Coordinates are relative to the anchor's centre; the caller translates.
+ */
+function drawGhostConnectors(g: d3.Selection<any, any, any, any>, kinds: OfferedKind[]) {
+  const has = (kind: OfferedKind) => kinds.includes(kind)
+  const stroke = (d: string) =>
+    g
+      .append('path')
+      .attr('d', d)
+      .attr('fill', 'none')
+      .attr('stroke', GHOST_LINK)
+      .attr('stroke-width', GHOST_LINK_W)
+      .attr('stroke-linecap', 'round')
+      .style('pointer-events', 'none')
+
+  /** A straight run into a corner, a soft turn, and a straight run back out. */
+  const elbow = (
+    from: [number, number],
+    corner: [number, number],
+    to: [number, number],
+    radius = 14
+  ) => {
+    const inLen = Math.hypot(corner[0] - from[0], corner[1] - from[1])
+    const outLen = Math.hypot(to[0] - corner[0], to[1] - corner[1])
+    if (inLen === 0 || outLen === 0) {
+      stroke(`M ${from[0]} ${from[1]} L ${to[0]} ${to[1]}`)
+      return
+    }
+    const r = Math.min(radius, inLen, outLen)
+    const ax = corner[0] + ((from[0] - corner[0]) / inLen) * r
+    const ay = corner[1] + ((from[1] - corner[1]) / inLen) * r
+    const bx = corner[0] + ((to[0] - corner[0]) / outLen) * r
+    const by = corner[1] + ((to[1] - corner[1]) / outLen) * r
+    stroke(
+      `M ${from[0]} ${from[1]} L ${ax} ${ay} Q ${corner[0]} ${corner[1]} ${bx} ${by} ` +
+        `L ${to[0]} ${to[1]}`
+    )
+  }
+
+  // Parents: a bar above the card, one riser per offered parent. Only one of
+  // the two is offered when the other is already recorded, and a bar with a
+  // single riser still reads correctly — it is the same shape, half used.
+  const parents = (['father', 'mother'] as const).filter(has)
+  if (parents.length > 0) {
+    stroke(`M 0 ${-CARD_H / 2} L 0 ${RING.parentBarY}`)
+    parents.forEach((kind) =>
+      elbow(
+        [0, RING.parentBarY],
+        [GHOST_SLOT[kind].dx, RING.parentBarY],
+        [GHOST_SLOT[kind].dx, GHOST_SLOT[kind].dy + GHOST_H / 2]
+      )
+    )
+  }
+
+  // Children: the chart's child rail, one drop per offered child.
+  const children = (['son', 'daughter'] as const).filter(has)
+  if (children.length > 0) {
+    stroke(`M 0 ${CARD_H / 2} L 0 ${RING.childRailY}`)
+    children.forEach((kind) =>
+      elbow(
+        [0, RING.childRailY],
+        [GHOST_SLOT[kind].dx, RING.childRailY],
+        [GHOST_SLOT[kind].dx, GHOST_SLOT[kind].dy - GHOST_H / 2]
+      )
+    )
+  }
+
+  // Siblings: a bracket into the card's left edge. They belong to the anchor's
+  // parents, not to the anchor — but those parents may not be on the chart at
+  // all, so the line that can always be drawn honestly is the one to the
+  // person the ring is about.
+  const siblings = (['brother', 'sister'] as const).filter(has)
+  if (siblings.length > 0) {
+    stroke(`M ${-CARD_W / 2} 0 L ${RING.siblingRailX} 0`)
+    siblings.forEach((kind) =>
+      elbow(
+        [GHOST_SLOT[kind].dx + GHOST_W / 2, GHOST_SLOT[kind].dy],
+        [RING.siblingRailX, GHOST_SLOT[kind].dy],
+        [RING.siblingRailX, 0]
+      )
+    )
+  }
+
+  // Partner: the marriage bar, the same horizontal the chart draws between
+  // two spouses.
+  if (has('partner')) {
+    stroke(`M ${CARD_W / 2} 0 L ${GHOST_SLOT.partner.dx - GHOST_W / 2} 0`)
+  }
+}
+
+/* ---- The "add a relative" ghost card ------------------------------------ */
+/**
+ * A dashed, empty version of a person card. Its border carries the gender the
+ * relationship implies (a son is blue before he is typed, like every other
+ * man in the chart), so the ring is readable at a glance without labels
+ * having to say "male" anywhere.
+ */
+function drawGhostCard(
+  g: d3.Selection<any, any, any, any>,
+  kind: OfferedKind,
+  onPick: () => void
+) {
+  const female = kind === 'mother' || kind === 'sister' || kind === 'daughter'
+  const tint = kind === 'partner' ? '#8a7a5a' : GENDER_COLOR(female ? FEMALE : MALE)
+  const left = -GHOST_W / 2
+  const top = -GHOST_H / 2
+
+  const caption = relativeLabel(kind)
+
+  g.style('cursor', 'pointer').on('click', (event: MouseEvent) => {
+    event.stopPropagation()
+    onPick()
+  })
+  g.append('title').text(caption)
+
+  const card = g
+    .append('rect')
+    .attr('x', left)
+    .attr('y', top)
+    .attr('width', GHOST_W)
+    .attr('height', GHOST_H)
+    .attr('rx', 10)
+    .attr('fill', '#ffffff')
+    .attr('stroke', tint)
+    .attr('stroke-width', 2)
+    .attr('stroke-dasharray', '5 4')
+    .style('filter', 'drop-shadow(0 3px 10px rgba(28,22,14,0.28))')
+
+  // Muted silhouette — the same portrait art every real card uses.
+  const photoCy = top + 30
+  const clipId = `ghost-portrait-${kind}`
+  g.append('clipPath')
+    .attr('id', clipId)
+    .append('circle')
+    .attr('cx', 0)
+    .attr('cy', photoCy)
+    .attr('r', 19)
+  g.append('image')
+    .attr('href', '/vietfam/placeholder-portrait.svg')
+    .attr('x', -19)
+    .attr('y', photoCy - 20)
+    .attr('width', 38)
+    .attr('clip-path', `url(#${clipId})`)
+    .attr('preserveAspectRatio', 'xMidYMin slice')
+    .style('opacity', 0.5)
+    .style('pointer-events', 'none')
+
+  const label = (y: number, t: string, size: number, weight: number, fill: string, font: string) =>
+    g
+      .append('text')
+      .attr('x', 0)
+      .attr('y', y)
+      .attr('text-anchor', 'middle')
+      .attr('font-family', font)
+      .attr('font-size', `${size}px`)
+      .attr('font-weight', weight)
+      .attr('fill', fill)
+      .style('pointer-events', 'none')
+      .text(t)
+
+  // One label, in one language. It used to be two — the English action with
+  // its own Vietnamese translation stacked underneath — which read as a
+  // rendering bug on a card this size. A long label (Vietnamese runs longer:
+  // "Thêm anh / em trai") wraps to a second line instead of being doubled by
+  // one, and the block stays vertically centred under the portrait either way.
+  const lines = wrapLabel(caption, GHOST_W - 16, 13)
+  const blockTop = top + (lines.length > 1 ? 64 : 72)
+  lines.forEach((line, index) =>
+    label(blockTop + index * 16, line, 13, 600, '#1f1a12', "'Inter', system-ui, sans-serif")
+  )
+
+  g.on('mouseenter', () => card.attr('fill', '#fffdf7').attr('stroke-dasharray', null))
+  g.on('mouseleave', () => card.attr('fill', '#ffffff').attr('stroke-dasharray', '5 4'))
+}
+
+/**
+ * Greedy word wrap to at most two lines, sized by an average-glyph estimate.
+ *
+ * D3 has no text metrics without measuring in the DOM, and the labels are a
+ * closed set of seven short strings per language — an estimate that errs
+ * generous is enough to keep them off the card border.
+ */
+function wrapLabel(text: string, maxWidth: number, fontSize: number): string[] {
+  const charW = fontSize * 0.58
+  const fits = (s: string) => s.length * charW <= maxWidth
+  if (fits(text)) return [text]
+
+  const words = text.split(' ')
+  let head = words[0] ?? text
+  let index = 1
+  while (index < words.length && fits(`${head} ${words[index]}`)) {
+    head = `${head} ${words[index]}`
+    index += 1
+  }
+  const tail = words.slice(index).join(' ')
+  return tail ? [head, tail] : [head]
 }
 
 /* ---- Connector drawing (bus pattern) ------------------------------------ */
@@ -923,6 +1297,8 @@ function renderCard(
     onSelect?: (id: string) => void
     onSetRoot?: (id: string) => void
     hasHiddenParents?: boolean
+    /** Opens the ring of "add a relative" ghosts around this card. */
+    onAdd?: () => void
   }
 ) {
   const left = -CARD_W / 2
@@ -940,7 +1316,7 @@ function renderCard(
       .attr('height', CARD_H + 8)
       .attr('rx', 11)
       .attr('fill', 'none')
-      .attr('stroke', ROOT_RING)
+      .attr('stroke', ROOT_RING(person.gender))
       .attr('stroke-width', 3)
   }
 
@@ -1145,7 +1521,63 @@ function renderCard(
       event.stopPropagation()
       opts.onSetRoot!(person.gramps_id)
     })
-    g.on('mouseenter', () => btn.style('opacity', 1).style('pointer-events', 'all'))
-    g.on('mouseleave', () => btn.style('opacity', 0).style('pointer-events', 'none'))
+    g.on('mouseenter.refocus', () => btn.style('opacity', 1).style('pointer-events', 'all'))
+    g.on('mouseleave.refocus', () => btn.style('opacity', 0).style('pointer-events', 'none'))
+  }
+
+  // "Add a relative" — a + straddling the bottom edge, the way the eye expects
+  // a tree to grow.
+  //
+  // Styled as a small extra part of the frame, the way MyHeritage does it: a
+  // white disc pinned to the bottom border, ringed in the border's own colour
+  // and weight, so it reads as the frame swelling into a button rather than
+  // as a badge stamped on the card. (Its white fill covers the border segment
+  // behind it, which is what makes the frame appear to open around it.) The
+  // glyph inside is a quiet gray — always visible, never louder than the
+  // person whose card it is.
+  if (opts.onAdd) {
+    const by = CARD_H / 2
+    const plus = g.append('g').attr('class', 'add-relative-btn').style('cursor', 'pointer')
+    plus.append('title').text('Add a relative to this person')
+
+    const disc = plus
+      .append('circle')
+      .attr('cx', 0)
+      .attr('cy', by)
+      .attr('r', 10)
+      .attr('fill', '#ffffff')
+      .attr('stroke', gender)
+      .attr('stroke-width', 2)
+
+    const arms = [`M -4.5 ${by} L 4.5 ${by}`, `M 0 ${by - 4.5} L 0 ${by + 4.5}`].map((d) =>
+      plus
+        .append('path')
+        .attr('d', d)
+        .attr('stroke', '#8b8378')
+        .attr('stroke-width', 2)
+        .attr('stroke-linecap', 'round')
+        .style('pointer-events', 'none')
+    )
+
+    // A hit target wider than the glyph — the + is small on a zoomed-out tree.
+    plus
+      .append('circle')
+      .attr('cx', 0)
+      .attr('cy', by)
+      .attr('r', 17)
+      .attr('fill', 'transparent')
+
+    plus.on('click', (event: MouseEvent) => {
+      event.stopPropagation()
+      opts.onAdd!()
+    })
+    plus.on('mouseenter', () => {
+      disc.attr('fill', gender)
+      arms.forEach((arm) => arm.attr('stroke', '#ffffff'))
+    })
+    plus.on('mouseleave', () => {
+      disc.attr('fill', '#ffffff')
+      arms.forEach((arm) => arm.attr('stroke', '#8b8378'))
+    })
   }
 }

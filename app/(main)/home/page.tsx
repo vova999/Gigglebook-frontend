@@ -16,6 +16,7 @@ import { useMyName } from '@/hooks/use-user'
 import { useMergedGio } from '@/hooks/use-merged-gio'
 import { givenName } from '@/lib/home/greeting'
 import { HomeHeader } from '@/components/home/home-header'
+import { ClaimPrompt } from '@/components/home/claim-prompt'
 import { AltarCard } from '@/components/home/altar-card'
 import { FeedSection } from '@/components/home/feed-section'
 import { RailGioAhead } from '@/components/home/rail-gio-ahead'
@@ -33,8 +34,9 @@ export default function HomePage() {
         {/* The Living */}
         <main style={{ display: 'flex', flexDirection: 'column', gap: 36, minWidth: 0 }}>
           <HomeHeader />
+          <ClaimPrompt />
           <AltarCard candidate={candidates[0] ?? null} />
-          <FeedSection givenName={givenName(myName)} />
+          <FeedSection givenName={myName ? givenName(myName) : undefined} />
         </main>
 
         {/* Remembrance */}

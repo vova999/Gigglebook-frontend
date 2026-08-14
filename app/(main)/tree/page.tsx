@@ -2,7 +2,8 @@
 
 import '@/app/vietfam.css'
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Network, CircleDot, Home, Settings, Crown, ListTree, GitFork } from 'lucide-react'
 import { RelationshipGraph } from '@/components/charts/relationship/RelationshipGraph'
@@ -11,20 +12,34 @@ import { DescendantChart } from '@/components/charts/descendant/DescendantChart'
 import { FanChart } from '@/components/charts/fan/FanChart'
 import { PersonSelector } from '@/components/forms/person-selector'
 import { usePeople } from '@/hooks/use-people'
-import { getHomePerson } from '@/lib/auth/tokens'
+import { useHouses } from '@/hooks/use-houses'
+import { useHomePerson } from '@/hooks/use-home-person'
+import { pickRootPerson } from '@/lib/tree/root-person'
 import { TreeSettingsDialog, getTreeSettings, DEFAULT_TREE_SETTINGS } from './components/TreeSettings'
 import { PersonPanel } from './components/PersonPanel'
-import type { TreeSettings } from '@/components/charts/base/types'
+import { AddRelativeDialog, type AddRelativeRequest } from '@/components/tree/add-relative-dialog'
+import { usePermission } from '@/contexts/auth-context'
+import type { BaseChartProps, TreeSettings } from '@/components/charts/base/types'
 
 type TreeView = 'family' | 'ancestor' | 'descendant' | 'fan'
 
 export default function TreePage() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const [view, setView] = useState<TreeView>('family')
   const [rootPersonId, setRootPersonId] = useState<string | null>(null)
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [treeSettings, setTreeSettings] = useState<TreeSettings>(DEFAULT_TREE_SETTINGS)
+  const [addRequest, setAddRequest] = useState<AddRelativeRequest | null>(null)
+  // Bumped after a successful add: it is part of the chart's key, so the tree
+  // remounts and refetches rather than showing a family that is now stale.
+  const [treeVersion, setTreeVersion] = useState(0)
+  const queryClient = useQueryClient()
+
+  // Creating a Family rewrites the people it links, so Gramps requires BOTH
+  // permissions — asking for only one would offer a "+" that 403s on submit.
+  const canAddPeople = usePermission('canAdd') && usePermission('canEdit')
 
   // localStorage is browser-only — hydrate saved settings after mount.
   useEffect(() => {
@@ -32,19 +47,31 @@ export default function TreePage() {
   }, [])
 
   const { totalCount } = usePeople({ pageSize: 1 })
+  // Your place in this family: the saved home person, else whoever you
+  // claimed. Arrives a beat after mount, hence the second effect below.
+  const home = useHomePerson()
+  const { activeId } = useHouses()
 
-  // Initialise root from URL ?person / ?view, else the stored home person.
+  // Explicit navigation wins and is settled at mount: ?person / ?view.
   useEffect(() => {
     const personParam = searchParams.get('person')
     const viewParam = searchParams.get('view') as TreeView | null
     if (viewParam === 'family' || viewParam === 'ancestor' || viewParam === 'descendant' || viewParam === 'fan') setView(viewParam)
-    if (personParam) {
-      setRootPersonId(personParam)
-    } else {
-      const home = getHomePerson()
-      if (home) setRootPersonId(home)
-    }
+    if (personParam) setRootPersonId(personParam)
   }, [searchParams])
+
+  // Nobody named in the URL → open the tree on you. Guarded by `rootPersonId`
+  // so a claim resolving late can never yank the chart out from under a
+  // person who has already chosen a root themselves.
+  useEffect(() => {
+    if (rootPersonId) return
+    const choice = pickRootPerson({
+      url: searchParams.get('person'),
+      stored: home.source === 'setting' ? home.grampsId : null,
+      claimed: home.source === 'claim' ? home.grampsId : null,
+    })
+    if (choice) setRootPersonId(choice.grampsId)
+  }, [home.grampsId, home.source, rootPersonId, searchParams])
 
   const pushUrl = (root: string, v: TreeView) => {
     const params = new URLSearchParams(window.location.search)
@@ -63,14 +90,16 @@ export default function TreePage() {
   const handleSelect = (grampsId: string) => setSelectedPersonId(grampsId)
 
   const handleHome = () => {
-    const home = getHomePerson()
-    if (home) handleSetRoot(home)
+    if (home.grampsId) handleSetRoot(home.grampsId)
   }
 
   const switchView = (v: TreeView) => {
     setView(v)
     if (rootPersonId) pushUrl(rootPersonId, v)
   }
+
+  const handleAddRelative: NonNullable<BaseChartProps['onAddRelative']> = (anchor, kind, nameOf) =>
+    setAddRequest({ anchor, kind, nameOf })
 
   return (
     <div
@@ -151,8 +180,25 @@ export default function TreePage() {
             className="vf-root-selector"
           />
         </div>
-        <button className="vf-btn vf-btn-secondary" style={{ fontSize: 12, padding: '8px 12px' }} onClick={handleHome} title="Reset to your home person">
-          <Home size={14} /> Home
+        <button
+          className="vf-btn vf-btn-secondary"
+          style={{
+            fontSize: 12,
+            padding: '8px 12px',
+            opacity: home.grampsId ? 1 : 0.45,
+            cursor: home.grampsId ? 'pointer' : 'not-allowed',
+          }}
+          onClick={handleHome}
+          disabled={!home.grampsId}
+          title={
+            home.source === 'claim'
+              ? 'Back to your own place in the tree'
+              : home.grampsId
+                ? 'Reset to your home person'
+                : 'Claim your place in the tree and it becomes your centre'
+          }
+        >
+          <Home size={14} /> {home.source === 'claim' ? 'Me' : 'Home'}
         </button>
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 13, color: 'var(--vf-fg-3)' }}>
           {view === 'family'
@@ -179,17 +225,52 @@ export default function TreePage() {
         />
 
         {!rootPersonId ? (
-          <EmptyState onPick={handleSetRoot} />
+          // Don't flash "choose a root person" at someone who has claimed —
+          // their own record is a beat away.
+          home.isLoading ? (
+            <Resolving />
+          ) : (
+            <EmptyState onPick={handleSetRoot} familyId={activeId} />
+          )
         ) : (
           <div style={{ position: 'absolute', inset: 0 }}>
             {view === 'family' ? (
-              <RelationshipGraph key={`family-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} onSetRoot={handleSetRoot} settings={treeSettings} />
+              <RelationshipGraph
+                key={`family-${rootPersonId}-${treeVersion}`}
+                personId={rootPersonId}
+                onPersonSelect={handleSelect}
+                onSetRoot={handleSetRoot}
+                settings={treeSettings}
+                canEdit={canAddPeople}
+                onAddRelative={handleAddRelative}
+              />
             ) : view === 'ancestor' ? (
-              <AncestorChart key={`ancestor-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
+              <AncestorChart
+                key={`ancestor-${rootPersonId}-${treeVersion}`}
+                personId={rootPersonId}
+                onPersonSelect={handleSelect}
+                settings={treeSettings}
+                canEdit={canAddPeople}
+                onAddRelative={handleAddRelative}
+              />
             ) : view === 'descendant' ? (
-              <DescendantChart key={`descendant-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
+              <DescendantChart
+                key={`descendant-${rootPersonId}-${treeVersion}`}
+                personId={rootPersonId}
+                onPersonSelect={handleSelect}
+                settings={treeSettings}
+                canEdit={canAddPeople}
+                onAddRelative={handleAddRelative}
+              />
             ) : (
-              <FanChart key={`fan-${rootPersonId}`} personId={rootPersonId} onPersonSelect={handleSelect} settings={treeSettings} />
+              <FanChart
+                key={`fan-${rootPersonId}-${treeVersion}`}
+                personId={rootPersonId}
+                onPersonSelect={handleSelect}
+                settings={treeSettings}
+                canEdit={canAddPeople}
+                onAddRelative={handleAddRelative}
+              />
             )}
           </div>
         )}
@@ -233,6 +314,28 @@ export default function TreePage() {
         )}
       </div>
 
+      <AddRelativeDialog
+        request={addRequest}
+        onOpenChange={(open) => !open && setAddRequest(null)}
+        onAdded={(created, { openEditor }) => {
+          setAddRequest(null)
+          // Bumped even when navigating away, so coming back to the tree
+          // shows the new person rather than a stale chart.
+          setTreeVersion((version) => version + 1)
+          // The header's "N people" and every person list are now one short,
+          // and the dialog may have minted a brand-new place.
+          queryClient.invalidateQueries({ queryKey: ['people'] })
+          queryClient.invalidateQueries({ queryKey: ['places'] })
+          if (openEditor) {
+            router.push(`/people/${created.handle}/edit`)
+          } else if (created.grampsId) {
+            // Open the panel on whoever was just added, so the next thing
+            // they want to record is one click away.
+            setSelectedPersonId(created.grampsId)
+          }
+        }}
+      />
+
       <TreeSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
@@ -271,7 +374,17 @@ function ViewBtn({ active, onClick, icon, label }: { active: boolean; onClick: (
   )
 }
 
-function EmptyState({ onPick }: { onPick: (grampsId?: string) => void }) {
+function Resolving() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 15, color: 'var(--vf-fg-3)' }}>
+        Finding your place in the tree…
+      </span>
+    </div>
+  )
+}
+
+function EmptyState({ onPick, familyId }: { onPick: (grampsId?: string) => void; familyId: string | null }) {
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
@@ -285,7 +398,14 @@ function EmptyState({ onPick }: { onPick: (grampsId?: string) => void }) {
         <div style={{ display: 'inline-block', minWidth: 280, textAlign: 'left' }}>
           <PersonSelector onChange={onPick} useGrampsId label="" placeholder="Search for a person…" />
         </div>
-        <div style={{ marginTop: 18 }}>
+        <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* Reaching this screen means nobody has told us who you are here.
+              Claiming your record makes the tree open on you from now on. */}
+          {familyId && (
+            <Link href={`/family/${familyId}`} style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 14, color: 'var(--lacquer-600)' }}>
+              Are you in this tree? Find yourself →
+            </Link>
+          )}
           <Link href="/people" style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 14, color: 'var(--vf-fg-3)' }}>
             Or browse all people →
           </Link>

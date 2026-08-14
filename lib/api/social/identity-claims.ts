@@ -7,7 +7,8 @@
  * (docs/MEMBERSHIP_DESIGN.md).
  */
 
-import { ensureFreshAccessToken } from '@/lib/auth/refresh'
+import { ensureFreshAccessToken, ensureFreshHouseToken } from '@/lib/auth/refresh'
+import type { HouseSession } from '@/lib/auth/sessions'
 import type { SocialProfile } from '@/types/social'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
@@ -40,6 +41,26 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 /** The family roster — who is who (claims included). */
 export async function getRoster(): Promise<SocialProfile[]> {
   return request<SocialProfile[]>('/v1/profiles')
+}
+
+/**
+ * Who you are in a SPECIFIC (possibly non-active) family — fetched with
+ * that house's own token. Null on any failure: the settings summary treats
+ * missing identity info as "unknown", never as an error page.
+ */
+export async function getMyProfileIn(house: HouseSession): Promise<SocialProfile | null> {
+  if (!BASE_URL) return null
+  try {
+    const token = await ensureFreshHouseToken(house)
+    if (!token) return null
+    const response = await fetch(`${BASE_URL}/v1/me/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!response.ok) return null
+    return (await response.json()) as SocialProfile
+  } catch {
+    return null
+  }
 }
 
 /** Claim a person record as yourself (null releases your claim). */

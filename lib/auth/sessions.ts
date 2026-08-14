@@ -130,13 +130,17 @@ export function setActiveHouse(id: string): HouseSession | null {
 
 /**
  * Upsert from a successful login: identity is (serverUrl, treeId). The house
- * becomes active. This serves both first login and "Add a family".
+ * becomes active — unless `activate: false` (background minting of the OTHER
+ * families after sign-in must not steal focus from the one being viewed; a
+ * first house always activates, something must be active).
  */
 export function upsertHouseFromLogin(
   accessToken: string,
   refreshToken: string | null,
-  serverUrl: string = API_URL
+  serverUrl: string = API_URL,
+  opts: { activate?: boolean } = {}
 ): HouseSession {
+  const activate = opts.activate ?? true
   const store = readStore()
   const treeId = claimsOf(accessToken)?.tree || null
   const existing = store.houses.find((h) => h.serverUrl === serverUrl && h.treeId === treeId)
@@ -149,7 +153,7 @@ export function upsertHouseFromLogin(
       lastSyncedAt: Date.now(),
     }
     write({
-      active: existing.id,
+      active: activate ? existing.id : (store.active ?? existing.id),
       houses: store.houses.map((h) => (h.id === existing.id ? updated : h)),
     })
     return updated
@@ -164,7 +168,10 @@ export function upsertHouseFromLogin(
     refreshToken,
     lastSyncedAt: Date.now(),
   }
-  write({ active: house.id, houses: [...store.houses, house] })
+  write({
+    active: activate || !store.active ? house.id : store.active,
+    houses: [...store.houses, house],
+  })
   return house
 }
 

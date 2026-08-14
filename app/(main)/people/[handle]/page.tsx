@@ -9,10 +9,10 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePermission } from '@/contexts/auth-context'
-import { usePerson } from '@/hooks/use-people'
+import { usePerson, usePersonRef } from '@/hooks/use-people'
 import { useFamily } from '@/hooks/use-families'
 import { useMediaObject } from '@/hooks/use-media'
-import { getPersonName, getPersonBirthYear, getPersonDeathYear, getGenderLabel } from '@/lib/api/people'
+import { getPersonName, getPersonBirthYear, getPersonDeathYear, getGenderLabel, hasProfileEvent, profileEventPlace } from '@/lib/api/people'
 import { mediaApi, isMediaImage } from '@/lib/api/media'
 import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
@@ -145,12 +145,16 @@ function SpouseFamily({ familyHandle, personHandle }: { familyHandle: string; pe
 }
 
 export default function PersonPage({ params }: PersonPageProps) {
-  const { handle } = use(params)
-  const canEdit = usePermission('EditObject')
+  // The URL may carry a handle OR a Gramps ID — the tree links people by
+  // Gramps ID, and that is what a person would bookmark.
+  const { handle: ref } = use(params)
+  const canEdit = usePermission('canEdit')
   const [activeTab, setActiveTab] = useState('overview')
 
   // Fetch person data from API with profile
-  const { data: person, isLoading, error } = usePerson(handle, { profile: true })
+  const { data: person, isLoading, error } = usePersonRef(ref, { profile: true })
+  // Everything downstream (claims, edit, relatives) needs the real handle.
+  const handle = person?.handle ?? ref
 
   // Show loading state
   if (isLoading) {
@@ -218,7 +222,7 @@ export default function PersonPage({ params }: PersonPageProps) {
             )}
           </div>
           {/* Who is this record, among the living members? */}
-          <IdentityClaim personHandle={handle} deceased={Boolean(deathYear || person.profile?.death)} />
+          <IdentityClaim personHandle={handle} deceased={hasProfileEvent(person.profile?.death)} />
         </div>
         {canEdit && (
           <Button asChild>
@@ -344,35 +348,35 @@ export default function PersonPage({ params }: PersonPageProps) {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {person.profile?.birth && (
+                {hasProfileEvent(person.profile?.birth) && (
                   <div className="border-b pb-4">
                     <dt className="text-sm font-medium text-muted-foreground">Birth</dt>
                     <dd className="mt-1 text-base">
-                      {person.profile.birth.date?.text || birthYear || 'Date unknown'}
+                      {person.profile?.birth?.date?.text || birthYear || 'Date unknown'}
                     </dd>
-                    {person.profile.birth.place?.name && (
+                    {profileEventPlace(person.profile?.birth) && (
                       <dd className="mt-1 text-sm text-muted-foreground">
                         <MapPin className="mr-1 inline h-3 w-3" />
-                        {person.profile.birth.place.name}
+                        {profileEventPlace(person.profile?.birth)}
                       </dd>
                     )}
                   </div>
                 )}
-                {person.profile?.death && (
+                {hasProfileEvent(person.profile?.death) && (
                   <div className="border-b pb-4">
                     <dt className="text-sm font-medium text-muted-foreground">Death</dt>
                     <dd className="mt-1 text-base">
-                      {person.profile.death.date?.text || deathYear || 'Date unknown'}
+                      {person.profile?.death?.date?.text || deathYear || 'Date unknown'}
                     </dd>
-                    {person.profile.death.place?.name && (
+                    {profileEventPlace(person.profile?.death) && (
                       <dd className="mt-1 text-sm text-muted-foreground">
                         <MapPin className="mr-1 inline h-3 w-3" />
-                        {person.profile.death.place.name}
+                        {profileEventPlace(person.profile?.death)}
                       </dd>
                     )}
                   </div>
                 )}
-                {!person.profile?.birth && !person.profile?.death && (
+                {!hasProfileEvent(person.profile?.birth) && !hasProfileEvent(person.profile?.death) && (
                   <p className="text-sm text-muted-foreground">No events recorded</p>
                 )}
               </div>
@@ -466,7 +470,8 @@ export default function PersonPage({ params }: PersonPageProps) {
             citations={person.citation_list?.map((ref) => ref.ref) || []}
             readOnly
           />
-          <NotesManager notes={person.note_list?.map((ref) => ref.ref) || []} readOnly />
+          {/* note_list is a list of handles on the wire, not ref objects */}
+          <NotesManager notes={person.note_list || []} readOnly />
           <TagsManager tags={person.tags || []} readOnly />
         </TabsContent>
       </Tabs>

@@ -33,7 +33,7 @@ function PersonName({ handle }: { handle?: string }) {
 
 export default function FamilyPage({ params }: FamilyPageProps) {
   const { handle } = use(params)
-  const canEdit = usePermission('EditObject')
+  const canEdit = usePermission('canEdit')
 
   // Fetch family data from API
   const { data: family, isLoading, error } = useFamily(handle)

@@ -5,7 +5,7 @@
  *
  * One person record, at most one member: the strip shows whose the record
  * is (you / another member / unclaimed), offers the claim, and gives the
- * keeper the release lever. Claiming a record with a death date asks twice
+ * keeper the release lever. Claiming a record marked deceased asks twice
  * — memory walls are for the departed; claims say "this is ME".
  */
 
@@ -90,7 +90,7 @@ export function IdentityClaim({
   return (
     <div className="flex items-center gap-2">
       <Button size="sm" variant="outline" onClick={onClaim} disabled={claim.isPending}>
-        {confirming ? 'This record has a death date — claim anyway?' : 'This is me'}
+        {confirming ? 'This record is marked deceased — claim anyway?' : 'This is me'}
       </Button>
       {confirming ? (
         <button

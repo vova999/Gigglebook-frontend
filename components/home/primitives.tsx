@@ -5,7 +5,8 @@
  * (design vars mapped to the repo's --vf-* tokens).
  */
 
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { mediaUrl } from '@/lib/api/social/media-url'
 import type { PhotoTone } from '@/types/social'
 
 /** Tiny jade "alive" dot with a soft ring. */
@@ -47,16 +48,23 @@ export function GradientAvatar({
   size = 32,
   mine = false,
   seed = 0,
+  src,
   style,
 }: {
   size?: number
   mine?: boolean
   seed?: number
+  /** The person's photo, if they have one. Root-relative or absolute. */
+  src?: string | null
   style?: CSSProperties
 }) {
+  const [broken, setBroken] = useState(false)
   const background = mine
     ? MINE_GRADIENT
     : AVATAR_GRADIENTS[Math.abs(seed) % AVATAR_GRADIENTS.length]
+  // The gradient stays underneath, so a slow, missing or blocked photo
+  // degrades to exactly the faceless look — never a broken-image glyph.
+  const photo = broken ? undefined : mediaUrl(src)
   return (
     <span
       style={{
@@ -66,9 +74,28 @@ export function GradientAvatar({
         background,
         flex: '0 0 auto',
         display: 'inline-block',
+        position: 'relative',
+        overflow: 'hidden',
         ...style,
       }}
-    />
+    >
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt=""
+          onError={() => setBroken(true)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+        />
+      ) : null}
+    </span>
   )
 }
 

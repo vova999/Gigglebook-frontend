@@ -1,151 +1,479 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+/**
+ * The account home — the ONE door into VietFam.
+ *
+ * Email is the only credential a person ever holds; Gramps users are
+ * internal plumbing (shadow accounts, docs/MEMBERSHIP_DESIGN.md). Signed
+ * out: sign in / create an account. Signed in: your families (one tap
+ * restores any of them on any device), paste an invite link, or found a
+ * brand-new family. A raw Gramps login form survives only as the design-
+ * mode fallback when no social backend is configured.
+ */
+
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/contexts/auth-context'
+import {
+  foundFamily,
+  isMembershipAvailable,
+  linkCurrentHouse,
+  loginAccount,
+  membershipSession,
+  myMemberships,
+  registerAccount,
+  type MembershipInfo,
+} from '@/lib/api/social/membership'
+import { getIdentity, type Identity } from '@/lib/auth/identity'
+import { signOutEverywhere } from '@/lib/auth/tokens'
+import { openAllFamilies } from '@/lib/auth/open-families'
+import {
+  getActiveHouse,
+  listHouses,
+  renameHouse,
+  upsertHouseFromLogin,
+  type HouseSession,
+} from '@/lib/auth/sessions'
 
-const loginSchema = z.object({
-  username: z.string().min(1, 'Username is required'),
-  password: z.string().min(1, 'Password is required'),
-})
+const ROLE_LABEL: Record<number, string> = {
+  1: 'member',
+  2: 'contributor',
+  3: 'editor',
+  4: 'keeper',
+}
 
-type LoginFormData = z.infer<typeof loginSchema>
+/** Pull an invite id out of a pasted link (or accept a bare uuid). */
+function parseInviteId(text: string): string | null {
+  const match = text.trim().match(/invite\/([0-9a-f-]{36})/i) ?? text.trim().match(/^([0-9a-f-]{36})$/i)
+  return match?.[1] ?? null
+}
 
-export default function LoginPage() {
-  const { login } = useAuth()
-  const [isLoading, setIsLoading] = useState(false)
-  // "Add a family" mode (?add=1, from the house switcher): same login form —
-  // a different tree's login lands as a NEW house next to the existing ones.
-  // Read from location (not useSearchParams) to skip the Suspense boundary.
-  const [isAddingFamily, setIsAddingFamily] = useState(false)
-  useEffect(() => {
-    setIsAddingFamily(new URLSearchParams(window.location.search).get('add') === '1')
-  }, [])
+function Logomark() {
+  return (
+    <div className="mb-2 flex justify-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/vietfam/logomark.svg" alt="" width={56} height={56} />
+    </div>
+  )
+}
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
-  })
+// ── signed-out: sign in / create account ────────────────────────────────────
 
-  const onSubmit = async (data: LoginFormData) => {
-    setIsLoading(true)
+function AuthCard({ onSignedIn }: { onSignedIn: (identity: Identity) => Promise<void> }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
 
+  const submit = async () => {
+    setBusy(true)
     try {
-      await login(data.username, data.password)
-      toast.success('Login successful!')
-      // Router.push is handled by auth context
+      const identity =
+        mode === 'register'
+          ? await registerAccount(email.trim(), password, name.trim())
+          : await loginAccount(email.trim(), password)
+      // Awaited so the busy state covers opening the families too — the next
+      // thing the user sees is Home, not a flash of the account page.
+      await onSignedIn(identity)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Login failed')
+      toast.error(error instanceof Error ? error.message : 'Sign-in failed')
     } finally {
-      setIsLoading(false)
+      setBusy(false)
     }
   }
 
   return (
     <Card>
       <CardHeader className="space-y-1">
-        <div className="mb-4 flex justify-center">
-          <div className="rounded-full bg-primary p-3">
-            <svg
-              className="h-8 w-8 text-primary-foreground"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-              />
-            </svg>
-          </div>
-        </div>
+        <Logomark />
         <CardTitle className="text-center text-2xl">
-          {isAddingFamily ? 'Add a family' : 'Welcome back'}
+          {mode === 'login' ? 'Welcome to VietFam' : 'Create your account'}
         </CardTitle>
         <CardDescription className="text-center">
-          {isAddingFamily
-            ? 'Sign in to another family space — you only do this once per family.'
-            : 'Sign in to your VietFam account'}
+          One account for all your families — sign in with your email.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            <Input
-              id="username"
-              type="text"
-              placeholder="Enter your username"
-              autoComplete="username"
-              disabled={isLoading}
-              {...register('username')}
-            />
-            {errors.username && (
-              <p className="text-sm text-destructive">{errors.username.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              disabled={isLoading}
-              {...register('password')}
-            />
-            {errors.password && (
-              <p className="text-sm text-destructive">{errors.password.message}</p>
-            )}
-          </div>
-
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
-              <>
-                <svg className="-ml-1 mr-2 h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
-                </svg>
-                Signing in...
-              </>
-            ) : (
-              'Sign In'
-            )}
-          </Button>
-        </form>
-
-        <div className="mt-4 text-center text-sm text-muted-foreground">
-          Don't have an account?{' '}
-          <Link href="/register" className="text-primary underline-offset-4 hover:underline">
-            Register
-          </Link>
+      <CardContent className="space-y-4">
+        <div className="flex justify-center gap-4 text-sm">
+          <button
+            type="button"
+            className={mode === 'login' ? 'font-semibold underline' : 'text-muted-foreground'}
+            onClick={() => setMode('login')}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            className={mode === 'register' ? 'font-semibold underline' : 'text-muted-foreground'}
+            onClick={() => setMode('register')}
+          >
+            I&apos;m new
+          </button>
         </div>
+
+        {mode === 'register' && (
+          <div className="space-y-2">
+            <Label htmlFor="acct-name">Your name</Label>
+            <Input
+              id="acct-name"
+              placeholder="How your family knows you"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+        )}
+        <div className="space-y-2">
+          <Label htmlFor="acct-email">Email</Label>
+          <Input
+            id="acct-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="acct-password">Password</Label>
+          <Input
+            id="acct-password"
+            type="password"
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submit()
+            }}
+          />
+        </div>
+        <Button
+          className="w-full"
+          disabled={busy || !email || !password || (mode === 'register' && !name)}
+          onClick={submit}
+        >
+          {busy ? 'One moment…' : mode === 'register' ? 'Create account' : 'Sign in'}
+        </Button>
+        {mode === 'login' ? (
+          <p className="text-center text-xs text-muted-foreground">
+            Forgot your password? Ask your family&apos;s keeper for a reset link.
+          </p>
+        ) : (
+          <p className="text-center text-xs text-muted-foreground">
+            Have an invite link? Open it — it signs you up and in, in one step.
+          </p>
+        )}
       </CardContent>
     </Card>
+  )
+}
+
+// ── signed-in: the account home ─────────────────────────────────────────────
+
+function FamilyRow({
+  membership,
+  onOpen,
+  busy,
+}: {
+  membership: MembershipInfo
+  onOpen: (membership: MembershipInfo) => void
+  busy: boolean
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium">{membership.familyLabel}</div>
+        <div className="text-xs text-muted-foreground">
+          {ROLE_LABEL[membership.role] ?? 'member'}
+        </div>
+      </div>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => onOpen(membership)}>
+        Open
+      </Button>
+    </div>
+  )
+}
+
+function AccountHome({ identity, onSwitchAccount }: { identity: Identity; onSwitchAccount: () => void }) {
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const [inviteText, setInviteText] = useState('')
+  const [newFamilyName, setNewFamilyName] = useState('')
+  const [founding, setFounding] = useState(false)
+
+  const memberships = useQuery({ queryKey: ['memberships'], queryFn: myMemberships })
+  const localHouses = useMemo(() => listHouses(), [])
+  const activeHouse = getActiveHouse()
+
+  // Every family should already be open the moment you're signed in — mint
+  // any session this device is missing, quietly (new device, family joined
+  // elsewhere). The list below is management, not a gate.
+  useEffect(() => {
+    if ((memberships.data?.length ?? 0) === 0) return
+    void openAllFamilies()
+  }, [memberships.data])
+
+  // Migration affordance: a local (raw-Gramps) session not yet in the account.
+  const unlinkedActive: HouseSession | null =
+    activeHouse && !memberships.data?.some((m) => m.treeId === activeHouse.treeId)
+      ? activeHouse
+      : null
+
+  const enter = (grant: { accessToken: string; refreshToken?: string | null; serverUrl: string; familyLabel: string }) => {
+    const house = upsertHouseFromLogin(grant.accessToken, grant.refreshToken ?? null, grant.serverUrl)
+    renameHouse(house.id, grant.familyLabel)
+    return house
+  }
+
+  const open = useMutation({
+    mutationFn: (membership: MembershipInfo) => membershipSession(membership.id),
+    // Home already merges every family — entering ONE family means its page.
+    onSuccess: (grant) => router.push(`/family/${enter(grant).id}`),
+    onError: (error: Error) => toast.error(error.message || 'Could not open this family'),
+  })
+
+  const found = async () => {
+    const name = newFamilyName.trim()
+    if (!name) return
+    setFounding(true)
+    try {
+      const grant = await foundFamily(name)
+      toast.success(`${name} — founded. You are its keeper.`)
+      // Land on the new family's page: its next step (invite everyone) lives there.
+      router.push(`/family/${enter(grant).id}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not found the family')
+      // The family may exist even when opening it failed (the backend
+      // treats the membership as the success condition) — show it.
+      await queryClient.invalidateQueries({ queryKey: ['memberships'] })
+      setFounding(false)
+    }
+  }
+
+  const openInvite = () => {
+    const id = parseInviteId(inviteText)
+    if (!id) {
+      toast.error('That does not look like an invite link')
+      return
+    }
+    router.push(`/invite/${id}`)
+  }
+
+  const link = async () => {
+    if (!unlinkedActive) return
+    try {
+      const membership = await linkCurrentHouse(unlinkedActive.label)
+      await queryClient.invalidateQueries({ queryKey: ['memberships'] })
+      // Open it straight away: the first open upgrades the house to an
+      // account-backed session (restorable on any device) and carries the
+      // identity across, so the swap is invisible.
+      const grant = await membershipSession(membership.id)
+      toast.success(`${unlinkedActive.label} is now part of your account`)
+      enter(grant)
+      router.push('/home')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not link this family')
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="space-y-1">
+        <Logomark />
+        <CardTitle className="text-center text-2xl">
+          Chào {identity.account.displayName}
+        </CardTitle>
+        <CardDescription className="text-center">
+          Your families follow your account — on any device.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {/* Your families */}
+        <div className="space-y-2">
+          {memberships.isLoading ? (
+            <p className="text-center text-sm text-muted-foreground">Finding your families…</p>
+          ) : (memberships.data?.length ?? 0) > 0 ? (
+            memberships.data!.map((m) => (
+              <FamilyRow key={m.id} membership={m} onOpen={(mm) => open.mutate(mm)} busy={open.isPending} />
+            ))
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">
+              No families yet — open an invite link, or found your own below.
+            </p>
+          )}
+          {(memberships.data?.length ?? 0) > 0 || localHouses.length > 0 ? (
+            <Button
+              className="w-full"
+              onClick={async () => {
+                // Make sure every family is open before landing on the
+                // merged Home (no-op when the sessions already exist).
+                const { failed } = await openAllFamilies()
+                if (failed.length > 0) {
+                  toast.error(`Couldn't open ${failed.join(', ')} — its posts may be missing from Home`)
+                }
+                router.push('/home')
+              }}
+            >
+              Go to your home →
+            </Button>
+          ) : null}
+        </div>
+
+        {unlinkedActive ? (
+          <div className="rounded-lg border border-dashed p-3 text-sm">
+            This device is signed into <strong>{unlinkedActive.label}</strong> outside your
+            account.{' '}
+            <button type="button" className="underline underline-offset-4" onClick={link}>
+              Link it to your account
+            </button>
+          </div>
+        ) : null}
+
+        {/* Paste an invite */}
+        <div className="space-y-2">
+          <Label htmlFor="invite-link">Have an invite link?</Label>
+          <div className="flex gap-2">
+            <Input
+              id="invite-link"
+              placeholder="Paste it here…"
+              value={inviteText}
+              onChange={(e) => setInviteText(e.target.value)}
+            />
+            <Button variant="outline" disabled={!inviteText.trim()} onClick={openInvite}>
+              Open
+            </Button>
+          </div>
+        </div>
+
+        {/* Found a family */}
+        <div className="space-y-2">
+          <Label htmlFor="new-family">Start a new family space</Label>
+          <div className="flex gap-2">
+            <Input
+              id="new-family"
+              placeholder="Nhà Nội, Gia đình Nguyễn…"
+              value={newFamilyName}
+              onChange={(e) => setNewFamilyName(e.target.value)}
+            />
+            <Button disabled={founding || !newFamilyName.trim()} onClick={found}>
+              {founding ? 'Founding…' : 'Found'}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            A brand-new tree with you as its keeper — invite everyone after.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:underline"
+          onClick={onSwitchAccount}
+        >
+          Not {identity.account.displayName}? Use a different account
+        </button>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ── design-mode fallback (no social backend configured) ─────────────────────
+
+function GrampsFallbackLogin() {
+  const { login } = useAuth()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async () => {
+    setBusy(true)
+    try {
+      await login(username, password)
+      toast.success('Login successful!')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Login failed')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="space-y-1">
+        <Logomark />
+        <CardTitle className="text-center text-2xl">Welcome back</CardTitle>
+        <CardDescription className="text-center">
+          Design mode — direct Gramps sign-in (no account service configured).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="username">Username</Label>
+          <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submit()
+            }}
+          />
+        </div>
+        <Button className="w-full" disabled={busy || !username || !password} onClick={submit}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [identity, setIdentity] = useState<Identity | null>(null)
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setIdentity(getIdentity())
+    setHydrated(true)
+  }, [])
+
+  // Signing in opens EVERY family at once and lands on the merged Home —
+  // no pick-a-family stop. The account page only appears when there is
+  // nothing to open yet (no families: invite / found affordances).
+  const signedIn = async (fresh: Identity) => {
+    const { failed } = await openAllFamilies()
+    if (failed.length > 0) {
+      toast.error(`Couldn't open ${failed.join(', ')} — try again from your families list`)
+    }
+    if (listHouses().length > 0) {
+      router.push('/home')
+      return
+    }
+    setIdentity(fresh)
+  }
+
+  if (!isMembershipAvailable()) return <GrampsFallbackLogin />
+  if (!hydrated) return null
+
+  return identity ? (
+    <AccountHome
+      identity={identity}
+      onSwitchAccount={() => {
+        // Drop the family sessions too: they hold the *previous* account's
+        // Gramps tokens, and leaving them behind would show the next person
+        // that account's families in the switcher.
+        signOutEverywhere()
+        setIdentity(null)
+      }}
+    />
+  ) : (
+    <AuthCard onSignedIn={signedIn} />
   )
 }

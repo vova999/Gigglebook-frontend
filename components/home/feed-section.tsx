@@ -31,7 +31,7 @@ function FeedSkeleton() {
   )
 }
 
-export function FeedSection({ givenName }: { givenName: string }) {
+export function FeedSection({ givenName }: { givenName?: string }) {
   const feed = useMergedFeed('all')
   const posts = feed.posts
 

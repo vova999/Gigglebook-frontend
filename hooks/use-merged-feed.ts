@@ -46,6 +46,10 @@ export function useMergedFeed(filter: FeedFilter = 'all') {
     })),
   })
 
+  // Fixed-size dependency: see the note in use-merged-gio.ts — one entry per
+  // house means a spread array changes length as houses load or change.
+  const signature = results.map((r) => `${r.status}:${r.dataUpdatedAt}`).join('|')
+
   return useMemo(() => {
     const lists: HousePost[][] = []
     const unreachable: UnreachableHouse[] = []
@@ -77,7 +81,7 @@ export function useMergedFeed(filter: FeedFilter = 'all') {
       activeId,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [houses, activeId, filter, ...results.map((r) => r.dataUpdatedAt), ...results.map((r) => r.status)])
+  }, [houses, activeId, filter, signature])
 }
 
 /** One family's feed only (the family page). Shares the merged feed's cache. */

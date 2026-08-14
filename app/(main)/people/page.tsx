@@ -16,7 +16,7 @@ import { usePeople } from '@/hooks/use-people'
 
 export default function PeoplePage() {
   const router = useRouter()
-  const canAdd = usePermission('AddObject')
+  const canAdd = usePermission('canAdd')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortColumn, setSortColumn] = useState<string>('surname')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')

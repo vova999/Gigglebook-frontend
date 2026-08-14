@@ -16,6 +16,7 @@ export interface GrampsObject {
 
 export interface Tag {
   _class: 'Tag'
+  handle?: string
   name: string
   color?: string
   priority?: number
@@ -104,7 +105,9 @@ export interface Person extends GrampsObject {
   family_list?: string[]
   parent_family_list?: string[]
   media_list?: MediaRef[]
-  note_list?: NoteRef[]
+  // On the wire these are bare handle lists, not ref objects.
+  note_list?: string[]
+  tag_list?: string[]
   citation_list?: SourceRef[]
   attribute_list?: Attribute[]
   urls?: Url[]

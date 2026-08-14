@@ -29,7 +29,7 @@ export default function FeedPage() {
           The week, and the weeks before.
         </h1>
 
-        <ComposeBar givenName={givenName(myName)} />
+        <ComposeBar givenName={myName ? givenName(myName) : undefined} />
 
         {feed.unreachable.map((house) => (
           <div

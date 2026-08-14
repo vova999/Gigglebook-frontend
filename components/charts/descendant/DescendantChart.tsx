@@ -4,22 +4,32 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { BaseChartProps, PersonNode } from '../base/types'
 import { getTreePeople } from '@/lib/api/tree'
+import { getPersonName } from '../utils/tree-builder'
+import { relativeLabel } from '@/lib/tree/add-relative'
+import { packPedigree } from '@/lib/tree/pedigree-layout'
 import {
   CARD_W,
   CARD_H,
   COL_STEP,
   LEAF_PITCH,
+  PH_PITCH,
   ROW_STEP,
   V_LEAF_PITCH,
+  V_PH_PITCH,
   CONNECTOR,
   PersonCard,
+  PlaceholderCard,
   bracketPath,
+  slotW,
+  slotH,
 } from '../pedigree/PedigreeCard'
 
 const DEFAULT_DESCENDANT_GENERATIONS = 3
 
 interface Slot {
-  person: PersonNode
+  person?: PersonNode // undefined → "+ Add child" placeholder
+  /** For placeholders: the parent the new child attaches to. */
+  anchor?: PersonNode
   gen: number
   x: number
   y: number
@@ -32,7 +42,13 @@ interface Slot {
 // top, descendants flowing down. The gia phả convention is configurable:
 // daughters' children (cháu ngoại) can be included or the tree can follow
 // sons' lines only.
-export function DescendantChart({ personId, onPersonSelect, settings }: BaseChartProps) {
+export function DescendantChart({
+  personId,
+  onPersonSelect,
+  settings,
+  canEdit = false,
+  onAddRelative,
+}: BaseChartProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const gRef = useRef<SVGGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -122,38 +138,29 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
     const build = (person: PersonNode, gen: number): Slot => {
       const slot: Slot = { person, gen, x: 0, y: 0 }
       if (gen < maxGen && followLine(person, gen)) {
-        const kids = childrenOf(person)
-        if (kids.length > 0) slot.children = kids.map((k) => build(k, gen + 1))
+        const kids: Slot[] = childrenOf(person).map((k) => build(k, gen + 1))
+        // Keepers and editors get one more slot than there are children —
+        // the place the next child will go.
+        if (canEdit) kids.push({ anchor: person, gen: gen + 1, x: 0, y: 0 })
+        if (kids.length > 0) slot.children = kids
       }
       return slot
     }
 
     // Leaves take cross-axis space in order; every parent sits at the midpoint
-    // of their first and last child. The cross axis is vertical when the chart
+    // of their first and last child, and no one is ever granted less room than
+    // their own card needs — a childless person holding only the "+ Add child"
+    // slot used to be, and overlapped their sibling (see
+    // lib/tree/pedigree-layout). The cross axis is vertical when the chart
     // flows left-to-right, horizontal when it flows top-to-bottom.
-    let cursor = 0
-    const assign = (slot: Slot): number => {
-      let cross: number
-      if (slot.children?.length) {
-        const positions = slot.children.map(assign)
-        cross = (positions[0]! + positions[positions.length - 1]!) / 2
-      } else {
-        const pitch = horizontal ? LEAF_PITCH : V_LEAF_PITCH
-        cross = cursor + pitch / 2
-        cursor += pitch
-      }
-      if (horizontal) {
-        slot.x = slot.gen * COL_STEP + CARD_W / 2
-        slot.y = cross
-      } else {
-        slot.x = cross
-        slot.y = slot.gen * ROW_STEP + CARD_H / 2
-      }
-      return cross
-    }
-
     const rootSlot = build(root, 0)
-    assign(rootSlot)
+    const cross = packPedigree(rootSlot, {
+      branches: (s) => s.children,
+      pitch: (s) =>
+        s.person
+          ? horizontal ? LEAF_PITCH : V_LEAF_PITCH
+          : horizontal ? PH_PITCH : V_PH_PITCH,
+    })
 
     const flat: Slot[] = []
     const collect = (s: Slot) => {
@@ -162,10 +169,20 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
     }
     collect(rootSlot)
 
-    const w = Math.max(...flat.map((s) => s.x + CARD_W / 2))
-    const h = Math.max(...flat.map((s) => s.y + CARD_H / 2))
+    flat.forEach((s) => {
+      if (horizontal) {
+        s.x = s.gen * COL_STEP + CARD_W / 2
+        s.y = cross.get(s)!
+      } else {
+        s.x = cross.get(s)!
+        s.y = s.gen * ROW_STEP + CARD_H / 2
+      }
+    })
+
+    const w = Math.max(...flat.map((s) => s.x + slotW(s) / 2))
+    const h = Math.max(...flat.map((s) => s.y + slotH(s) / 2))
     return { slots: flat, treeW: w, treeH: h }
-  }, [people, personId, maxGen, includeMaternal, orientation])
+  }, [people, personId, maxGen, includeMaternal, orientation, canEdit])
 
   // ---- Pan / zoom + initial fit ---------------------------------------------
   useEffect(() => {
@@ -177,6 +194,8 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 3])
+      // Let a click wobble a few px without being swallowed as a pan.
+      .clickDistance(8)
       .on('zoom', (event) => g.attr('transform', event.transform.toString()))
     svg.call(zoom)
 
@@ -193,6 +212,12 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
       svg.on('.zoom', null)
     }
   }, [slots, treeW, treeH])
+
+  // The add form says "with Thanh Trinh" rather than "Family 2".
+  const nameOf = (handle: string): string => {
+    const known = people.find((p) => p.handle === handle)
+    return known ? getPersonName(known, nameFormat).replace(/,\s*/g, ' ') : ''
+  }
 
   if (loading) {
     return (
@@ -228,12 +253,17 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
                     : { x: s.x, y: s.y + CARD_H / 2 }
                 const to =
                   orientation === 'horizontal'
-                    ? { x: c.x - CARD_W / 2, y: c.y }
-                    : { x: c.x, y: c.y - CARD_H / 2 }
+                    ? { x: c.x - slotW(c) / 2, y: c.y }
+                    : { x: c.x, y: c.y - slotH(c) / 2 }
+                // Every arm forks at the middle of the generation gutter.
+                const elbow =
+                  orientation === 'horizontal'
+                    ? from.x + (COL_STEP - CARD_W) / 2
+                    : from.y + (ROW_STEP - CARD_H) / 2
                 return (
                   <path
                     key={`conn-${i}-${j}`}
-                    d={bracketPath(orientation, from, to)}
+                    d={bracketPath(orientation, from, to, elbow)}
                     fill="none"
                     stroke={CONNECTOR}
                     strokeWidth={1.5}
@@ -242,15 +272,28 @@ export function DescendantChart({ personId, onPersonSelect, settings }: BaseChar
               })
             )}
 
-          {slots.map((s, i) => (
-            <PersonCard
-              key={`card-${i}`}
-              slot={s}
-              isRoot={s.gen === 0}
-              nameFormat={nameFormat}
-              onSelect={onPersonSelect}
-            />
-          ))}
+          {slots.map((s, i) =>
+            s.person ? (
+              <PersonCard
+                key={`card-${i}`}
+                slot={s}
+                isRoot={s.gen === 0}
+                nameFormat={nameFormat}
+                onSelect={onPersonSelect}
+              />
+            ) : (
+              <PlaceholderCard
+                key={`card-${i}`}
+                slot={s}
+                label={`+ ${relativeLabel('child')}`}
+                onClick={
+                  onAddRelative && s.anchor
+                    ? () => onAddRelative(s.anchor!, 'child', nameOf)
+                    : undefined
+                }
+              />
+            )
+          )}
         </g>
       </svg>
     </div>

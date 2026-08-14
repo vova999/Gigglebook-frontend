@@ -1,5 +1,6 @@
 import { jwtDecode } from 'jwt-decode'
 import { STORAGE_KEYS } from '@/lib/constants'
+import { clearIdentity } from '@/lib/auth/identity'
 import {
   clearAllHouses,
   getActiveHouse,
@@ -129,6 +130,22 @@ export function logout(): boolean {
   const next = active ? removeHouse(active.id) : null
   fireLogoutEvent()
   return next !== null
+}
+
+/**
+ * Sign out of VietFam on this device: every family session AND the account
+ * identity, in one act.
+ *
+ * This is what "Sign out" means to a person. Signing in opens every family
+ * at once (`openAllFamilies`), so families are no longer something you enter
+ * one at a time — closing one and leaving the account signed in stranded the
+ * user on the account page and made them press Sign out a second time.
+ * `logout()` above stays the house-level primitive for a dead refresh token.
+ */
+export function signOutEverywhere(): void {
+  clearAuthTokens()
+  clearIdentity()
+  fireLogoutEvent()
 }
 
 /**
