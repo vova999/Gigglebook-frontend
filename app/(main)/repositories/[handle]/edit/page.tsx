@@ -1,7 +1,7 @@
 'use client'
 
 import { use } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -19,10 +19,23 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useRepository, useUpdateRepository } from '@/hooks/use-repositories'
+import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { RepositoryFormSchema, type RepositoryForm, RepositoryTypeSchema } from '@/lib/schemas/repository'
 import { getRepositoryIcon } from '@/lib/api/repositories'
+import type { Repository } from '@/types/models'
 
-const REPOSITORY_TYPES = RepositoryTypeSchema.options
+/**
+ * The types to offer for a repository that currently has `current`.
+ *
+ * Gramps accepts custom type strings, and a tree imported from the desktop app
+ * is free to carry one. It has to appear in the list or the selector renders
+ * blank and saving any other field silently rewrites the type.
+ */
+function repositoryTypeOptions(current?: string): string[] {
+  const types: string[] = [...RepositoryTypeSchema.options]
+  if (current && !types.includes(current)) return [current, ...types]
+  return types
+}
 
 interface EditRepositoryPageProps {
   params: Promise<{ handle: string }>
@@ -30,39 +43,7 @@ interface EditRepositoryPageProps {
 
 export default function EditRepositoryPage({ params }: EditRepositoryPageProps) {
   const { handle } = use(params)
-  const router = useRouter()
   const { data: repository, isLoading } = useRepository(handle)
-  const updateRepositoryMutation = useUpdateRepository()
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    setValue,
-    watch,
-  } = useForm<RepositoryForm>({
-    resolver: zodResolver(RepositoryFormSchema),
-    values: repository
-      ? {
-          name: repository.name || '',
-          type: repository.type || 'Library',
-          private: repository.private || false,
-        }
-      : undefined,
-  })
-
-  const repositoryType = watch('type')
-  const isPrivate = watch('private')
-
-  const onSubmit = async (data: RepositoryForm) => {
-    const result = await updateRepositoryMutation.mutateAsync({
-      handle,
-      data,
-    })
-    if ('data' in result || !('error' in result)) {
-      router.push(`/repositories/${handle}`)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -91,6 +72,50 @@ export default function EditRepositoryPage({ params }: EditRepositoryPageProps) 
         </div>
       </div>
     )
+  }
+
+  // The form is a separate component so it MOUNTS with the repository already
+  // in hand: `defaultValues` is then simply correct, and the controlled type
+  // selector no longer misses seeding that arrives after mount.
+  return <EditRepositoryForm repository={repository} handle={handle} />
+}
+
+function EditRepositoryForm({ repository, handle }: { repository: Repository; handle: string }) {
+  const router = useRouter()
+  const updateRepositoryMutation = useUpdateRepository()
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<RepositoryForm>({
+    resolver: zodResolver(RepositoryFormSchema),
+    defaultValues: {
+      name: repository.name || '',
+      type: repository.type || 'Library',
+      private: repository.private || false,
+    },
+  })
+
+  const isPrivate = watch('private')
+
+  const onSubmit = async (data: RepositoryForm) => {
+    // PUT replaces the repository, so send the whole fetched object with these
+    // fields merged in — see `grampsUpdatePayload`.
+    const result = await updateRepositoryMutation.mutateAsync({
+      handle,
+      data: grampsUpdatePayload(repository, 'Repository', {
+        name: data.name,
+        type: data.type ?? '',
+        private: data.private ?? false,
+      }),
+    })
+    if ('data' in result || !('error' in result)) {
+      router.push(`/repositories/${handle}`)
+    }
   }
 
   return (
@@ -137,21 +162,30 @@ export default function EditRepositoryPage({ params }: EditRepositoryPageProps) 
             {/* Type */}
             <div className="space-y-2">
               <Label htmlFor="type">Type</Label>
-              <Select value={repositoryType} onValueChange={(value) => setValue('type', value)}>
-                <SelectTrigger id="type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {REPOSITORY_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      <div className="flex items-center gap-2">
-                        <span>{getRepositoryIcon(type)}</span>
-                        <span>{type}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* `Controller`, not `watch` + `setValue`: a controlled Select is
+                  driven by the value React hands it, so it needs the field
+                  registered rather than read. */}
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger id="type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {repositoryTypeOptions(repository.type).map((type) => (
+                        <SelectItem key={type} value={type}>
+                          <div className="flex items-center gap-2">
+                            <span>{getRepositoryIcon(type)}</span>
+                            <span>{type}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.type && (
                 <p className="text-sm text-destructive">{errors.type.message}</p>
               )}

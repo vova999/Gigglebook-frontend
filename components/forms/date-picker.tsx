@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { julianDay } from '@/lib/dates/fuzzy-date'
 import type { Date as GrampsDate } from '@/types/models'
 
 export interface DatePickerProps {
@@ -46,18 +47,21 @@ const DATE_QUALITY = {
 }
 
 /**
- * Convert JavaScript Date to Gramps dateval format [year, month, day]
+ * JavaScript Date to Gramps `dateval`.
+ *
+ * The order is [day, month, year, slash] — day FIRST, and the trailing entry
+ * is a boolean. This file had it as [year, month, day] in both directions,
+ * which read every stored date as if the day were the year (8 Sep 1930 came
+ * back as the year 8) and wrote the reverse back.
  */
-function dateToDateval(date: Date): number[] {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+function dateToDateval(date: Date): (number | boolean)[] {
+  return [date.getDate(), date.getMonth() + 1, date.getFullYear(), false]
 }
 
-/**
- * Convert Gramps dateval [year, month, day] to JavaScript Date
- */
-function datevalToDate(dateval: number[]): Date | undefined {
+/** Gramps `dateval` ([day, month, year, slash]) to a JavaScript Date. */
+function datevalToDate(dateval: (number | boolean)[]): Date | undefined {
   if (!dateval || dateval.length < 3) return undefined
-  const [year, month, day] = dateval
+  const [day, month, year] = dateval.map((part) => (typeof part === 'number' ? part : 0))
   if (!year) return undefined
   return new Date(year, (month || 1) - 1, day || 1)
 }
@@ -110,7 +114,10 @@ export function DatePicker({
     }
 
     const dateval = dateToDateval(date)
-    const sortval = date.getTime() / 1000 // Unix timestamp in seconds
+    // A Julian day, which is what Gramps stores and sorts on — not a Unix
+    // timestamp, which is negative for every date before 1970 and would file
+    // most of a family tree ahead of everything else.
+    const sortval = julianDay(date.getFullYear(), date.getMonth() + 1, date.getDate())
 
     const grampsDate: GrampsDate = {
       _class: 'Date',

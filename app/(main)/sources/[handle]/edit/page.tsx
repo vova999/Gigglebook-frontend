@@ -13,7 +13,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useSource, useUpdateSource } from '@/hooks/use-sources'
+import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { SourceFormSchema, type SourceForm } from '@/lib/schemas/source'
+import type { Source } from '@/types/models'
 
 interface EditSourcePageProps {
   params: Promise<{ handle: string }>
@@ -21,40 +23,7 @@ interface EditSourcePageProps {
 
 export default function EditSourcePage({ params }: EditSourcePageProps) {
   const { handle } = use(params)
-  const router = useRouter()
   const { data: source, isLoading } = useSource(handle)
-  const updateSourceMutation = useUpdateSource()
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    setValue,
-    watch,
-  } = useForm<SourceForm>({
-    resolver: zodResolver(SourceFormSchema),
-    values: source
-      ? {
-          title: source.title || '',
-          author: source.author || '',
-          pubinfo: source.pubinfo || '',
-          abbrev: source.abbrev || '',
-          private: source.private || false,
-        }
-      : undefined,
-  })
-
-  const isPrivate = watch('private')
-
-  const onSubmit = async (data: SourceForm) => {
-    const result = await updateSourceMutation.mutateAsync({
-      handle,
-      data,
-    })
-    if ('data' in result || !('error' in result)) {
-      router.push(`/sources/${handle}`)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -83,6 +52,53 @@ export default function EditSourcePage({ params }: EditSourcePageProps) {
         </div>
       </div>
     )
+  }
+
+  // The form is a separate component so it MOUNTS with the source already in
+  // hand: `defaultValues` is then simply correct, and no seeding arrives after
+  // mount for a controlled field to miss.
+  return <EditSourceForm source={source} handle={handle} />
+}
+
+function EditSourceForm({ source, handle }: { source: Source; handle: string }) {
+  const router = useRouter()
+  const updateSourceMutation = useUpdateSource()
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<SourceForm>({
+    resolver: zodResolver(SourceFormSchema),
+    defaultValues: {
+      title: source.title || '',
+      author: source.author || '',
+      pubinfo: source.pubinfo || '',
+      abbrev: source.abbrev || '',
+      private: source.private || false,
+    },
+  })
+
+  const isPrivate = watch('private')
+
+  const onSubmit = async (data: SourceForm) => {
+    // PUT replaces the source, so send the whole fetched object with these
+    // fields merged in — see `grampsUpdatePayload`.
+    const result = await updateSourceMutation.mutateAsync({
+      handle,
+      data: grampsUpdatePayload(source, 'Source', {
+        title: data.title,
+        author: data.author ?? '',
+        pubinfo: data.pubinfo ?? '',
+        abbrev: data.abbrev ?? '',
+        private: data.private ?? false,
+      }),
+    })
+    if ('data' in result || !('error' in result)) {
+      router.push(`/sources/${handle}`)
+    }
   }
 
   return (

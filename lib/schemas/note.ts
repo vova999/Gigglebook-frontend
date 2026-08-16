@@ -36,12 +36,17 @@ export const NoteTypeSchema = z.enum([
 ])
 
 /**
- * Note Format
+ * Note Format.
+ *
+ * Gramps stores this as an INT and has exactly two: 0 flowed, 1
+ * pre-formatted. These names are the form's own; converting happens at the
+ * wire boundary (see the note edit page). Markdown used to be offered here
+ * and there is nowhere to put it — a note saved as Markdown came back as
+ * plain text — so the option is gone rather than quietly lying.
  */
 export const NoteFormatSchema = z.enum([
-  'plain', // Plain text
-  'markdown', // Markdown
-  'styled', // Styled text (Gramps format)
+  'plain', // → 0, flowed
+  'styled', // → 1, pre-formatted
 ])
 
 /**

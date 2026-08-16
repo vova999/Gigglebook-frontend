@@ -15,16 +15,22 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api/client'
+import { placeLabel, placeType } from '@/lib/api/places'
+import type { Place } from '@/types/models'
 
 // ── raw API shapes (keys-limited) ───────────────────────────────────────────
 
+// Only the keys this hook asks for. `name`/`place_type` have two spellings
+// each in the wild, so they are read through the shared `placeLabel` /
+// `placeType` accessors rather than unwrapped a second way here.
 interface RawPlace {
   handle: string
   gramps_id?: string
-  name?: { value?: string }
+  name?: { value?: string } | string
+  title?: string
   lat?: string
   long?: string
-  place_type?: string
+  place_type?: { string?: string } | string
   placeref_list?: { ref: string }[]
 }
 
@@ -135,7 +141,9 @@ export function useMapData(): MapData {
     queryKey: ['map', 'places'],
     queryFn: () =>
       fetchAll<RawPlace>(
-        '/api/places/?pagesize=5000&keys=handle,gramps_id,name,lat,long,place_type,placeref_list'
+        // `title` is fetched because `placeLabel` falls back to it for places
+        // whose PlaceName is empty — without it they'd show as "P0012".
+        '/api/places/?pagesize=5000&keys=handle,gramps_id,name,title,lat,long,place_type,placeref_list'
       ),
     staleTime: STALE,
   })
@@ -252,7 +260,7 @@ export function useMapData(): MapData {
         seen.add(ref)
         const parent = placeByHandle.get(ref)
         if (!parent) break
-        chain.push(parent.name?.value || parent.gramps_id || '')
+        chain.push(placeLabel(parent as unknown as Place))
         ref = parent.placeref_list?.[0]?.ref
       }
       return chain.filter(Boolean)
@@ -289,8 +297,8 @@ export function useMapData(): MapData {
       return {
         handle: place.handle,
         grampsId: place.gramps_id ?? '',
-        name: place.name?.value || place.gramps_id || 'Unnamed place',
-        placeType: place.place_type ?? '',
+        name: placeLabel(place as unknown as Place) || 'Unnamed place',
+        placeType: placeType(place as unknown as Place),
         coords: parseCoords(place),
         hierarchy: hierarchyOf(place),
         events,

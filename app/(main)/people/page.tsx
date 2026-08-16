@@ -10,9 +10,11 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { DataTable, type Column } from '@/components/data-display/data-table'
 import { PeopleFilters, type FilterValue } from '@/components/filters/people-filters'
+import { PersonPortrait } from '@/components/people/person-portrait'
 import { usePermission } from '@/contexts/auth-context'
 import type { Person } from '@/types/models'
 import { usePeople } from '@/hooks/use-people'
+import { extractYMD } from '@/lib/home/gramps-dates'
 
 export default function PeoplePage() {
   const router = useRouter()
@@ -22,12 +24,17 @@ export default function PeoplePage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [filters, setFilters] = useState<FilterValue>({})
 
-  // Fetch people from API with profile data. Gramps sort syntax: bare key
-  // ascending, "-" prefix descending (an encoded "+" is rejected with a 422).
-  const { data: people = [], isLoading, error, totalCount } = usePeople({
-    pageSize: 20,
-    sort: sortDirection === 'asc' ? sortColumn : `-${sortColumn}`
-  })
+  // One fetch of everyone, sorted in the browser.
+  //
+  // No page size: the filters and the DataTable's own paging both work over
+  // the full list here, so a server-side page would hide people from the
+  // search rather than just from the current page. Sorting follows the same
+  // reasoning — asking the server would put the sort in the query key, so
+  // each of the eight column/direction combinations became its own full-tree
+  // download and its own full-tree cache entry, none of them shared with the
+  // pickers' `['people', undefined]`. The rows are already in memory; a
+  // header click should not go to the network.
+  const { data: people = [], isLoading, error, totalCount } = usePeople()
 
   // Helper function to get person's name parts
   const getPersonName = (person: any) => {
@@ -56,7 +63,32 @@ export default function PeoplePage() {
     return null
   }
 
-  // Filter people based on search and filters
+  // Sortable value for a date column, or null when there is no date at all.
+  // Profile dates arrive as formatted strings ("about 1950-03") and raw ones
+  // as (d, m, y) arrays; `extractYMD` reads both, so this sorts by the date
+  // rather than by how it was spelled.
+  const dateSortKey = (person: any, type: 'birth' | 'death'): number | null => {
+    const ymd = extractYMD(person.profile?.[type]?.date ?? person[type]?.date)
+    return ymd ? ymd.y * 10000 + ymd.m * 100 + ymd.d : null
+  }
+
+  // People with no date sort last whichever way the column points. Handling
+  // them BEFORE the direction multiplier is the whole point: a large sentinel
+  // key sinks them ascending but floats them all to the top descending, so
+  // clicking "Birth Date" twice would fill page one with rows reading "-" and
+  // push the actual dates out of sight. Same for "Death Date", where the
+  // undated rows are every living person.
+  const byDate = (a: any, b: any, type: 'birth' | 'death', direction: number) => {
+    const left = dateSortKey(a, type)
+    const right = dateSortKey(b, type)
+    if (left === null || right === null) {
+      if (left === right) return 0
+      return left === null ? 1 : -1
+    }
+    return (left - right) * direction
+  }
+
+  // Filter and sort people based on search, filters and the chosen column
   const filteredPeople = useMemo(() => {
     let filtered = [...people]
 
@@ -124,8 +156,35 @@ export default function PeoplePage() {
       )
     }
 
-    return filtered
-  }, [people, searchQuery, filters])
+    const direction = sortDirection === 'asc' ? 1 : -1
+    return filtered.sort((a, b) => {
+      switch (sortColumn) {
+        case 'birth':
+        case 'death':
+          return byDate(a, b, sortColumn, direction)
+        case 'change': {
+          // Never-changed rows sort last in both directions too, for the same
+          // reason — otherwise they and the undated rows pile up at opposite
+          // ends of the table depending on which column you clicked.
+          const left = a.change ?? null
+          const right = b.change ?? null
+          if (left === null || right === null) {
+            if (left === right) return 0
+            return left === null ? 1 : -1
+          }
+          return (left - right) * direction
+        }
+        default: {
+          const left = getPersonName(a)
+          const right = getPersonName(b)
+          return (
+            (left.surname.localeCompare(right.surname) ||
+              left.given.localeCompare(right.given)) * direction
+          )
+        }
+      }
+    })
+  }, [people, searchQuery, filters, sortColumn, sortDirection])
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -137,6 +196,11 @@ export default function PeoplePage() {
   }
 
   const columns: Column<Person>[] = [
+    {
+      key: 'portrait',
+      title: '',
+      render: (person) => <PersonPortrait person={person} size={32} />,
+    },
     {
       key: 'gramps_id',
       title: 'Gramps ID',

@@ -4,7 +4,14 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { X, ChevronLeft, ChevronRight, User, Edit3, Crown, ExternalLink } from 'lucide-react'
 import { getPersonData } from '@/lib/api/tree'
-import { getPersonName, getBirthDate, getDeathDate } from '@/components/charts/utils/tree-builder'
+import { lunarEcho } from '@/lib/dates/lunar'
+import { formatDateLike } from '@/lib/home/gramps-dates'
+import {
+  getPersonName,
+  getBirthDate,
+  getDeathDate,
+  getPersonImageUrl,
+} from '@/components/charts/utils/tree-builder'
 import type { PersonNode } from '@/components/charts/base/types'
 import { usePeople } from '@/hooks/use-people'
 
@@ -20,6 +27,8 @@ interface FamilyMember {
   grampsId?: string
   name: string
   role: string
+  /** Their portrait, when the people list carried one. */
+  portrait?: string
 }
 
 const fam = (v: any, ...keys: string[]) => keys.map((k) => v?.[k]).find(Boolean) ?? null
@@ -29,8 +38,9 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
   const [person, setPerson] = useState<PersonNode | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // All people, used purely to resolve relative handles → names.
-  const { data: allPeople = [] } = usePeople({ pageSize: 1000 })
+  // All people, used purely to resolve relative handles → names. A page size
+  // here would leave relatives outside it showing as raw handles.
+  const { data: allPeople = [] } = usePeople()
 
   useEffect(() => {
     setOpen(true)
@@ -48,17 +58,24 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
     }
   }, [grampsId])
 
-  // handle → { name, gramps_id } lookup
-  const byHandle = new Map<string, { name: string; gramps_id: string }>()
+  // handle → { name, gramps_id, portrait } lookup
+  const entry = (p: any) => ({
+    name: getPersonName(p as PersonNode),
+    gramps_id: p.gramps_id,
+    portrait: getPersonImageUrl(p as PersonNode, 60),
+  })
+  const byHandle = new Map<string, ReturnType<typeof entry>>()
   for (const p of allPeople as any[]) {
-    if (p?.handle) byHandle.set(p.handle, { name: getPersonName(p as PersonNode), gramps_id: p.gramps_id })
+    if (p?.handle) byHandle.set(p.handle, entry(p))
   }
-  const resolve = (ref: string | null): { name: string; gramps_id?: string } | null => {
+  const resolve = (
+    ref: string | null
+  ): { name: string; gramps_id?: string; portrait?: string } | null => {
     if (!ref) return null
     const hit = byHandle.get(ref)
     if (hit) return hit
     const byGid = (allPeople as any[]).find((p) => p?.gramps_id === ref)
-    if (byGid) return { name: getPersonName(byGid as PersonNode), gramps_id: byGid.gramps_id }
+    if (byGid) return entry(byGid)
     return { name: ref }
   }
 
@@ -67,6 +84,7 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
   const birth = person ? getBirthDate(person) : undefined
   const death = person ? getDeathDate(person) : undefined
   const alive = !death
+  const portrait = person ? getPersonImageUrl(person, 240) : undefined
   const genderLabel = person?.gender === 1 ? 'Male' : person?.gender === 0 ? 'Female' : 'Unknown'
 
   // Immediate family
@@ -78,20 +96,20 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
     if (ppf) {
       const f = resolve(fam(ppf, 'father', 'father_handle'))
       const m = resolve(fam(ppf, 'mother', 'mother_handle'))
-      if (f) parents.push({ name: f.name, grampsId: f.gramps_id, role: 'Father' })
-      if (m) parents.push({ name: m.name, grampsId: m.gramps_id, role: 'Mother' })
+      if (f) parents.push({ name: f.name, grampsId: f.gramps_id, role: 'Father', portrait: f.portrait })
+      if (m) parents.push({ name: m.name, grampsId: m.gramps_id, role: 'Mother', portrait: m.portrait })
     }
     for (const family of (person.extended?.families as any[]) || []) {
       const father = fam(family, 'father', 'father_handle')
       const mother = fam(family, 'mother', 'mother_handle')
       const partnerRef = [father, mother].filter(Boolean).find((r) => byHandle.get(r)?.gramps_id !== grampsId && r !== grampsId)
       const partner = resolve(partnerRef ?? null)
-      if (partner && partner.gramps_id !== grampsId) partners.push({ name: partner.name, grampsId: partner.gramps_id, role: 'Partner' })
+      if (partner && partner.gramps_id !== grampsId) partners.push({ name: partner.name, grampsId: partner.gramps_id, role: 'Partner', portrait: partner.portrait })
       const kids = (family.children || family.child_ref_list || []) as any[]
       for (const k of kids) {
         const ref = typeof k === 'string' ? k : k?.ref || k?.handle
         const c = resolve(ref)
-        if (c) children.push({ name: c.name, grampsId: c.gramps_id, role: 'Child' })
+        if (c) children.push({ name: c.name, grampsId: c.gramps_id, role: 'Child', portrait: c.portrait })
       }
     }
   }
@@ -173,11 +191,21 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
           {/* Header */}
           <div style={{ padding: '28px 24px 20px', borderBottom: '1px solid var(--vf-border)' }}>
             <div style={{ position: 'relative', width: 104, height: 104, margin: '0 auto 16px' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* Their photo when they have one. The sepia wash belongs to
+                  the placeholder silhouette, not to a real photograph — and
+                  the green dot below already marks who is living. */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- authenticated API thumbnail */}
               <img
-                src="/vietfam/placeholder-portrait.svg"
+                src={portrait ?? '/vietfam/placeholder-portrait.svg'}
                 alt=""
-                style={{ width: 104, height: 104, borderRadius: '50%', filter: `sepia(${sepia}) saturate(0.9)`, border: '3px solid var(--paper-50)' }}
+                style={{
+                  width: 104,
+                  height: 104,
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  filter: portrait ? undefined : `sepia(${sepia}) saturate(0.9)`,
+                  border: '3px solid var(--paper-50)',
+                }}
               />
               {alive && (
                 <span
@@ -208,13 +236,19 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
               {birth && (
                 <div>
                   <span style={{ color: 'var(--vf-fg-4)' }}>★ </span>
-                  {birth}
+                  {formatDateLike(birth) || birth}
+                  {lunarEcho(birth) && (
+                    <span style={{ color: 'var(--vf-fg-4)' }}> · {lunarEcho(birth)}</span>
+                  )}
                 </div>
               )}
               {death && (
                 <div>
                   <span style={{ color: 'var(--vf-fg-4)' }}>† </span>
-                  {death}
+                  {formatDateLike(death) || death}
+                  {lunarEcho(death) && (
+                    <span style={{ color: 'var(--vf-fg-4)' }}> · {lunarEcho(death)}</span>
+                  )}
                 </div>
               )}
               {!birth && !death && <div style={{ fontStyle: 'italic', color: 'var(--vf-fg-4)' }}>No dates recorded</div>}
@@ -272,7 +306,18 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
                     textAlign: 'left',
                   }}
                 >
-                  <span style={{ width: 30, height: 30, borderRadius: '50%', flex: '0 0 auto', background: 'linear-gradient(135deg, #d6a36b, #8a4a2a)' }} />
+                  {/* A relative's own face where the tree has one; the bronze
+                      disc is the fallback, not the default. */}
+                  {m.portrait ? (
+                    /* eslint-disable-next-line @next/next/no-img-element -- authenticated API thumbnail */
+                    <img
+                      src={m.portrait}
+                      alt=""
+                      style={{ width: 30, height: 30, borderRadius: '50%', flex: '0 0 auto', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span style={{ width: 30, height: 30, borderRadius: '50%', flex: '0 0 auto', background: 'linear-gradient(135deg, #d6a36b, #8a4a2a)' }} />
+                  )}
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 15, color: 'var(--vf-fg-1)', lineHeight: 1.2 }}>
                       {m.name.split(', ').reverse().join(' ')}

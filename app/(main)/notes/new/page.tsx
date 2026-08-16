@@ -20,6 +20,7 @@ import {
 import { useCreateNote } from '@/hooks/use-notes'
 import { NoteFormSchema, type NoteForm, NoteTypeSchema } from '@/lib/schemas/note'
 import { getNoteIcon } from '@/lib/api/notes'
+import { createdHandle } from '@/lib/api/gramps-write'
 
 const NOTE_TYPES = NoteTypeSchema.options
 
@@ -48,9 +49,22 @@ export default function NewNotePage() {
   const isPrivate = watch('private')
 
   const onSubmit = async (data: NoteForm) => {
-    const result = await createNoteMutation.mutateAsync(data)
+    // The form's shape is not the wire's: Gramps wants `text` as a StyledText
+    // object and `format` as an int (0 flowed, 1 pre-formatted). Posting the
+    // form values straight through drew "Schema validation failed" (400), so
+    // no note could be created here at all.
+    const result = await createNoteMutation.mutateAsync({
+      _class: 'Note',
+      type: data.type,
+      text: { _class: 'StyledText', string: data.text },
+      format: data.format === 'styled' ? 1 : 0,
+      private: data.private ?? false,
+    })
     if ('data' in result && result.data) {
-      router.push(`/notes/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/notes/${handle}` : '/notes')
     }
   }
 
@@ -110,7 +124,6 @@ export default function NewNotePage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="plain">Plain Text</SelectItem>
-                  <SelectItem value="markdown">Markdown</SelectItem>
                   <SelectItem value="styled">Styled Text (Gramps)</SelectItem>
                 </SelectContent>
               </Select>

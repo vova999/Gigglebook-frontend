@@ -111,4 +111,40 @@ describe('withEditedEvent', () => {
     expect(EVENT.date.dateval).toEqual([0, 0, 1950, false])
     expect(EVENT.place).toBe('old-place')
   })
+
+  describe('the stated lunar attribute', () => {
+    const STATED = { day: 20, month: 3, year: 1975, leap: false }
+    const ATTR = { _class: 'Attribute', type: 'Lunar date', value: '20/3/1975' }
+    const FOREIGN = { _class: 'Attribute', type: 'Priority', value: '1' }
+
+    it('sets and replaces, keeping foreign attributes', () => {
+      const set = withEditedEvent(EVENT, { lunar: STATED })
+      expect(set.attribute_list).toEqual([ATTR])
+
+      const replaced = withEditedEvent(
+        { ...EVENT, attribute_list: [FOREIGN, { ...ATTR, value: '19/3/1975' }] },
+        { lunar: STATED }
+      )
+      expect(replaced.attribute_list).toEqual([FOREIGN, ATTR])
+    })
+
+    it('null removes; an emptied list drops the key entirely', () => {
+      const kept = withEditedEvent(
+        { ...EVENT, attribute_list: [FOREIGN, ATTR] },
+        { lunar: null }
+      )
+      expect(kept.attribute_list).toEqual([FOREIGN])
+
+      const emptied = withEditedEvent({ ...EVENT, attribute_list: [ATTR] }, { lunar: null })
+      expect('attribute_list' in emptied).toBe(false)
+    })
+
+    it('undefined leaves the stored statement alone', () => {
+      const untouched = withEditedEvent(
+        { ...EVENT, attribute_list: [ATTR] },
+        { place: 'new-place' }
+      )
+      expect(untouched.attribute_list).toEqual([ATTR])
+    })
+  })
 })

@@ -5,9 +5,16 @@
  *
  * A calendar widget assumes you know the day and can click to it; family
  * memory rarely works that way. What people actually know is "1952",
- * "March 1952", "before 1975", "around 1940" — so this field takes a year
- * first, lets the month and day stay empty, and offers the fuzziness
- * (about / before / after) that Gramps records natively.
+ * "March 1952", "before 1975", "around 1940" — and, for the elders, often a
+ * lunar date: "ngày 20 tháng 3 âm lịch". So this field takes a year first,
+ * lets the month and day stay empty, offers the fuzziness (about / before /
+ * after) that Gramps records natively, and speaks both calendars: the
+ * Solar/Lunar toggle re-expresses a complete date in the other calendar, and
+ * lunar entry is converted to the Gregorian date the record actually stores.
+ *
+ * Every calendar word on screen comes from `lib/dates/lunar` so it follows
+ * the app's language (Vietnamese reads that toggle as DL/ÂL); this file
+ * holds no calendar vocabulary of its own.
  *
  * The data half — the form value and both directions of the wire
  * conversion — lives in `lib/dates/fuzzy-date` (pure, unit-tested); this
@@ -29,9 +36,20 @@ import {
   FUZZY_MODIFIERS,
   MONTHS,
   describeFuzzyDate,
+  lunarEntryState,
   parseDatePart,
+  withCalendar,
+  type FuzzyCalendar,
   type FuzzyDateValue,
 } from '@/lib/dates/fuzzy-date'
+import {
+  calendarFullName,
+  calendarName,
+  leapMonthOf,
+  lunarEchoOf,
+  lunarIncompleteHint,
+  lunarMonthLabel,
+} from '@/lib/dates/lunar'
 
 export {
   emptyFuzzyDate,
@@ -51,6 +69,54 @@ export interface FuzzyDateFieldProps {
   idPrefix: string
 }
 
+const CALENDARS: FuzzyCalendar[] = ['solar', 'lunar']
+
+/**
+ * The month select speaks its calendar: solar months have names, lunar
+ * months have numbers (and one of them can repeat as a leap month).
+ */
+function monthItemLabel(month: number, lunar: boolean, leap: boolean): string {
+  if (!lunar) return MONTHS[month - 1] ?? String(month)
+  return lunarMonthLabel(month, leap)
+}
+
+function PreviewLine({ value }: { value: FuzzyDateValue }) {
+  const recorded = describeFuzzyDate(value)
+
+  if (value.calendar === 'lunar') {
+    const state = lunarEntryState(value)
+    if (state.kind === 'incomplete') {
+      return <p className="text-xs text-muted-foreground">{lunarIncompleteHint()}</p>
+    }
+    if (state.kind === 'invalid') {
+      return <p className="text-xs text-destructive">{state.reason}</p>
+    }
+    return (
+      <p className="text-xs text-muted-foreground">
+        {state.label} — will be recorded as “{recorded}”.
+      </p>
+    )
+  }
+
+  if (!recorded) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        A year is enough — month and day only if known.
+      </p>
+    )
+  }
+  const echo = lunarEchoOf(
+    parseInt(value.year, 10) || 0,
+    parseDatePart(value.month, 12),
+    parseDatePart(value.day, 31)
+  )
+  return (
+    <p className="text-xs text-muted-foreground">
+      Will be recorded as “{recorded}”.{echo ? ` · ${echo}` : ''}
+    </p>
+  )
+}
+
 export function FuzzyDateField({
   value,
   onChange,
@@ -58,8 +124,20 @@ export function FuzzyDateField({
   className,
   idPrefix,
 }: FuzzyDateFieldProps) {
-  const preview = describeFuzzyDate(value)
+  const lunar = value.calendar === 'lunar'
   const hasMonth = parseDatePart(value.month, 12) > 0
+
+  // Which month doubles as nhuận this year — only offered once the year is
+  // typed, since the same month number leaps in one year and not the next.
+  const leapMonth = lunar ? leapMonthOf(parseInt(value.year, 10) || 0) : null
+  // Encode leap in the select value ('6' vs '6n') so one control carries both.
+  const monthKey = value.month ? `${value.month}${value.leap ? 'n' : ''}` : 'none'
+  // A stale nhuận pick (the year changed under it) still needs an item to
+  // display; the preview explains why it won't convert.
+  const staleLeapKey =
+    lunar && value.leap && value.month && leapMonth !== parseDatePart(value.month, 12)
+      ? `${value.month}n`
+      : null
 
   return (
     <div className={cn('space-y-1.5', className)}>
@@ -95,22 +173,39 @@ export function FuzzyDateField({
         />
 
         <Select
-          value={value.month || 'none'}
-          onValueChange={(v) =>
-            onChange({ ...value, month: v === 'none' ? '' : v, ...(v === 'none' ? { day: '' } : {}) })
-          }
+          value={monthKey}
+          onValueChange={(v) => {
+            if (v === 'none') {
+              onChange({ ...value, month: '', day: '', leap: false })
+              return
+            }
+            const leap = v.endsWith('n')
+            onChange({ ...value, month: leap ? v.slice(0, -1) : v, leap })
+          }}
           disabled={disabled}
         >
-          <SelectTrigger className="w-[120px]" aria-label="Month">
+          <SelectTrigger className={cn(lunar ? 'w-[156px]' : 'w-[120px]')} aria-label="Month">
             <SelectValue placeholder="Month" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">Month —</SelectItem>
-            {MONTHS.map((name, index) => (
-              <SelectItem key={name} value={String(index + 1)}>
-                {name}
+            {Array.from({ length: 12 }, (_, index) => index + 1).flatMap((month) => [
+              <SelectItem key={month} value={String(month)}>
+                {monthItemLabel(month, lunar, false)}
+              </SelectItem>,
+              ...(lunar && leapMonth === month
+                ? [
+                    <SelectItem key={`${month}n`} value={`${month}n`}>
+                      {monthItemLabel(month, true, true)}
+                    </SelectItem>,
+                  ]
+                : []),
+            ])}
+            {staleLeapKey && (
+              <SelectItem value={staleLeapKey}>
+                {monthItemLabel(parseDatePart(value.month, 12), true, true)}
               </SelectItem>
-            ))}
+            )}
           </SelectContent>
         </Select>
 
@@ -124,14 +219,33 @@ export function FuzzyDateField({
           disabled={disabled}
           maxLength={4}
         />
+
+        <div
+          role="group"
+          aria-label="Calendar"
+          className="flex overflow-hidden rounded-md border text-xs font-medium"
+        >
+          {CALENDARS.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              title={calendarFullName(kind)}
+              aria-pressed={value.calendar === kind}
+              disabled={disabled}
+              onClick={() => onChange(withCalendar(value, kind))}
+              className={cn(
+                'px-2.5 py-2 transition-colors',
+                value.calendar === kind
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-background text-muted-foreground hover:bg-muted'
+              )}
+            >
+              {calendarName(kind)}
+            </button>
+          ))}
+        </div>
       </div>
-      {preview ? (
-        <p className="text-xs text-muted-foreground">Will be recorded as “{preview}”.</p>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          A year is enough — month and day only if known.
-        </p>
-      )}
+      <PreviewLine value={value} />
     </div>
   )
 }

@@ -1,26 +1,61 @@
 import { apiClient } from './client'
-import type { Place } from '@/types/models'
+import { grampsUpdatePayload } from './gramps-write'
+import type { Place, PlaceName } from '@/types/models'
 import type { ApiResponse, ApiError } from '@/types/api'
 
 /**
- * Place Type Constants
+ * The place types Gramps ships, largest to smallest — the same set the
+ * reference client sizes its map zoom by (gramps-web GrampsjsObject.js).
+ *
+ * This list used to hold twelve entries invented here, missing Province,
+ * Town, Village and others that real trees are full of: such a place showed
+ * an EMPTY type selector, so touching anything else on the form could only
+ * downgrade its type. Gramps also accepts custom type strings, so treat this
+ * as the offered set, not the allowed one — see `placeTypeOptions`.
  */
 export const PLACE_TYPES = [
-  'City',
-  'County',
-  'State',
   'Country',
+  'State',
+  'Province',
   'Region',
+  'Department',
+  'County',
+  'Parish',
+  'District',
+  'Borough',
+  'Municipality',
+  'City',
+  'Town',
+  'Locality',
+  'Village',
+  'Neighborhood',
+  'Hamlet',
+  'Street',
+  'Farm',
   'Building',
+  'Number',
   'Cemetery',
-  'Hospital',
   'Church',
+  'Hospital',
   'School',
   'Park',
   'Unknown',
 ] as const
 
 export type PlaceType = (typeof PLACE_TYPES)[number]
+
+/**
+ * The types to offer for a place that currently has `current`.
+ *
+ * A tree imported from desktop Gramps can carry any custom type string. It
+ * has to appear in the list or the selector renders blank and silently
+ * rewrites the type the moment the form is saved.
+ */
+export function placeTypeOptions(current?: string): string[] {
+  const types: string[] = [...PLACE_TYPES]
+  if (current && !types.includes(current)) return [current, ...types]
+  return types
+}
 
 /**
  * Get all places
@@ -58,6 +93,92 @@ export async function updatePlace(
  */
 export async function deletePlace(handle: string): Promise<ApiResponse<void> | ApiError> {
   return apiClient.delete<void>(`/api/places/${handle}`)
+}
+
+/**
+ * The display name of a place, however the API spelled it.
+ *
+ * `Place.name` is a PlaceName OBJECT (`{value, lang, date}`), not the string
+ * the pages assumed — rendering it directly threw "Objects are not valid as a
+ * React child", which the production build reports only as "Application error:
+ * a client-side exception has occurred". Bare strings are still accepted
+ * because hand-written and older rows do carry one.
+ */
+export function placeLabel(place: Place): string {
+  const name = place.name as unknown
+  if (typeof name === 'string' && name) return name
+  if (name && typeof name === 'object' && 'value' in name) {
+    const value = (name as { value?: string }).value
+    if (value) return value
+  }
+  return place.title || place.gramps_id
+}
+
+/**
+ * The type of a place. Gramps spells the field `place_type`; a Place has no
+ * `type` at all, so every `place.type` test silently read undefined and the
+ * type never rendered, filtered, or saved.
+ *
+ * Like `name`, the field has two spellings in the wild: a bare string, and a
+ * PlaceType OBJECT (`{_class, string}`) — the reference client reads
+ * `place_type?.string || place_type` for exactly that reason
+ * (gramps-web/src/components/GrampsjsPlace.js). Handing the object form
+ * straight to React is the "Objects are not valid as a React child" crash
+ * again, so unwrap it here rather than at each of the call sites.
+ */
+export function placeType(place: Place): string {
+  const type = place.place_type as unknown
+  if (typeof type === 'string') return type
+  if (type && typeof type === 'object' && 'string' in type) {
+    const value = (type as { string?: string }).string
+    if (value) return value
+  }
+  return ''
+}
+
+/**
+ * The place's RECORDED name, with none of `placeLabel`'s display fallbacks.
+ *
+ * Editing needs this and reading needs `placeLabel`: `title` and `gramps_id`
+ * are fine things to show for a place whose PlaceName is empty, but writing
+ * one of them back as the name invents data the tree never had.
+ */
+export function placeNameValue(place: Place): string {
+  const name = place.name as unknown
+  if (typeof name === 'string') return name
+  if (name && typeof name === 'object' && 'value' in name) {
+    return (name as { value?: string }).value ?? ''
+  }
+  return ''
+}
+
+/** The name shape the API accepts on write — see `POST /api/places/`. */
+export function toPlaceName(value: string): { _class: 'PlaceName'; value: string } {
+  return { _class: 'PlaceName', value: value.trim() }
+}
+
+/**
+ * The place's existing PlaceName with its `value` replaced.
+ *
+ * `toPlaceName` builds a name out of nothing, which is what CREATING a place
+ * needs and the wrong thing when editing one: a recorded PlaceName also
+ * carries `lang` and `date`, and replacing the object wholesale drops them.
+ * Verified against the live API — a place whose name was `lang: "en"` came
+ * back `lang: ""` after a save that only meant to change a coordinate.
+ */
+export function withPlaceName(place: Place, value: string): PlaceName {
+  const existing = place.name
+  const base = existing && typeof existing === 'object' ? existing : {}
+  return { ...base, _class: 'PlaceName', value: value.trim() }
+}
+
+/**
+ * The body for `PUT /api/places/{handle}`, given the place as fetched and the
+ * fields being changed — see `grampsUpdatePayload` for why the whole object
+ * has to go back.
+ */
+export function placeUpdatePayload(place: Place, edits: Partial<Place>): Partial<Place> {
+  return grampsUpdatePayload(place, 'Place', edits)
 }
 
 /**

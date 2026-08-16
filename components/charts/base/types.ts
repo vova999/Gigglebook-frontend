@@ -23,8 +23,10 @@ export interface PersonNode {
   }
   gender?: number // 0 = female, 1 = male
   media_list?: Array<{
-    handle: string
-    rect?: [number, number, number, number] // crop rectangle
+    // A MediaRef names its Media row `ref`, not `handle` — the old spelling
+    // here made every portrait URL read `.../media/undefined/...`.
+    ref: string
+    rect?: number[] // crop, in percent of the image; `[]` when uncropped
   }>
   extended?: {
     primary_parent_family?: {

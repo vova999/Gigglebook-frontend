@@ -271,6 +271,58 @@ export class ApiClient {
 }
 
 /**
+ * A raw `fetch` that carries the Gramps token and survives its expiry.
+ *
+ * `ApiClient.request` refreshes before every call and retries once on 401,
+ * but it also insists on JSON bodies. Media upload and download move BYTES,
+ * so they call `fetch` directly — and used to do it with whatever
+ * `getAccessToken()` happened to be holding. Gramps access tokens live 15
+ * minutes, so a session left idle any longer failed the upload outright
+ * ("UNAUTHORIZED") while every other write in the app quietly refreshed.
+ *
+ * A `File` or `Blob` body may be sent twice; a streaming body may not, so
+ * this is for the byte endpoints, not a general-purpose wrapper.
+ */
+export async function authedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  // `new Headers(init.headers)` rather than a spread: headers may arrive as a
+  // Headers instance or an entry array, and spreading either yields {} —
+  // silently dropping them.
+  const send = async (token: string | null) => {
+    const headers = new Headers(init.headers)
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    return fetch(url, { ...init, headers })
+  }
+
+  const response = await send(await ensureFreshAccessToken())
+  if (response.status !== 401) return response
+
+  // A token can still die between our freshness check and the server reading
+  // it — clock skew, a restarted server, a session revoked elsewhere.
+  const refreshed = await refreshAccessToken()
+  return refreshed ? send(refreshed) : response
+}
+
+/**
+ * What actually went wrong, in the words the server used.
+ *
+ * Gramps reports errors in two shapes: object endpoints answer
+ * `{"error": {"code", "message"}}`, while the JWT layer answers a bare
+ * `{"message": "Token has expired"}`. Reading only the first turned every
+ * auth failure into the HTTP reason phrase — a user trying to add a photo
+ * was told "UNAUTHORIZED" and nothing else.
+ */
+export function grampsErrorMessage(
+  payload: unknown,
+  response: Response,
+  fallback: string
+): string {
+  const body = payload as { error?: { message?: unknown }; message?: unknown } | null
+  if (typeof body?.error?.message === 'string') return body.error.message
+  if (typeof body?.message === 'string') return body.message
+  return response.statusText || fallback
+}
+
+/**
  * Auth response from login/register
  */
 interface AuthResponse {

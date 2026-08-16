@@ -14,11 +14,17 @@ import { useFamily } from '@/hooks/use-families'
 import { useMediaObject } from '@/hooks/use-media'
 import { getPersonName, getPersonBirthYear, getPersonDeathYear, getGenderLabel, hasProfileEvent, profileEventPlace } from '@/lib/api/people'
 import { mediaApi, isMediaImage } from '@/lib/api/media'
+import { lunarEcho, lunarLabel } from '@/lib/dates/lunar'
+import { lunarReadingOf } from '@/lib/dates/lunar-attribute'
+import { vitalEventHandle } from '@/lib/people/edit-events'
+import { useEvent } from '@/hooks/use-events'
+import { formatDateLike } from '@/lib/home/gramps-dates'
 import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
 import { PersonMemories } from '@/components/home/person-memories'
 import { IdentityClaim } from '@/components/people/identity-claim'
+import { PortraitButton } from '@/components/people/portrait-button'
 
 interface PersonPageProps {
   params: Promise<{ handle: string }>
@@ -152,9 +158,16 @@ export default function PersonPage({ params }: PersonPageProps) {
   const [activeTab, setActiveTab] = useState('overview')
 
   // Fetch person data from API with profile
-  const { data: person, isLoading, error } = usePersonRef(ref, { profile: true })
+  const { data: person, isLoading, isFetching, error } = usePersonRef(ref, { profile: true })
   // Everything downstream (claims, edit, relatives) needs the real handle.
   const handle = person?.handle ?? ref
+
+  // The profile carries no attributes, so the stated lunar date (when a
+  // family entered one) lives only on the vital Event rows — fetch them.
+  const birthEventHandle = vitalEventHandle(person, 'birth')
+  const deathEventHandle = vitalEventHandle(person, 'death')
+  const { data: birthEvent } = useEvent(birthEventHandle ?? '', !!birthEventHandle)
+  const { data: deathEvent } = useEvent(deathEventHandle ?? '', !!deathEventHandle)
 
   // Show loading state
   if (isLoading) {
@@ -193,45 +206,71 @@ export default function PersonPage({ params }: PersonPageProps) {
   const deathYear = getPersonDeathYear(person)
   const gender = getGenderLabel(person.gender ?? 0)
 
+  // The profile serves dates as ISO strings ("1975-04-30") — machine words.
+  // Read the parts back into "30 April 1975"; a free-text date that has no
+  // parts shows verbatim, and only then does the year stand in.
+  const profileDate = (date: unknown, year: number | null): string =>
+    formatDateLike(date) ||
+    (typeof date === 'string' ? date.trim() : '') ||
+    (year ? String(year) : '') ||
+    'Date unknown'
+
+  // The stated lunar date outranks derivation; while the event is still
+  // loading (or none exists) the profile date's derived echo stands in.
+  const lunarLineOf = (event: unknown, profileDateLike: unknown): string | null => {
+    if (event && typeof event === 'object') {
+      const reading = lunarReadingOf(event as { date?: unknown; attribute_list?: unknown })
+      return reading ? lunarLabel(reading.lunar) : null
+    }
+    return lunarEcho(profileDateLike)
+  }
+  const birthLunar = lunarLineOf(birthEvent, person.profile?.birth?.date)
+  const deathLunar = lunarLineOf(deathEvent, person.profile?.death?.date)
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/people">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+      <div className="space-y-3">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/people">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Link>
+        </Button>
+        <div className="flex items-start gap-4">
+          {/* The portrait doubles as the way to change it — see PortraitButton. */}
+          <PortraitButton person={person} canEdit={canEdit} refreshing={isFetching} size={104} />
+          <div className="flex-1 space-y-1">
+            <h1 className="text-3xl font-bold tracking-tight">{fullName}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline" className="font-mono">
+                {person.gramps_id}
+              </Badge>
+              <Badge>{gender}</Badge>
+              {birthYear && deathYear && (
+                <Badge variant="secondary">
+                  {birthYear} - {deathYear}
+                </Badge>
+              )}
+              {birthYear && !deathYear && (
+                <Badge variant="secondary">b. {birthYear}</Badge>
+              )}
+            </div>
+            {/* Who is this record, among the living members? */}
+            <IdentityClaim
+              personHandle={handle}
+              deceased={hasProfileEvent(person.profile?.death)}
+            />
+          </div>
+          {canEdit && (
+            <Button asChild>
+              <Link href={`/people/${handle}/edit`}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
               </Link>
             </Button>
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">{fullName}</h1>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono">
-              {person.gramps_id}
-            </Badge>
-            <Badge>{gender}</Badge>
-            {birthYear && deathYear && (
-              <Badge variant="secondary">
-                {birthYear} - {deathYear}
-              </Badge>
-            )}
-            {birthYear && !deathYear && (
-              <Badge variant="secondary">b. {birthYear}</Badge>
-            )}
-          </div>
-          {/* Who is this record, among the living members? */}
-          <IdentityClaim personHandle={handle} deceased={hasProfileEvent(person.profile?.death)} />
+          )}
         </div>
-        {canEdit && (
-          <Button asChild>
-            <Link href={`/people/${handle}/edit`}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit
-            </Link>
-          </Button>
-        )}
       </div>
 
       <Separator />
@@ -311,14 +350,22 @@ export default function PersonPage({ params }: PersonPageProps) {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
+                {/* `?person=` is a GRAMPS ID, not a handle: the tree resolves
+                    its root through Gramps filter rules, which only accept
+                    IDs. This route's segment is usually a handle (every list
+                    and search result links by handle), so pass the loaded
+                    person's ID rather than whatever the URL happened to
+                    carry. See `peopleApi.resolvePerson`. */}
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`/tree?person=${handle}`}>
+                  <Link href={`/tree?person=${person.gramps_id}`}>
                     <Users className="mr-2 h-4 w-4" />
                     View in Tree
                   </Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`/charts/fan?person=${handle}`}>
+                  {/* The fan chart is a view OF the tree page; there is no
+                      standalone /charts/fan route. */}
+                  <Link href={`/tree?person=${person.gramps_id}&view=fan`}>
                     <Calendar className="mr-2 h-4 w-4" />
                     Fan Chart
                   </Link>
@@ -352,8 +399,11 @@ export default function PersonPage({ params }: PersonPageProps) {
                   <div className="border-b pb-4">
                     <dt className="text-sm font-medium text-muted-foreground">Birth</dt>
                     <dd className="mt-1 text-base">
-                      {person.profile?.birth?.date?.text || birthYear || 'Date unknown'}
+                      {profileDate(person.profile?.birth?.date, birthYear)}
                     </dd>
+                    {birthLunar && (
+                      <dd className="mt-0.5 text-sm text-muted-foreground">{birthLunar}</dd>
+                    )}
                     {profileEventPlace(person.profile?.birth) && (
                       <dd className="mt-1 text-sm text-muted-foreground">
                         <MapPin className="mr-1 inline h-3 w-3" />
@@ -366,8 +416,11 @@ export default function PersonPage({ params }: PersonPageProps) {
                   <div className="border-b pb-4">
                     <dt className="text-sm font-medium text-muted-foreground">Death</dt>
                     <dd className="mt-1 text-base">
-                      {person.profile?.death?.date?.text || deathYear || 'Date unknown'}
+                      {profileDate(person.profile?.death?.date, deathYear)}
                     </dd>
+                    {deathLunar && (
+                      <dd className="mt-0.5 text-sm text-muted-foreground">{deathLunar}</dd>
+                    )}
                     {profileEventPlace(person.profile?.death) && (
                       <dd className="mt-1 text-sm text-muted-foreground">
                         <MapPin className="mr-1 inline h-3 w-3" />

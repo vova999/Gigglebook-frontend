@@ -6,7 +6,7 @@ import { BaseChartProps, PersonNode } from '../base/types'
 import { GENDER_COLOR, CONNECTOR, ROOT_RING } from '../base/palette'
 import { getTreeSettings } from '@/app/(main)/tree/components/TreeSettings'
 import { getRelationshipPeople } from '@/lib/api/tree'
-import { getPersonName, getBirthDate, getDeathDate } from '../utils/tree-builder'
+import { getPersonName, getBirthDate, getDeathDate, getPersonImageUrl } from '../utils/tree-builder'
 import {
   anchorFromPerson,
   offeredRelatives,
@@ -1336,7 +1336,7 @@ function renderCard(
       if (opts.onSelect && person.gramps_id) opts.onSelect(person.gramps_id)
     })
 
-  // Portrait (placeholder clipped to a circle), with gender ring.
+  // Portrait clipped to a circle, with gender ring.
   const photoCy = top + 44
   const photoR = 30
   const clipId = `card-portrait-${person.handle}`
@@ -1348,24 +1348,44 @@ function renderCard(
     .attr('cx', cx)
     .attr('cy', photoCy)
     .attr('r', photoR)
-  // The placeholder art is a 200×240 portrait. Frame its head-and-shoulders
-  // region into the circle (mapping an art-space focal point to the circle
-  // centre) with padding, so the silhouette never gets clipped by the ring.
-  const ART_W = 200
-  const ART_H = 240
-  const frameW = 150 // width of the art region shown across the circle diameter
-  const artScale = (photoR * 2) / frameW
-  const focalX = 100 // art-space point placed at the circle centre
-  const focalY = 130
-  g.append('image')
-    .attr('href', '/vietfam/placeholder-portrait.svg')
-    .attr('x', cx - focalX * artScale)
-    .attr('y', photoCy - focalY * artScale)
-    .attr('width', ART_W * artScale)
-    .attr('height', ART_H * artScale)
-    .attr('clip-path', `url(#${clipId})`)
-    .style('filter', death ? 'sepia(0.45) saturate(0.9)' : 'none')
-    .style('pointer-events', 'none')
+
+  const photo = getPersonImageUrl(person, 120)
+  if (photo) {
+    // A real photograph fills the circle from its centre. Gramps thumbnails
+    // are fitted to the longest side rather than squared, so the box has to
+    // be the circle's and `slice` does the cropping; the placeholder's own
+    // framing below would letterbox them. No sepia either — the green dot
+    // already says who is living, and tinting a family's actual photograph
+    // to make that point twice is not ours to do.
+    g.append('image')
+      .attr('href', photo)
+      .attr('x', cx - photoR)
+      .attr('y', photoCy - photoR)
+      .attr('width', photoR * 2)
+      .attr('height', photoR * 2)
+      .attr('preserveAspectRatio', 'xMidYMid slice')
+      .attr('clip-path', `url(#${clipId})`)
+      .style('pointer-events', 'none')
+  } else {
+    // The placeholder art is a 200×240 portrait. Frame its head-and-shoulders
+    // region into the circle (mapping an art-space focal point to the circle
+    // centre) with padding, so the silhouette never gets clipped by the ring.
+    const ART_W = 200
+    const ART_H = 240
+    const frameW = 150 // width of the art region shown across the circle diameter
+    const artScale = (photoR * 2) / frameW
+    const focalX = 100 // art-space point placed at the circle centre
+    const focalY = 130
+    g.append('image')
+      .attr('href', '/vietfam/placeholder-portrait.svg')
+      .attr('x', cx - focalX * artScale)
+      .attr('y', photoCy - focalY * artScale)
+      .attr('width', ART_W * artScale)
+      .attr('height', ART_H * artScale)
+      .attr('clip-path', `url(#${clipId})`)
+      .style('filter', death ? 'sepia(0.45) saturate(0.9)' : 'none')
+      .style('pointer-events', 'none')
+  }
   g.append('circle')
     .attr('cx', cx)
     .attr('cy', photoCy)

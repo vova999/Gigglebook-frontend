@@ -27,7 +27,14 @@ export interface Date {
   calendar: number
   modifier: number
   quality: number
-  dateval: number[]
+  /**
+   * `[day, month, year, slash]` — day FIRST, and the fourth entry is a
+   * BOOLEAN, not a number (a live event comes back as `[8, 9, 1930, false]`).
+   * Ranges and spans carry eight entries, two quadruples. Read it with
+   * `extractYMD` and write it with `fuzzyDateToGramps` rather than indexing:
+   * the year is at index 2, and code that assumed index 0 was reading the day.
+   */
+  dateval: (number | boolean)[]
   sortval: number
   text?: string
 }
@@ -216,8 +223,20 @@ export interface EventRef {
 
 export interface Place extends GrampsObject {
   _class: 'Place'
-  name?: string
-  type?: string
+  /**
+   * The API serialises this as a PlaceName object (`{value, lang, date}`);
+   * older rows may carry a bare string. Read it with `placeLabel()` — rendering
+   * it directly crashes React with "Objects are not valid as a React child".
+   */
+  name?: PlaceName | string
+  /**
+   * Gramps spells the type `place_type`. There is no `type` field on a Place.
+   * Like `name` it has two spellings — a bare string, or a PlaceType object.
+   * Read it with `placeType()`.
+   */
+  place_type?: PlaceTypeValue | string
+  /** Pre-formatted full name, e.g. "PA, USA". */
+  title?: string
   code?: string
   placeref_list?: PlaceRef[]
   name_list?: PlaceName[]
@@ -240,6 +259,12 @@ export interface PlaceName {
   value: string
   lang?: string
   date?: Date
+}
+
+/** The object spelling of `Place.place_type` — read it with `placeType()`. */
+export interface PlaceTypeValue {
+  _class: 'PlaceType'
+  string: string
 }
 
 /**

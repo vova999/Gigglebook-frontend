@@ -21,6 +21,8 @@ import {
   formatCoordinates,
   hasCoordinates,
   getPlaceTypeInfo,
+  placeLabel,
+  placeType,
   PLACE_TYPES,
 } from '@/lib/api/places'
 import type { Place } from '@/types/models'
@@ -40,13 +42,13 @@ export default function PlacesPage() {
       const searchLower = searchQuery.toLowerCase()
       const matchesSearch =
         place.gramps_id.toLowerCase().includes(searchLower) ||
-        place.name?.toLowerCase().includes(searchLower) ||
-        place.type?.toLowerCase().includes(searchLower)
+        placeLabel(place).toLowerCase().includes(searchLower) ||
+        placeType(place).toLowerCase().includes(searchLower)
       if (!matchesSearch) return false
     }
 
     // Type filter
-    if (filterType !== 'all' && place.type !== filterType) {
+    if (filterType !== 'all' && placeType(place) !== filterType) {
       return false
     }
 
@@ -64,14 +66,15 @@ export default function PlacesPage() {
     {
       key: 'name',
       title: 'Name',
-      render: (place) => <span className="font-medium">{place.name || 'Unnamed Place'}</span>,
+      render: (place) => <span className="font-medium">{placeLabel(place) || 'Unnamed Place'}</span>,
     },
     {
       key: 'type',
       title: 'Type',
       render: (place) => {
-        if (!place.type) return <span className="text-muted-foreground">-</span>
-        const { label, icon } = getPlaceTypeInfo(place.type)
+        const type = placeType(place)
+        if (!type) return <span className="text-muted-foreground">-</span>
+        const { label, icon } = getPlaceTypeInfo(type)
         return (
           <Badge variant="outline">
             <span className="mr-1">{icon}</span>

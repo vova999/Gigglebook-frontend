@@ -1,4 +1,6 @@
 import { PersonNode, TreeNode } from '../base/types'
+import { mediaApi } from '@/lib/api/media'
+import { personPortrait } from '@/lib/people/portrait'
 
 // Get person by handle from array of people
 export function getPersonByHandle(people: PersonNode[], handle: string): PersonNode | undefined {
@@ -57,24 +59,20 @@ export function getDeathDate(person: PersonNode): string | undefined {
   return undefined
 }
 
-// Get image URL for person
-export function getPersonImageUrl(person: PersonNode, baseUrl: string = ''): string | undefined {
-  if (!person.media_list || person.media_list.length === 0) {
-    return undefined
-  }
-
-  const firstMedia = person.media_list[0]
-  const rect = firstMedia.rect
-
-  // Build URL with crop parameters if rect is provided
-  let url = `${baseUrl}/api/media/${firstMedia.handle}/thumbnail/200`
-
-  if (rect && rect.length === 4) {
-    const [x1, y1, x2, y2] = rect
-    url += `?x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`
-  }
-
-  return url
+/**
+ * The URL of the person's portrait, or undefined if they have no photo.
+ *
+ * This used to hand-roll the URL and got it wrong three ways: it read the
+ * Media handle off `.handle` (a MediaRef spells it `ref`), it passed the crop
+ * as query parameters (Gramps takes it as path segments), and it carried no
+ * token, so the browser's own <image> fetch would have been a 401. Nothing
+ * noticed, because the cards drew a hardcoded placeholder and never called
+ * this. They call it now.
+ */
+export function getPersonImageUrl(person: PersonNode, size: number = 200): string | undefined {
+  const portrait = personPortrait(person)
+  if (!portrait) return undefined
+  return mediaApi.getMediaThumbnailUrl(portrait.handle, size, portrait.rect)
 }
 
 // Build ancestor tree (parents, grandparents, etc.)
@@ -101,7 +99,7 @@ export function buildAncestorTree(
     birth: getBirthDate(person),
     death: getDeathDate(person),
     gender: person.gender,
-    imageUrl: getPersonImageUrl(person, baseUrl),
+    imageUrl: getPersonImageUrl(person),
     children: [],
   }
 

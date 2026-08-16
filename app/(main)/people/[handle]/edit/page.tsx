@@ -20,7 +20,7 @@ import { personName } from '@/lib/people/person-name'
 import { IdentitySection } from '@/components/people/edit/identity-section'
 import { VitalEventsSection } from '@/components/people/edit/vital-events-section'
 import { NotesSection } from '@/components/people/edit/notes-section'
-import { MediaSection } from '@/components/people/edit/media-section'
+import { PortraitButton } from '@/components/people/portrait-button'
 import { ExtrasSection } from '@/components/people/edit/extras-section'
 import { TagsSection } from '@/components/people/edit/tags-section'
 import { DangerZone } from '@/components/people/edit/danger-zone'
@@ -91,28 +91,36 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-1">
+      <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>
           <Link href={`/people/${person.handle}`}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to profile
           </Link>
         </Button>
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {personName(person) || 'Edit Person'}
-          </h1>
-          <Badge variant="outline" className="font-mono">
-            {person.gramps_id}
-          </Badge>
+        {/* The portrait sits with the name, and opens the photos — a person's
+            picture belongs beside who they are, not filed as its own section
+            six cards down. Permission is already settled above, so it is
+            always the editable form here. */}
+        <div className="flex items-start gap-4">
+          <PortraitButton person={person} canEdit refreshing={isFetching} size={88} />
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {personName(person) || 'Edit Person'}
+              </h1>
+              <Badge variant="outline" className="font-mono">
+                {person.gramps_id}
+              </Badge>
+            </div>
+            <p className="text-muted-foreground">Each section saves on its own.</p>
+          </div>
         </div>
-        <p className="text-muted-foreground">Each section saves on its own.</p>
       </div>
 
       <IdentitySection person={person} refreshing={isFetching} />
       <VitalEventsSection person={person} refreshing={isFetching} />
       <NotesSection person={person} refreshing={isFetching} />
-      <MediaSection person={person} refreshing={isFetching} />
       <ExtrasSection person={person} refreshing={isFetching} />
       <TagsSection person={person} refreshing={isFetching} />
       <DangerZone person={person} />

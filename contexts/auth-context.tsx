@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { getAccessToken, getPermissions, getTreeId, signOutEverywhere } from '@/lib/auth/tokens'
 import { HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
+import { ensureFreshAccessToken } from '@/lib/auth/refresh'
 import { apiClient } from '@/lib/api/client'
 import type { Permissions } from '@/types/api'
 
@@ -65,6 +66,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener(HOUSE_CHANGED_EVENT, handleStorageChange)
     }
   }, [])
+
+  // Keep the access token alive while the app is open.
+  //
+  // Gramps issues 15-minute access tokens, and nothing renewed them except
+  // an outgoing ApiClient request — so a tab left sitting held a dead token,
+  // and the first thing to use it directly failed. That was the photo upload
+  // ("UNAUTHORIZED"), and it is every `<img src="…?jwt=">` too: those URLs
+  // are built synchronously and fetched by the browser, so a stale token
+  // there cannot be retried, only prevented.
+  //
+  // `ensureFreshAccessToken` is a local expiry check that only reaches the
+  // network inside the last minute of a token's life, so polling costs one
+  // refresh per ~14 minutes. Waking on focus matters as much as the timer:
+  // browsers throttle intervals in background tabs, which is exactly where a
+  // token quietly dies.
+  React.useEffect(() => {
+    if (!isAuthenticated) return
+
+    const keepFresh = () => {
+      void ensureFreshAccessToken()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') keepFresh()
+    }
+
+    keepFresh()
+    const timer = window.setInterval(keepFresh, 60_000)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', keepFresh)
+
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', keepFresh)
+    }
+  }, [isAuthenticated])
 
   const login = React.useCallback(async (username: string, password: string) => {
     const result = await apiClient.login(username, password)

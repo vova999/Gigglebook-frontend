@@ -6,8 +6,11 @@
  *
  * Switching here re-renders the page you're looking at — the effect is
  * visible, unlike a global mode you carry around unseen. On merged pages
- * (Home, feed, search) this component is deliberately absent; they show
+ * (Home, feed, lịch giỗ) this component is deliberately absent; they show
  * `AllFamiliesNote` instead, which is honest about spanning everything.
+ *
+ * Search is a scoped page, so it carries this bar: switching re-runs the
+ * same query (it lives in `?q=`) against the family you picked.
  */
 
 import { Check, ChevronDown, Users } from 'lucide-react'

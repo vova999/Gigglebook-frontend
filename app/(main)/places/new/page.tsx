@@ -18,7 +18,8 @@ import {
 } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCreatePlace } from '@/hooks/use-places'
-import { PLACE_TYPES } from '@/lib/api/places'
+import { PLACE_TYPES, toPlaceName } from '@/lib/api/places'
+import { createdHandle } from '@/lib/api/gramps-write'
 
 const newPlaceSchema = z.object({
   name: z.string().min(1, 'Place name is required'),
@@ -51,15 +52,19 @@ export default function NewPlacePage() {
 
   const onSubmit = async (data: NewPlaceFormData) => {
     const result = await createPlaceMutation.mutateAsync({
-      name: data.name,
-      type: data.type,
+      _class: 'Place',
+      name: toPlaceName(data.name),
+      place_type: data.type,
       code: data.code,
       lat: data.lat,
       long: data.long,
     })
 
     if ('data' in result && result.data) {
-      router.push(`/places/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/places/${handle}` : '/places')
     }
   }
 

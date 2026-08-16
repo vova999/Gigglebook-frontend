@@ -37,9 +37,17 @@ export function DataTable<T>({
   onRowClick,
   pageSize = 20,
 }: DataTableProps<T>) {
-  const [currentPage, setCurrentPage] = useState(1)
+  // The page ASKED for, which is not always a page that exists: `data` is
+  // filtered by the caller, so it can shrink under a reader who is deep in it.
+  // Clamping on read (rather than resetting on change) means a filter that
+  // cuts the list to 3 rows shows those 3 rows — where before, the slice came
+  // back empty while `data.length > 0` kept the "nothing here" message away
+  // and `totalPages: 1` removed the controls, leaving a blank table with no
+  // way back. Clearing the filter returns the reader to where they were.
+  const [requestedPage, setRequestedPage] = useState(1)
 
-  const totalPages = Math.ceil(data.length / pageSize)
+  const totalPages = Math.max(1, Math.ceil(data.length / pageSize))
+  const currentPage = Math.min(requestedPage, totalPages)
   const startIndex = (currentPage - 1) * pageSize
   const endIndex = startIndex + pageSize
   const currentData = data.slice(startIndex, endIndex)
@@ -103,7 +111,7 @@ export function DataTable<T>({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => setRequestedPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
             >
               <ChevronLeft className="h-4 w-4" />
@@ -117,7 +125,7 @@ export function DataTable<T>({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => setRequestedPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
             >
               Next

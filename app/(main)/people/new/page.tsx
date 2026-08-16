@@ -48,9 +48,8 @@ import {
 } from '@/components/forms/fuzzy-date-field'
 import { PlaceField } from '@/components/forms/place-field'
 import { createDetailedPerson, type PlaceValue } from '@/lib/api/person-create'
-import { apiClient } from '@/lib/api/client'
 import { UNKNOWN, toGenderCode } from '@/lib/people/gender'
-import type { SearchHit } from '@/lib/api/house-search'
+import { searchPage, type SearchHit } from '@/lib/api/search'
 
 /**
  * Near-matches for the name being typed, straight from the search index.
@@ -67,18 +66,19 @@ function useSimilarPeople(name: string) {
     queryKey: ['similar-people', settled],
     enabled: settled.length >= 3,
     staleTime: 30_000,
+    // Through the shared `searchPage`, so this inherits the type-filter
+    // dialect negotiation. Hand-built params with a bare `type=person` drew a
+    // 422 on older servers, which arrived as a value rather than an error and
+    // read as "no similar people" — the duplicate guard quietly absent at
+    // exactly the moment someone is adding a twin.
     queryFn: async () => {
-      const params = new URLSearchParams({
+      const { hits } = await searchPage({
         query: settled,
-        type: 'person',
-        profile: 'all',
-        locale: 'en',
-        page: '1',
-        pagesize: '4',
+        entityType: 'person',
+        page: 1,
+        pageSize: 4,
       })
-      const response = await apiClient.get<SearchHit[]>(`/api/search/?${params.toString()}`)
-      if (!('data' in response) || !Array.isArray(response.data)) return []
-      return response.data.filter((hit) => hit.object_type === 'person')
+      return hits.filter((hit) => hit.object_type === 'person')
     },
   })
 }

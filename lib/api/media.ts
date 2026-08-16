@@ -3,7 +3,7 @@
  * API client for Media operations including file uploads
  */
 
-import { apiClient } from './client'
+import { apiClient, authedFetch, grampsErrorMessage } from './client'
 import { createdIn, unwrap, type TransactionRecord } from './transactions'
 import { getAccessToken } from '@/lib/auth/tokens'
 import { API_URL } from '@/lib/constants'
@@ -57,12 +57,14 @@ export const mediaApi = {
    * (and any caller metadata); it defaults to the filename sans extension.
    */
   uploadMedia: async (file: File, metadata?: Partial<Media>): Promise<Media> => {
-    const token = getAccessToken()
-    const response = await fetch(`${API_URL}/api/media/`, {
+    // `authedFetch`, not bare `fetch`: this is the only write in the app that
+    // does not go through ApiClient, and with a plain `getAccessToken()` it
+    // was also the only one that could not survive the 15-minute token
+    // lifetime. An idle session got "UNAUTHORIZED" on the first upload.
+    const response = await authedFetch(`${API_URL}/api/media/`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         // No Content-Type: the browser sends the file's own mime type.
       },
       body: file,
@@ -70,11 +72,7 @@ export const mediaApi = {
 
     const payload: unknown = await response.json().catch(() => null)
     if (!response.ok) {
-      const message =
-        (payload as { error?: { message?: string } } | null)?.error?.message ||
-        response.statusText ||
-        'Failed to upload media'
-      throw new Error(message)
+      throw new Error(grampsErrorMessage(payload, response, 'Failed to upload media'))
     }
 
     const record = createdIn(payload as TransactionRecord[], 'Media')
@@ -122,6 +120,11 @@ export const mediaApi = {
    * <img src>, which can't send an Authorization header — Gramps Web
    * accepts the token as a `jwt` query param for exactly this case (the
    * official client does the same).
+   *
+   * That makes these two the one place a stale token cannot be recovered
+   * from: the URL is built synchronously and the browser fetches it without
+   * us. Keeping the token alive is therefore the AuthProvider's job (see its
+   * keep-fresh effect), not something a retry here could fix.
    */
   getMediaFileUrl: (handle: string): string => {
     const token = getAccessToken()
@@ -131,25 +134,32 @@ export const mediaApi = {
   /**
    * Get media thumbnail URL. NOTE: size is a PATH param —
    * /api/media/{handle}/thumbnail/{size} — not a query param (404 otherwise).
+   *
+   * `rect` crops the thumbnail to a region given in PERCENT of the image,
+   * which is how a MediaRef frames one face inside a group photo. That is
+   * also a path — `/cropped/{x1}/{y1}/{x2}/{y2}/thumbnail/{size}` — and the
+   * server answers 500 for a rect enclosing no area, so pass one through
+   * `portraitRect` rather than straight off the wire.
    */
-  getMediaThumbnailUrl: (handle: string, size: number = 200): string => {
+  getMediaThumbnailUrl: (
+    handle: string,
+    size: number = 200,
+    rect?: [number, number, number, number]
+  ): string => {
     const token = getAccessToken()
-    return `${API_URL}/api/media/${handle}/thumbnail/${size}${token ? `?jwt=${token}` : ''}`
+    const crop = rect ? `/cropped/${rect[0]}/${rect[1]}/${rect[2]}/${rect[3]}` : ''
+    return `${API_URL}/api/media/${handle}${crop}/thumbnail/${size}${token ? `?jwt=${token}` : ''}`
   },
 
   /**
    * Download media file
    */
   downloadMedia: async (handle: string): Promise<Blob> => {
-    const token = getAccessToken()
-    const response = await fetch(`${API_URL}/api/media/${handle}/file`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    const response = await authedFetch(`${API_URL}/api/media/${handle}/file`)
 
     if (!response.ok) {
-      throw new Error('Failed to download media file')
+      const payload: unknown = await response.json().catch(() => null)
+      throw new Error(grampsErrorMessage(payload, response, 'Failed to download media file'))
     }
 
     return response.blob()

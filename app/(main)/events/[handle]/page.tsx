@@ -21,6 +21,8 @@ import {
 import { usePermission } from '@/contexts/auth-context'
 import { useEvent, useDeleteEvent } from '@/hooks/use-events'
 import { formatEventDate, getEventTypeInfo } from '@/lib/api/events'
+import { lunarLabel, lunarMismatchHint } from '@/lib/dates/lunar'
+import { lunarReadingOf } from '@/lib/dates/lunar-attribute'
 import { useRouter } from 'next/navigation'
 import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
@@ -74,6 +76,8 @@ export default function EventPage({ params }: EventPageProps) {
   }
 
   const { label: typeLabel, icon: typeIcon } = getEventTypeInfo(event.type)
+  // The stated lunar date when one is stored, the derived reading otherwise.
+  const lunarReading = lunarReadingOf(event)
 
   return (
     <div className="space-y-6">
@@ -156,6 +160,16 @@ export default function EventPage({ params }: EventPageProps) {
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Date</dt>
                 <dd className="text-base">{formatEventDate(event)}</dd>
+                {lunarReading && (
+                  <dd className="text-sm text-muted-foreground">
+                    {lunarLabel(lunarReading.lunar)}
+                  </dd>
+                )}
+                {lunarReading?.mismatch && (
+                  <dd className="mt-1 text-xs text-muted-foreground">
+                    {lunarMismatchHint(lunarReading.lunar)}
+                  </dd>
+                )}
               </div>
               {event.description && (
                 <div>

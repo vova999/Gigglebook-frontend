@@ -3,13 +3,17 @@
  *
  * The app has two kinds of surface (docs/MULTI_TREE_DESIGN.md):
  *
- *  · merged  — Home, feed, search, lịch giỗ. They read every signed-in
- *    family at once, so there is nothing to "switch"; showing a family
- *    selector here is at best inert and at worst a lie.
- *  · scoped  — tree, people, map, photos, and every record page. The trees
- *    are separate databases; these must render exactly one. The selector
+ *  · merged  — Home, feed, lịch giỗ. They read every signed-in family at
+ *    once, so there is nothing to "switch"; showing a family selector here
+ *    is at best inert and at worst a lie.
+ *  · scoped  — tree, people, map, photos, search, and every record page. The
+ *    trees are separate databases; these must render exactly one. The selector
  *    belongs HERE, in the page header, where switching visibly changes what
  *    you're looking at.
+ *
+ * Search is scoped, not merged: switching families is a hard context switch
+ * (§4 of the design doc), so a query answers "who is in THIS family" and the
+ * selector above the results is how you ask the same question of another.
  *
  * Family is a property of the page you're on, not a hidden global mode.
  */
@@ -17,7 +21,7 @@
 export type FamilyScope = 'merged' | 'scoped' | 'account'
 
 /** Pages that read every family at once. */
-const MERGED = new Set(['/home', '/feed', '/search', '/lich-gio'])
+const MERGED = new Set(['/home', '/feed', '/lich-gio'])
 
 /** Account-level pages: no family context at all. */
 const ACCOUNT = new Set(['/login', '/register', '/settings', '/invite', '/reset', '/family'])
@@ -41,6 +45,7 @@ export function sectionLabel(pathname: string): string {
   const LABELS: Record<string, string> = {
     '/tree': 'Family tree',
     '/people': 'People',
+    '/search': 'Search',
     '/map': 'Places',
     '/media': 'Photos',
     '/events': 'Events',

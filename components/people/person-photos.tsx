@@ -1,54 +1,71 @@
 'use client'
 
 /**
- * The person's photos.
+ * Managing a person's photos: attach, choose the portrait, detach.
  *
  * `media_list` is a list of references to Media rows; by Gramps convention
  * the FIRST reference is the portrait, so "set as portrait" is a reorder,
  * not a flag. Removing detaches the reference only — the photo may hang on
  * other records (the wedding picture is on both spouses). Uploading creates
- * the Media row first (see mediaApi.uploadMedia), then rewrites the person.
+ * the Media row first (see `mediaApi.uploadMedia`), then rewrites the person.
+ *
+ * This lives on its own rather than inside the editor's Photos card because
+ * it is rendered in two places — that card, and the dialog behind the
+ * portrait on the profile page. Two consequences worth keeping:
+ *
+ *  - Every write goes through `grampsUpdatePayload`. The profile fetches its
+ *    person with `?profile=all`, and PUTting that object back verbatim is a
+ *    400 ("Unknown classes: Person, profile") — verified against the live
+ *    API. Stripping the server-computed keys is what makes the same code
+ *    safe on both pages.
+ *  - "Attach existing" reveals its picker inline instead of opening a
+ *    dialog, so this component never nests one dialog inside another.
  */
 
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Link2, Loader2, Star, TriangleAlert, X } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { MediaSelector } from '@/components/forms/media-selector'
 import { mediaApi } from '@/lib/api/media'
+import { grampsUpdatePayload } from '@/lib/api/gramps-write'
+import { portraitRect } from '@/lib/people/portrait'
 import {
   withMediaRefAdded,
   withMediaRefRemoved,
   withPortrait,
 } from '@/lib/people/edit-lists'
 import { useUpdatePerson } from '@/hooks/use-people'
-import { EditSection } from './section'
 import type { Person } from '@/types/models'
 
-export function MediaSection({ person, refreshing }: { person: Person; refreshing?: boolean }) {
+export function PersonPhotos({
+  person,
+  refreshing,
+}: {
+  person: Person
+  /** True while the parent refetches, so a stale record can't be written back. */
+  refreshing?: boolean
+}) {
   const queryClient = useQueryClient()
   const updatePerson = useUpdatePerson()
   const refs = person.media_list ?? []
 
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [attachOpen, setAttachOpen] = React.useState(false)
+  const [attaching, setAttaching] = React.useState(false)
   const [attachHandle, setAttachHandle] = React.useState<string | undefined>()
   const fileInput = React.useRef<HTMLInputElement>(null)
 
   const disabled = busy || updatePerson.isPending || !!refreshing
 
-  const putPerson = async (data: Person) => {
-    await updatePerson.mutateAsync({ handle: person.handle, data })
+  // `next` is the fetched person with one list rewritten; the payload helper
+  // drops the keys the API computes but refuses on the way in.
+  const putPerson = async (next: Person) => {
+    await updatePerson.mutateAsync({
+      handle: person.handle,
+      data: grampsUpdatePayload(next, 'Person', {}),
+    })
   }
 
   const run = async (work: () => Promise<void>, fallback: string) => {
@@ -75,7 +92,7 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
     run(async () => {
       if (!attachHandle) return
       await putPerson(withMediaRefAdded(person, attachHandle))
-      setAttachOpen(false)
+      setAttaching(false)
       setAttachHandle(undefined)
     }, 'Could not attach the photo.')
 
@@ -86,11 +103,10 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
     run(() => putPerson(withMediaRefRemoved(person, handle)), 'Could not remove the photo.')
 
   return (
-    <EditSection
-      title="Photos"
-      description="The first photo is the portrait shown on their page and tree card."
-    >
-      {refs.length === 0 && <p className="text-sm text-muted-foreground">No photos attached yet.</p>}
+    <div className="space-y-5">
+      {refs.length === 0 && (
+        <p className="text-sm text-muted-foreground">No photos attached yet.</p>
+      )}
 
       {refs.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -98,7 +114,10 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
             <div key={ref.ref} className="group relative overflow-hidden rounded-md border">
               {/* eslint-disable-next-line @next/next/no-img-element -- authenticated API thumbnail */}
               <img
-                src={mediaApi.getMediaThumbnailUrl(ref.ref, 300)}
+                // Cropped the way the portrait will be, so choosing one shows
+                // the face it will actually become — several of these photos
+                // are group shots framed per person.
+                src={mediaApi.getMediaThumbnailUrl(ref.ref, 300, portraitRect(ref.rect))}
                 alt=""
                 className="aspect-square w-full object-cover"
               />
@@ -107,7 +126,7 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
                   Portrait
                 </Badge>
               )}
-              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                 {index !== 0 && (
                   <Button
                     type="button"
@@ -145,12 +164,46 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
         </p>
       )}
 
-      <div className="flex justify-end gap-2 border-t pt-4">
+      {attaching && (
+        <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+          <p className="text-sm text-muted-foreground">
+            The same photo can sit on several records — a wedding picture belongs to both
+            spouses.
+          </p>
+          <MediaSelector
+            value={attachHandle}
+            onChange={setAttachHandle}
+            label=""
+            excludeHandles={refs.map((ref) => ref.ref)}
+            disabled={busy}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setAttaching(false)
+                setAttachHandle(undefined)
+              }}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
+            <Button type="button" size="sm" onClick={attach} disabled={busy || !attachHandle}>
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Attach
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button
           type="button"
           variant="outline"
-          onClick={() => setAttachOpen(true)}
-          disabled={disabled}
+          onClick={() => setAttaching(true)}
+          disabled={disabled || attaching}
         >
           <Link2 className="mr-2 h-4 w-4" />
           Attach existing
@@ -161,7 +214,11 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
           onClick={() => fileInput.current?.click()}
           disabled={disabled}
         >
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImagePlus className="mr-2 h-4 w-4" />}
+          {busy ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <ImagePlus className="mr-2 h-4 w-4" />
+          )}
           Upload photo
         </Button>
         <input
@@ -176,34 +233,6 @@ export function MediaSection({ person, refreshing }: { person: Person; refreshin
           }}
         />
       </div>
-
-      <Dialog open={attachOpen} onOpenChange={(open) => !busy && setAttachOpen(open)}>
-        <DialogContent className="sm:max-w-[440px]">
-          <DialogHeader>
-            <DialogTitle>Attach a photo already in the tree</DialogTitle>
-            <DialogDescription>
-              The same photo can sit on several records — a wedding picture belongs to both
-              spouses.
-            </DialogDescription>
-          </DialogHeader>
-          <MediaSelector
-            value={attachHandle}
-            onChange={setAttachHandle}
-            label=""
-            excludeHandles={refs.map((ref) => ref.ref)}
-            disabled={busy}
-          />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setAttachOpen(false)} disabled={busy}>
-              Cancel
-            </Button>
-            <Button type="button" onClick={attach} disabled={busy || !attachHandle}>
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Attach
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </EditSection>
+    </div>
   )
 }

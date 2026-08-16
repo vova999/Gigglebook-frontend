@@ -5,9 +5,11 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 /**
- * Hook to fetch all people
+ * Fetch people. Omit `pageSize` to get everyone (what the pickers and the
+ * client-filtered list want); pass it to fetch a single page — see
+ * `peopleApi.getPeople`, which pairs it with `page` so the limit is real.
  */
-export function usePeople(params?: { page?: number; pageSize?: number; query?: string; sort?: string }) {
+export function usePeople(params?: { page?: number; pageSize?: number; sort?: string }) {
   const result = useApiQuery<{ data: Person[]; totalCount: number }>({
     queryKey: ['people', params],
     queryFn: () => peopleApi.getPeople(params),

@@ -74,6 +74,32 @@ describe('buildPersonObjects', () => {
     expect(person.event_ref_list).toHaveLength(1)
   })
 
+  it('keeps the stated lunar date on the event as an attribute', () => {
+    const objects = buildPersonObjects(
+      {
+        given: 'Mai',
+        surname: 'Trần',
+        gender: 0,
+        death: {
+          date: { ...DATE_1952, dateval: [30, 4, 1975, false] },
+          lunar: { day: 20, month: 3, year: 1975, leap: false },
+        },
+      },
+      counter()
+    )
+    expect(rowOf(objects, 'Event').attribute_list).toEqual([
+      { _class: 'Attribute', type: 'Lunar date', value: '20/3/1975' },
+    ])
+  })
+
+  it('emits no attribute for a solar entry', () => {
+    const objects = buildPersonObjects(
+      { given: 'Mai', surname: 'Trần', gender: 0, death: { date: DATE_1952 } },
+      counter()
+    )
+    expect(rowOf(objects, 'Event').attribute_list).toBeUndefined()
+  })
+
   it('indexes birth then death when both exist', () => {
     const objects = buildPersonObjects(
       {

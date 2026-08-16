@@ -17,6 +17,8 @@
 import { apiClient } from './client'
 import { createdIn, unwrap, type TransactionRecord } from './transactions'
 import type { GrampsDateValue, PlaceValue } from './person-create'
+import { lunarDateAttribute } from '@/lib/dates/lunar-attribute'
+import type { LunarDate } from '@/lib/home/amlich'
 import {
   vitalEventHandle,
   withEditedEvent,
@@ -58,6 +60,8 @@ export interface SaveVitalEventArgs<P extends PersonEventsLike> {
   date?: GrampsDateValue | null
   /** Place from the form; null clears; undefined leaves alone. */
   place?: PlaceValue | null
+  /** Stated lunar date; null removes it; undefined leaves it alone. */
+  lunar?: LunarDate | null
 }
 
 export type SaveVitalEventResult<P> =
@@ -73,13 +77,15 @@ export async function saveVitalEvent<P extends PersonEventsLike>(
   const existing = vitalEventHandle(person, which)
 
   if (existing) {
-    if (args.date === undefined && args.place === undefined) return { kind: 'unchanged' }
+    if (args.date === undefined && args.place === undefined && args.lunar === undefined) {
+      return { kind: 'unchanged' }
+    }
     const placeEdit = await resolvePlaceEdit(args.place)
     const event = await fetchEvent(existing)
     unwrap(
       await apiClient.put<TransactionRecord[]>(
         `/api/events/${existing}`,
-        withEditedEvent(event, { date: args.date, place: placeEdit })
+        withEditedEvent(event, { date: args.date, place: placeEdit, lunar: args.lunar })
       ),
       'update the event'
     )
@@ -94,6 +100,7 @@ export async function saveVitalEvent<P extends PersonEventsLike>(
     _class: 'Event',
     type: which === 'birth' ? 'Birth' : 'Death',
     ...(args.date ? { date: args.date } : {}),
+    ...(args.lunar ? { attribute_list: [lunarDateAttribute(args.lunar)] } : {}),
     ...(placeEdit ? { place: placeEdit } : {}),
   }
   const txn = unwrap(

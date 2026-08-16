@@ -1,9 +1,9 @@
 'use client'
 
-import { use, useEffect } from 'react'
+import { use } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ArrowLeft } from 'lucide-react'
@@ -19,10 +19,22 @@ import {
 } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePlace, useUpdatePlace } from '@/hooks/use-places'
-import { PLACE_TYPES } from '@/lib/api/places'
+// aliased: this file already has a local `placeType` for the watched form field
+import {
+  placeNameValue,
+  placeType as readPlaceType,
+  placeTypeOptions,
+  placeUpdatePayload,
+  withPlaceName,
+} from '@/lib/api/places'
+import type { Place } from '@/types/models'
 
 const editPlaceSchema = z.object({
-  name: z.string().min(1, 'Place name is required'),
+  // Not required. Gramps allows a place with no PlaceName — imported trees are
+  // full of them, carrying only a formatted `title` — and demanding one here
+  // would mean nobody could fix such a place's coordinates without also
+  // inventing a name for it, which is the data the form must not fabricate.
+  name: z.string(),
   type: z.string().optional(),
   code: z.string().optional(),
   lat: z.string().optional(),
@@ -37,55 +49,7 @@ interface EditPlacePageProps {
 
 export default function EditPlacePage({ params }: EditPlacePageProps) {
   const { handle } = use(params)
-  const router = useRouter()
   const { data: place, isLoading } = usePlace(handle)
-  const updatePlaceMutation = useUpdatePlace()
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<EditPlaceFormData>({
-    resolver: zodResolver(editPlaceSchema),
-    defaultValues: {
-      type: 'City',
-    },
-  })
-
-  const placeType = watch('type')
-
-  // Pre-populate form when place loads
-  useEffect(() => {
-    if (place) {
-      reset({
-        name: place.name || '',
-        type: place.type || 'City',
-        code: place.code || '',
-        lat: place.lat || '',
-        long: place.long || '',
-      })
-    }
-  }, [place, reset])
-
-  const onSubmit = async (data: EditPlaceFormData) => {
-    const result = await updatePlaceMutation.mutateAsync({
-      handle,
-      data: {
-        name: data.name,
-        type: data.type,
-        code: data.code,
-        lat: data.lat,
-        long: data.long,
-      },
-    })
-
-    if ('data' in result) {
-      router.push(`/places/${handle}`)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -114,6 +78,62 @@ export default function EditPlacePage({ params }: EditPlacePageProps) {
     )
   }
 
+  // The form is a separate component so it MOUNTS with the place already in
+  // hand. Seeding an already-mounted form from an async query is what broke
+  // the type: `reset()`/`values` arriving after mount updated the
+  // uncontrolled inputs through their refs but left the controlled Select's
+  // registered value at the empty default, so the trigger read "Select place
+  // type" for a place that HAS a type — and saving any other field then wrote
+  // that empty string back and erased it. With the data present at mount,
+  // `defaultValues` is simply correct and there is no reset to race.
+  return <EditPlaceForm place={place} handle={handle} />
+}
+
+function EditPlaceForm({ place, handle }: { place: Place; handle: string }) {
+  const router = useRouter()
+  const updatePlaceMutation = useUpdatePlace()
+
+  // Seeded from what is actually RECORDED, not from what the place page
+  // displays. `placeLabel` falls through to `title` and then `gramps_id`, and
+  // "City" is a guess — seeding the form with either means an unrelated edit
+  // (a coordinate fix, say) silently writes an invented name or type as the
+  // real one. A place with no name shows an empty field instead, so naming it
+  // is a decision someone made rather than one this form made.
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm<EditPlaceFormData>({
+    resolver: zodResolver(editPlaceSchema),
+    defaultValues: {
+      name: placeNameValue(place),
+      type: readPlaceType(place),
+      code: place.code || '',
+      lat: place.lat || '',
+      long: place.long || '',
+    },
+  })
+
+  const onSubmit = async (data: EditPlaceFormData) => {
+    // PUT replaces the object, so send the whole place with these fields
+    // merged in — see `placeUpdatePayload`.
+    const result = await updatePlaceMutation.mutateAsync({
+      handle,
+      data: placeUpdatePayload(place, {
+        name: withPlaceName(place, data.name),
+        place_type: data.type ?? '',
+        code: data.code ?? '',
+        lat: data.lat ?? '',
+        long: data.long ?? '',
+      }),
+    })
+
+    if ('data' in result) {
+      router.push(`/places/${handle}`)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -140,28 +160,46 @@ export default function EditPlacePage({ params }: EditPlacePageProps) {
           <CardContent className="space-y-6">
             {/* Name */}
             <div className="space-y-2">
-              <Label htmlFor="name">
-                Place Name <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="name">Place Name</Label>
               <Input id="name" placeholder="e.g., New York, USA" {...register('name')} />
               {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+              {!placeNameValue(place) && (
+                <p className="text-xs text-muted-foreground">
+                  {place.title
+                    ? `This place has no name recorded — it shows as “${place.title}”, its full title. Naming it here records one; leaving it empty changes nothing.`
+                    : 'This place has no name recorded. Naming it here records one; leaving it empty changes nothing.'}
+                </p>
+              )}
             </div>
 
             {/* Type */}
             <div className="space-y-2">
               <Label htmlFor="type">Place Type</Label>
-              <Select value={placeType} onValueChange={(value) => setValue('type', value)}>
-                <SelectTrigger id="type">
-                  <SelectValue placeholder="Select place type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLACE_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* `Controller`, not `watch` + `setValue`: the fields around this
+                  one are uncontrolled, so `reset()` writes their DOM value
+                  through a ref and they repopulate without a re-render. A
+                  controlled Select gets nothing from that — `watch('type')`
+                  went on reporting the empty default, the trigger sat on
+                  "Select place type" for a place that HAS a type, and saving
+                  any other field wrote that empty string back, erasing it. */}
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger id="type">
+                      <SelectValue placeholder="Select place type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {placeTypeOptions(readPlaceType(place)).map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             {/* Code */}

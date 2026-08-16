@@ -25,6 +25,8 @@ import {
   formatCoordinates,
   hasCoordinates,
   getPlaceTypeInfo,
+  placeLabel,
+  placeType,
 } from '@/lib/api/places'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -94,8 +96,10 @@ export default function PlacePage({ params }: PlacePageProps) {
   }
 
   const coordinates = parseCoordinates(place)
-  const { label: typeLabel, icon: typeIcon } = place.type
-    ? getPlaceTypeInfo(place.type)
+  const name = placeLabel(place)
+  const type = placeType(place)
+  const { label: typeLabel, icon: typeIcon } = type
+    ? getPlaceTypeInfo(type)
     : { label: 'Unknown', icon: '📍' }
 
   return (
@@ -111,12 +115,12 @@ export default function PlacePage({ params }: PlacePageProps) {
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{place.name || 'Unnamed Place'}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{name || 'Unnamed Place'}</h1>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="font-mono">
               {place.gramps_id}
             </Badge>
-            {place.type && (
+            {type && (
               <Badge>
                 <span className="mr-1">{typeIcon}</span>
                 {typeLabel}
@@ -174,9 +178,9 @@ export default function PlacePage({ params }: PlacePageProps) {
             <CardContent className="space-y-4">
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="text-base">{place.name || 'Unnamed Place'}</dd>
+                <dd className="text-base">{name || 'Unnamed Place'}</dd>
               </div>
-              {place.type && (
+              {type && (
                 <div>
                   <dt className="text-sm font-medium text-muted-foreground">Type</dt>
                   <dd className="text-base">{typeLabel}</dd>
@@ -212,7 +216,7 @@ export default function PlacePage({ params }: PlacePageProps) {
                     places={[
                       {
                         id: place.handle,
-                        name: place.name || 'Place',
+                        name: name || 'Place',
                         lat: coordinates[1],
                         lng: coordinates[0],
                         handle: place.handle,

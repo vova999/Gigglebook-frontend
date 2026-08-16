@@ -20,7 +20,10 @@ import {
 } from '@/components/ui/select'
 import { SourceSelector } from '@/components/forms/source-selector'
 import { useCitation, useUpdateCitation } from '@/hooks/use-citations'
+import { citationDate, citationDateText } from '@/lib/api/citations'
+import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { CitationFormSchema, type CitationForm } from '@/lib/schemas/citation'
+import type { Citation } from '@/types/models'
 
 interface EditCitationPageProps {
   params: Promise<{ handle: string }>
@@ -37,42 +40,7 @@ const CONFIDENCE_LABELS: Record<number, string> = {
 
 export default function EditCitationPage({ params }: EditCitationPageProps) {
   const { handle } = use(params)
-  const router = useRouter()
   const { data: citation, isLoading } = useCitation(handle)
-  const updateCitationMutation = useUpdateCitation()
-
-  const {
-    register,
-    handleSubmit,
-    control,
-    formState: { errors, isSubmitting },
-    setValue,
-    watch,
-  } = useForm<CitationForm>({
-    resolver: zodResolver(CitationFormSchema),
-    values: citation
-      ? {
-          source_handle: citation.source_handle,
-          page: citation.page || '',
-          date: citation.date?.dateval ? citation.date.dateval.join('-') : '',
-          confidence: citation.confidence ?? 2,
-          private: citation.private || false,
-        }
-      : undefined,
-  })
-
-  const confidence = watch('confidence')
-  const isPrivate = watch('private')
-
-  const onSubmit = async (data: CitationForm) => {
-    const result = await updateCitationMutation.mutateAsync({
-      handle,
-      data,
-    })
-    if ('data' in result || !('error' in result)) {
-      router.push(`/citations/${handle}`)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -101,6 +69,59 @@ export default function EditCitationPage({ params }: EditCitationPageProps) {
         </div>
       </div>
     )
+  }
+
+  // The form is a separate component so it MOUNTS with the citation already in
+  // hand: `defaultValues` is then simply correct, and the controlled source
+  // and confidence fields no longer miss seeding that arrives after mount.
+  return <EditCitationForm citation={citation} handle={handle} />
+}
+
+function EditCitationForm({ citation, handle }: { citation: Citation; handle: string }) {
+  const router = useRouter()
+  const updateCitationMutation = useUpdateCitation()
+
+  const recordedDate = citationDateText(citation)
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<CitationForm>({
+    resolver: zodResolver(CitationFormSchema),
+    defaultValues: {
+      source_handle: citation.source_handle,
+      page: citation.page || '',
+      date: recordedDate,
+      confidence: citation.confidence ?? 2,
+      private: citation.private || false,
+    },
+  })
+
+  const isPrivate = watch('private')
+
+  const onSubmit = async (data: CitationForm) => {
+    // PUT replaces the citation, so send the whole fetched object with these
+    // fields merged in — see `grampsUpdatePayload`.
+    const result = await updateCitationMutation.mutateAsync({
+      handle,
+      data: grampsUpdatePayload(citation, 'Citation', {
+        source_handle: data.source_handle,
+        page: data.page ?? '',
+        confidence: data.confidence,
+        private: data.private ?? false,
+        // A recorded date this field cannot spell seeds empty (see
+        // `citationDateText`); rewriting it only when the text actually
+        // changed lets such a date survive an edit to any other field.
+        ...(data.date === recordedDate ? {} : { date: citationDate(data.date ?? '') }),
+      }),
+    })
+    if ('data' in result || !('error' in result)) {
+      router.push(`/citations/${handle}`)
+    }
   }
 
   return (
@@ -182,21 +203,30 @@ export default function EditCitationPage({ params }: EditCitationPageProps) {
             {/* Confidence */}
             <div className="space-y-2">
               <Label htmlFor="confidence">Confidence Level</Label>
-              <Select
-                value={confidence.toString()}
-                onValueChange={(value) => setValue('confidence', parseInt(value))}
-              >
-                <SelectTrigger id="confidence">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* `Controller`, not `watch` + `setValue`: a controlled Select is
+                  driven by the value React hands it, so it needs the field
+                  registered rather than read. */}
+              <Controller
+                control={control}
+                name="confidence"
+                render={({ field }) => (
+                  <Select
+                    value={String(field.value)}
+                    onValueChange={(value) => field.onChange(parseInt(value))}
+                  >
+                    <SelectTrigger id="confidence">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.confidence && (
                 <p className="text-sm text-destructive">{errors.confidence.message}</p>
               )}

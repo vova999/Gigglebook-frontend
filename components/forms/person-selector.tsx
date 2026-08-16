@@ -48,7 +48,9 @@ export function PersonSelector({
   const [searchQuery, setSearchQuery] = React.useState('')
 
   // Fetch people from API - fetch all people with profile data
-  const { data: allPeople = [], isLoading } = usePeople({ pageSize: 100 })
+  // Everyone, deliberately: the search below filters this list in the
+  // browser, so anyone missing from it is unfindable in the picker.
+  const { data: allPeople = [], isLoading } = usePeople()
   const people = React.useMemo(() => {
     if (!Array.isArray(allPeople)) return []
     return allPeople.filter((p) => p && p.handle && !excludeHandles.includes(p.handle))

@@ -80,3 +80,55 @@ describe('amlich — Vietnamese lunisolar calendar', () => {
     }
   })
 })
+
+describe('amlich — the 1968 timezone cutoff', () => {
+  // The Vietnamese calendar followed UTC+8 until 1968 (decree 121/CP moved
+  // official time to UTC+7). Before 1968 it therefore coincided with the
+  // Chinese calendar, so documented Chinese New Year dates verify these
+  // anchors; from 1968 the two occasionally split by a day.
+
+  it('converts pre-1968 Tết dates under the +8 convention', () => {
+    // Each pair verified against published Lunar New Year tables.
+    const tet: Array<[number, number, number]> = [
+      [30, 1, 1930],
+      [13, 2, 1945],
+      [3, 2, 1954],
+      [28, 1, 1960],
+      [13, 2, 1964],
+      [2, 2, 1965],
+      [9, 2, 1967],
+    ]
+    for (const [d, m, y] of tet) {
+      expect(solarToLunar(d, m, y)).toEqual({ day: 1, month: 1, year: y, leap: false })
+      expect(lunarToSolar(1, 1, y)).toEqual([d, m, y])
+    }
+  })
+
+  it('discriminates the conventions on Tết Ất Tỵ 1965', () => {
+    // 2 Feb 1965 was Tết. A flat +7 calls it the SECOND day of the month —
+    // this is the assertion that fails if the cutoff regresses.
+    expect(solarToLunar(2, 2, 1965)).toEqual({ day: 1, month: 1, year: 1965, leap: false })
+    // The explicit-timezone escape hatch still computes flat.
+    expect(solarToLunar(2, 2, 1965, 7)).toEqual({ day: 2, month: 1, year: 1965, leap: false })
+  })
+
+  it('splits from the Chinese calendar starting at Tết Mậu Thân 1968', () => {
+    // The first +7 Tết: 29 Jan 1968 in (North) Vietnam, 30 Jan in China —
+    // the famous one-day split of Tết Mậu Thân.
+    expect(solarToLunar(29, 1, 1968)).toEqual({ day: 1, month: 1, year: 1968, leap: false })
+    expect(lunarToSolar(1, 1, 1968)).toEqual([29, 1, 1968])
+    // Tết Kỷ Dậu 1969: 16 Feb in Vietnam, 17 Feb in China.
+    expect(solarToLunar(16, 2, 1969)).toEqual({ day: 1, month: 1, year: 1969, leap: false })
+    expect(solarToLunar(17, 2, 1969)).toEqual({ day: 2, month: 1, year: 1969, leap: false })
+  })
+
+  it('round-trips every day across the cutoff (1 Nov 1967 – 31 Mar 1968)', () => {
+    // The lunar year Đinh Mùi spans the boundary; each month must be
+    // evaluated under the convention in force at its own new moon.
+    for (let jd = jdFromDate(1, 11, 1967); jd <= jdFromDate(31, 3, 1968); jd++) {
+      const [d, m, y] = jdToDate(jd)
+      const lunar = solarToLunar(d, m, y)
+      expect(lunarToSolar(lunar.day, lunar.month, lunar.year, lunar.leap)).toEqual([d, m, y])
+    }
+  })
+})

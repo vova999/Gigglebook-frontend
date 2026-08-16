@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { PersonNode } from '../base/types'
 import { GENDER_COLOR as genderColor, ROOT_RING as rootRing } from '../base/palette'
-import { getPersonName, getBirthDate, getDeathDate } from '../utils/tree-builder'
+import { getPersonName, getBirthDate, getDeathDate, getPersonImageUrl } from '../utils/tree-builder'
+import { PORTRAIT_PLACEHOLDER } from '@/lib/people/portrait'
 
 // Card + spacing constants shared by the pedigree charts (ancestors,
 // descendants). Internal px units — D3 zoom scales them on screen.
@@ -61,6 +62,7 @@ export function PersonCard({
   const photoCx = x + 34
   const photoCy = slot.y
   const photoR = 22
+  const photo = getPersonImageUrl(person, 96)
   const clipId = `pedigree-portrait-${person.handle}-${Math.round(slot.x)}-${Math.round(slot.y)}`
 
   return (
@@ -91,18 +93,35 @@ export function PersonCard({
         <title>{name}</title>
       </rect>
 
-      {/* Portrait clipped to a circle, with gender ring */}
+      {/* Portrait clipped to a circle, with gender ring. Their real photo
+          when they have one — the card drew the placeholder for everybody
+          before, so setting a portrait changed nothing anyone could see.
+          A Gramps thumbnail is not square (it fits the longest side), so the
+          real photo fills the circle from its centre; the placeholder keeps
+          its own framing, which is drawn head-up. */}
       <clipPath id={clipId}>
         <circle cx={photoCx} cy={photoCy} r={photoR} />
       </clipPath>
-      <image
-        href="/vietfam/placeholder-portrait.svg"
-        x={photoCx - photoR}
-        y={photoCy - photoR * 1.05}
-        width={photoR * 2}
-        clipPath={`url(#${clipId})`}
-        preserveAspectRatio="xMidYMin slice"
-      />
+      {photo ? (
+        <image
+          href={photo}
+          x={photoCx - photoR}
+          y={photoCy - photoR}
+          width={photoR * 2}
+          height={photoR * 2}
+          clipPath={`url(#${clipId})`}
+          preserveAspectRatio="xMidYMid slice"
+        />
+      ) : (
+        <image
+          href={PORTRAIT_PLACEHOLDER}
+          x={photoCx - photoR}
+          y={photoCy - photoR * 1.05}
+          width={photoR * 2}
+          clipPath={`url(#${clipId})`}
+          preserveAspectRatio="xMidYMin slice"
+        />
+      )}
       <circle cx={photoCx} cy={photoCy} r={photoR} fill="none" stroke={gender} strokeWidth={1.5} />
       {living && (
         <circle

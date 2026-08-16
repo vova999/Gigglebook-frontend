@@ -139,3 +139,34 @@ export function extractYMD(dateLike: unknown): YMD | null {
 export function extractYear(dateLike: unknown): number | null {
   return extractYMD(dateLike)?.y ?? null
 }
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+/** "30 April 1975", "April 1975", or "1975" — whatever precision is there. */
+export function formatYMD(ymd: YMD | null): string {
+  if (!ymd) return ''
+  const month = ymd.m >= 1 && ymd.m <= 12 ? MONTH_NAMES[ymd.m - 1] : ''
+  return [ymd.d || '', month, ymd.y].filter(Boolean).join(' ')
+}
+
+/**
+ * Anything Gramps-date-shaped as readable words. Profile strings arrive as
+ * ISO ("1975-04-30"), which is for machines; display paths that used to fall
+ * back to the bare year lost the month and day the record holds.
+ */
+export function formatDateLike(dateLike: unknown): string {
+  return formatYMD(extractYMD(dateLike))
+}

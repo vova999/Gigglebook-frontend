@@ -7,6 +7,7 @@ import {
   Search,
   Map,
   GitBranch,
+  House,
   Image,
   MessageSquare,
   Settings,
@@ -28,10 +29,15 @@ export interface MenuItem {
 // remains reachable from the top-right of the app bar. Search took Lists'
 // place as the way to find people and records (Lists overlapped with it; DNA
 // is out of scope for this phase).
+//
+// People sits beside Family Tree: Search answers "find this one person", the
+// directory answers "who is in here at all" — and it is where a person profile
+// belongs, so `isNavItemActive` lights this tab on /people/[handle] too.
 export const navItems: MenuItem[] = [
   { title: 'Home', href: '/home', icon: Home },
   { title: 'Search', href: '/search', icon: Search },
   { title: 'Map', href: '/map', icon: Map },
+  { title: 'People', href: '/people', icon: Users },
   { title: 'Family Tree', href: '/tree', icon: GitBranch },
   { title: 'Photos', href: '/media', icon: Image },
   { title: 'Chat', href: '/chat', icon: MessageSquare, requiresPermission: 'canUseChat' },
@@ -98,7 +104,8 @@ export function MainMenu({ onItemClick }: MainMenuProps) {
                 : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
             )}
           >
-            <Users className="h-4 w-4 shrink-0" />
+            {/* A house, not a crowd — People owns the crowd icon now. */}
+            <House className="h-4 w-4 shrink-0" />
             <span className="truncate">{activeHouse.label}</span>
           </Link>
         ) : null}

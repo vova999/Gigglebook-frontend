@@ -18,10 +18,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
-import { apiClient } from '@/lib/api/client'
-import type { SearchHit, SearchPage } from '@/lib/api/house-search'
-import { useOtherFamiliesSearch } from '@/hooks/use-house-search'
-import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
+import { searchPage, type SearchHit, type SearchPage } from '@/lib/api/search'
+import { useHouses } from '@/hooks/use-houses'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -51,6 +49,38 @@ const SORT_OPTIONS = [
 ]
 
 const PAGE_SIZE = 20
+
+/**
+ * The line above the results — what was asked, and how much of the answer we
+ * can honestly claim.
+ *
+ * Two things it must not overstate. A blank box with a type filter set is
+ * showing all PEOPLE, not everything; reading "Showing everything — 143
+ * entries" as the size of the tree is a real misunderstanding to hand
+ * someone. And when the server sends no total (`null`), say nothing about
+ * one rather than passing the current page off as the whole set.
+ */
+function resultsSummary(opts: {
+  query: string
+  /** The active filter's plural label ("people"), or null while it is "All". */
+  typeLabel: string | null
+  totalCount: number | null
+  shown: number
+  scope: string
+}): string {
+  const { query, typeLabel, totalCount, shown, scope } = opts
+
+  if (query) {
+    return totalCount === null
+      ? `Showing ${shown.toLocaleString()} ${shown === 1 ? 'result' : 'results'}`
+      : `${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`
+  }
+
+  const what = typeLabel ? `Showing all ${typeLabel}` : 'Showing everything'
+  if (totalCount === null) return `${what}${scope}`
+  const entries = `${totalCount.toLocaleString()} ${totalCount === 1 ? 'entry' : 'entries'}`
+  return `${what} — ${entries}${scope}`
+}
 
 function personName(p?: SearchHit['object']['profile']): string {
   if (!p) return ''
@@ -135,61 +165,16 @@ const ROUTE_BY_TYPE: Record<string, (handle: string) => string> = {
   media: (h) => `/media/${h}`,
 }
 
-// How to filter by object type depends on the server's search backend:
-// newer Gramps Web (sifts index) takes a `type=` param; older ones want the
-// filter inside the query string ("nguyen (type:person)") and reject the
-// param with a 422. Learned once at runtime, then remembered.
-let typeFilterMode: 'param' | 'query' = 'param'
-
-async function fetchSearchPage(
-  query: string,
-  entityType: string,
-  sortBy: string,
-  page: number
-): Promise<SearchPage> {
-  // One request against the server-side full-text index (covers names,
-  // gramps IDs, note text, …) — not N requests over the list endpoints.
-  const attempt = async (mode: 'param' | 'query') => {
-    const params = new URLSearchParams({
-      query:
-        entityType !== 'all' && mode === 'query' ? `${query} (type:${entityType})` : query,
-      locale: 'en',
-      profile: 'all',
-      page: String(page),
-      pagesize: String(PAGE_SIZE),
-    })
-    if (entityType !== 'all' && mode === 'param') params.set('type', entityType)
-    if (sortBy === 'change') params.set('sort', '-change')
-    return apiClient.get<SearchHit[]>(`/api/search/?${params.toString()}`)
-  }
-
-  let response = await attempt(typeFilterMode)
-  if (
-    entityType !== 'all' &&
-    typeFilterMode === 'param' &&
-    'code' in response &&
-    response.code === 422
-  ) {
-    typeFilterMode = 'query'
-    response = await attempt(typeFilterMode)
-  }
-
-  if (!('data' in response) || !response.data) {
-    throw new Error(('error' in response && response.error) || 'Search failed')
-  }
-  const totalCount =
-    'totalCount' in response && typeof response.totalCount === 'number'
-      ? response.totalCount
-      : response.data.length
-  return { hits: response.data, totalCount }
-}
-
 export default function SearchClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { houses, activeId } = useHouses()
-  const crossNav = useCrossHouseNav()
   const activeLabel = houses.find((h) => h.id === activeId)?.label
+  // Search is scoped to the active family (docs/MULTI_TREE_DESIGN.md §4): the
+  // trees are separate databases and a switch is a hard context switch. With
+  // more than one family signed in we say WHICH one we searched, so an empty
+  // result is read as "not in this family" rather than "not anywhere".
+  const multiHouse = houses.length > 1
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
   const [entityType, setEntityType] = useState(searchParams.get('type') || 'all')
@@ -210,13 +195,32 @@ export default function SearchClient() {
 
   const { data, isLoading, isError, isPlaceholderData } = useQuery<SearchPage>({
     queryKey: ['search', debouncedQuery, entityType, sortBy, currentPage],
-    queryFn: () => fetchSearchPage(debouncedQuery, entityType, sortBy, currentPage),
-    enabled: !!debouncedQuery,
+    // One request against the server-side full-text index (covers names,
+    // gramps IDs, note text, …) — not N requests over the list endpoints.
+    queryFn: () =>
+      searchPage({
+        query: debouncedQuery,
+        entityType,
+        sortBy,
+        page: currentPage,
+        pageSize: PAGE_SIZE,
+      }),
     // Keep the previous page on screen while the next one loads — no flicker
     // while typing or paginating.
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
+
+  // Step back off a page that turned out not to exist. Without a total we
+  // guess there is a next page whenever a full one came back, so the guess
+  // can overshoot by one — and the empty-results card replaces the whole
+  // results block, pagination included, leaving no way back and the false
+  // claim that nothing matched. Reachable only when the total is unknown;
+  // `isPlaceholderData` keeps this off the previous page's rows.
+  useEffect(() => {
+    if (!data || isPlaceholderData) return
+    if (currentPage > 1 && data.hits.length === 0) setCurrentPage((page) => page - 1)
+  }, [data, isPlaceholderData, currentPage])
 
   // Reflect the search in the URL (replace, not push — typing must not pile
   // up history entries).
@@ -239,23 +243,23 @@ export default function SearchClient() {
     if (toRoute && handle) router.push(toRoute(handle))
   }
 
-  // Lookups merge: the other families' top hits ride along with every query.
-  const otherFamilies = useOtherFamiliesSearch(debouncedQuery)
-
   const hits = data?.hits ?? []
-  const totalCount = data?.totalCount ?? 0
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+  const totalCount = data?.totalCount ?? null
+  // With no total to divide, a full page is the only evidence there is more
+  // after it — enough for a working Next button, where assuming one page
+  // would strand the rest of the tree behind hidden pagination.
+  const totalPages = totalCount === null ? null : Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+  const hasNextPage = totalPages === null ? hits.length === PAGE_SIZE : currentPage < totalPages
+  const scope = multiHouse && activeLabel ? ` in ${activeLabel}` : ''
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Search</h1>
-        <p className="text-muted-foreground">
-          {otherFamilies.multiHouse && activeLabel
-            ? `Searching ${activeLabel} — matches from your other families appear below`
-            : 'Search across all entities in your family tree'}
-        </p>
+        {/* Which family this searches is answered by the scope bar above
+            (and the app-bar chip), so it isn't repeated here. */}
+        <p className="text-muted-foreground">Search across all entities in your family tree</p>
       </div>
 
       {/* Search Controls */}
@@ -315,7 +319,7 @@ export default function SearchClient() {
       </Card>
 
       {/* Results */}
-      {isLoading && !!debouncedQuery ? (
+      {isLoading ? (
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
             <Skeleton key={i} className="h-20 w-full" />
@@ -329,19 +333,17 @@ export default function SearchClient() {
             </p>
           </CardContent>
         </Card>
-      ) : !debouncedQuery ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Search className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-            <p className="text-muted-foreground">
-              Enter a search term to find entities in your family tree
-            </p>
-          </CardContent>
-        </Card>
       ) : hits.length > 0 ? (
         <div className="space-y-3" style={{ opacity: isPlaceholderData ? 0.6 : 1 }}>
           <p className="text-sm text-muted-foreground">
-            {totalCount} {totalCount === 1 ? 'result' : 'results'}
+            {resultsSummary({
+              query: debouncedQuery,
+              typeLabel:
+                entityType === 'all' ? null : getEntityMeta(entityType).label.toLowerCase(),
+              totalCount,
+              shown: hits.length,
+              scope,
+            })}
           </p>
           {hits.map((hit) => {
             const meta = getEntityMeta(hit.object_type)
@@ -375,7 +377,7 @@ export default function SearchClient() {
           })}
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {(currentPage > 1 || hasNextPage) && (
             <div className="flex items-center justify-center gap-3 pt-2">
               <Button
                 variant="outline"
@@ -387,12 +389,12 @@ export default function SearchClient() {
                 Previous
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
+                {totalPages === null ? `Page ${currentPage}` : `Page ${currentPage} of ${totalPages}`}
               </span>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentPage >= totalPages}
+                disabled={!hasNextPage}
                 onClick={() => setCurrentPage((p) => p + 1)}
               >
                 Next
@@ -405,71 +407,24 @@ export default function SearchClient() {
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
-              No results found for &ldquo;{debouncedQuery}&rdquo;
-              {otherFamilies.multiHouse ? ' in this family' : ''}
+              {debouncedQuery ? (
+                <>
+                  No results found for &ldquo;{debouncedQuery}&rdquo;
+                  {multiHouse && activeLabel ? ` in ${activeLabel}` : ''}
+                </>
+              ) : entityType !== 'all' ? (
+                // Blank box, so this is the type filter coming up empty — not
+                // an empty tree.
+                `No ${getEntityMeta(entityType).label.toLowerCase()} recorded yet${
+                  multiHouse && activeLabel ? ` in ${activeLabel}` : ''
+                }`
+              ) : (
+                `Nothing recorded yet${multiHouse && activeLabel ? ` in ${activeLabel}` : ''}`
+              )}
             </p>
           </CardContent>
         </Card>
       )}
-
-      {/* From your other families — lookups merge; opening a hit switches in. */}
-      {otherFamilies.multiHouse && debouncedQuery
-        ? otherFamilies.groups.map((group) => {
-            if (group.isError) {
-              return (
-                <p key={group.house.id} className="text-sm text-destructive">
-                  {group.house.label} could not be searched — sign in again to include it.
-                </p>
-              )
-            }
-            if (group.hits.length === 0) return null
-            return (
-              <div key={group.house.id} className="space-y-3">
-                <div className="flex items-baseline justify-between gap-2 border-t pt-4">
-                  <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-                    From {group.house.label}
-                  </h2>
-                  <span className="text-xs text-muted-foreground">
-                    {group.totalCount} {group.totalCount === 1 ? 'match' : 'matches'} — opening
-                    one switches you into this family
-                  </span>
-                </div>
-                {group.hits.map((hit) => {
-                  const meta = getEntityMeta(hit.object_type)
-                  const Icon = meta.icon
-                  const detail = hitDetail(hit)
-                  const handle = hit.object.handle || hit.handle
-                  const toRoute = ROUTE_BY_TYPE[hit.object_type]
-                  return (
-                    <Card
-                      key={`${group.house.id}-${hit.object_type}-${hit.handle}`}
-                      className="cursor-pointer transition-colors hover:bg-accent"
-                      onClick={() => {
-                        if (toRoute && handle) crossNav(group.house.id, toRoute(handle))
-                      }}
-                    >
-                      <CardContent className="flex items-center gap-4 p-4">
-                        <div className="rounded-full bg-primary/10 p-2">
-                          <Icon className="h-5 w-5 text-primary" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold">{hitTitle(hit)}</h3>
-                            <Badge variant="secondary">{meta.label}</Badge>
-                            <Badge variant="outline">{group.house.label}</Badge>
-                          </div>
-                          {detail && (
-                            <p className="text-sm text-muted-foreground">{detail}</p>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            )
-          })
-        : null}
     </div>
   )
 }

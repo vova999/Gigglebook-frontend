@@ -3,15 +3,24 @@
  *
  * Implements Hồ Ngọc Đức's astronomical algorithm (new-moon instants +
  * apparent sun longitude, per Meeus), the de-facto reference for the
- * Vietnamese calendar. All month boundaries are computed for the Vietnam
- * meridian (UTC+7) — the traditional calendar is defined there, and a family
- * in San Jose still observes giỗ on the Vietnam lunar date.
+ * Vietnamese calendar. Month boundaries are computed for the Vietnam
+ * meridian — the traditional calendar is defined there, and a family in
+ * San Jose still observes giỗ on the Vietnam lunar date.
+ *
+ * That meridian moved: the calendar followed UTC+8 until decree 121/CP
+ * put official time at UTC+7 from 1 Jan 1968 (hence Tết Mậu Thân falling
+ * a day apart in the North and South). Each astronomical instant is
+ * evaluated under the convention in force at that instant, so a lunar
+ * year spanning the boundary gets each month right. Passing an explicit
+ * `timeZone` bypasses the rule and computes at a flat offset.
  *
  * Valid over the whole genealogical range (~1800–2199).
  */
 
-/** The Vietnamese calendar is defined at UTC+7. */
+/** VN official time since 1 Jan 1968 (decree 121/CP, 8 Aug 1967). */
 export const VN_TZ = 7
+/** The convention the Vietnamese calendar followed before 1968. */
+export const VN_TZ_PRE_1968 = 8
 
 export interface LunarDate {
   day: number
@@ -57,6 +66,14 @@ export function jdToDate(jd: number): [number, number, number] {
   return [day, month, year]
 }
 
+/** Local midnight of 1 Jan 1968 (+7), as a UT Julian-date instant. */
+const TZ_CUTOFF_JD = jdFromDate(1, 1, 1968) - 0.5 - VN_TZ / 24
+
+/** Convention in force at a JD instant; an explicit tz overrides (tests). */
+function tzAt(jd: number, timeZone?: number): number {
+  return timeZone !== undefined ? timeZone : jd < TZ_CUTOFF_JD ? VN_TZ_PRE_1968 : VN_TZ
+}
+
 /** Julian date (with fraction) of the k-th new moon since 1900 Jan 0.5. */
 function newMoon(k: number): number {
   const T = k / 1236.85
@@ -97,17 +114,21 @@ function sunLongitude(jdn: number): number {
 }
 
 /** Sun longitude as a major-term index 0..11 at local midnight of `dayNumber`. */
-function getSunLongitude(dayNumber: number, timeZone: number): number {
-  return INT((sunLongitude(dayNumber - 0.5 - timeZone / 24) / Math.PI) * 6)
+function getSunLongitude(dayNumber: number, timeZone?: number): number {
+  // Resolve the convention from the integer day number itself: a local day
+  // before 1968-01-01 had its midnight defined at +8.
+  const tz = tzAt(dayNumber, timeZone)
+  return INT((sunLongitude(dayNumber - 0.5 - tz / 24) / Math.PI) * 6)
 }
 
 /** Local day number on which the k-th new moon falls. */
-function getNewMoonDay(k: number, timeZone: number): number {
-  return INT(newMoon(k) + 0.5 + timeZone / 24)
+function getNewMoonDay(k: number, timeZone?: number): number {
+  const jd = newMoon(k)
+  return INT(jd + 0.5 + tzAt(jd, timeZone) / 24)
 }
 
 /** Day number of the start of lunar month 11 (the month holding the winter solstice). */
-function getLunarMonth11(yy: number, timeZone: number): number {
+function getLunarMonth11(yy: number, timeZone?: number): number {
   const off = jdFromDate(31, 12, yy) - 2415021
   const k = INT(off / 29.530588853)
   let nm = getNewMoonDay(k, timeZone)
@@ -118,7 +139,7 @@ function getLunarMonth11(yy: number, timeZone: number): number {
 }
 
 /** Offset (in months from month 11) of the leap month, for a 13-month year. */
-function getLeapMonthOffset(a11: number, timeZone: number): number {
+function getLeapMonthOffset(a11: number, timeZone?: number): number {
   const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5)
   let last = 0
   let i = 1
@@ -131,8 +152,16 @@ function getLeapMonthOffset(a11: number, timeZone: number): number {
   return i - 1
 }
 
-/** Gregorian → lunar. */
-export function solarToLunar(dd: number, mm: number, yy: number, timeZone = VN_TZ): LunarDate {
+/**
+ * Gregorian → lunar. With no explicit `timeZone`, applies the historical
+ * Vietnamese convention (+8 before 1968, +7 after).
+ */
+export function solarToLunar(
+  dd: number,
+  mm: number,
+  yy: number,
+  timeZone?: number
+): LunarDate {
   const dayNumber = jdFromDate(dd, mm, yy)
   const k = INT((dayNumber - 2415021.076998695) / 29.530588853)
   let monthStart = getNewMoonDay(k + 1, timeZone)
@@ -180,7 +209,7 @@ export function lunarToSolar(
   lunarMonth: number,
   lunarYear: number,
   lunarLeap = false,
-  timeZone = VN_TZ
+  timeZone?: number
 ): [number, number, number] | null {
   let a11: number, b11: number
   if (lunarMonth < 11) {
@@ -216,7 +245,7 @@ export function lunarMonthLength(
   lunarMonth: number,
   lunarYear: number,
   lunarLeap = false,
-  timeZone = VN_TZ
+  timeZone?: number
 ): number {
   const first = lunarToSolar(1, lunarMonth, lunarYear, lunarLeap, timeZone)
   if (!first) return 30

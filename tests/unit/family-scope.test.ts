@@ -5,14 +5,15 @@ describe('scopeOf', () => {
   it('treats the pages that read every family as merged', () => {
     expect(scopeOf('/home')).toBe('merged')
     expect(scopeOf('/feed')).toBe('merged')
-    expect(scopeOf('/search')).toBe('merged')
-    expect(scopeOf('/search?q=bao')).toBe('merged')
     expect(scopeOf('/lich-gio')).toBe('merged')
   })
 
   it('treats single-family workspaces as scoped', () => {
     expect(scopeOf('/tree')).toBe('scoped')
     expect(scopeOf('/people')).toBe('scoped')
+    // Search asks "who is in THIS family" — it does not span houses.
+    expect(scopeOf('/search')).toBe('scoped')
+    expect(scopeOf('/search?q=bao')).toBe('scoped')
     expect(scopeOf('/people/abc123')).toBe('scoped')
     expect(scopeOf('/map')).toBe('scoped')
     expect(scopeOf('/media')).toBe('scoped')
@@ -39,6 +40,7 @@ describe('sectionLabel', () => {
     expect(sectionLabel('/people/abc')).toBe('People')
     expect(sectionLabel('/media')).toBe('Photos')
     expect(sectionLabel('/tree')).toBe('Family tree')
+    expect(sectionLabel('/search?q=bao')).toBe('Search')
   })
 
   it('falls back for unknown sections', () => {

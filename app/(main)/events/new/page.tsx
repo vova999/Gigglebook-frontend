@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
@@ -17,13 +18,21 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  FuzzyDateField,
+  emptyFuzzyDate,
+  fuzzyDateToGramps,
+  type FuzzyDateValue,
+} from '@/components/forms/fuzzy-date-field'
 import { useCreateEvent } from '@/hooks/use-events'
 import { EVENT_TYPES } from '@/lib/api/events'
+import { createdHandle } from '@/lib/api/gramps-write'
+import { lunarStatedDate } from '@/lib/dates/fuzzy-date'
+import { lunarDateAttribute } from '@/lib/dates/lunar-attribute'
 
 const newEventSchema = z.object({
   type: z.string().min(1, 'Event type is required'),
   description: z.string().optional(),
-  date: z.string().optional(),
 })
 
 type NewEventFormData = z.infer<typeof newEventSchema>
@@ -46,35 +55,25 @@ export default function NewEventPage() {
   })
 
   const eventType = watch('type')
+  const [date, setDate] = React.useState<FuzzyDateValue>(emptyFuzzyDate)
 
   const onSubmit = async (data: NewEventFormData) => {
-    // Convert date string to Gramps Date object if provided
-    let dateObj = undefined
-    if (data.date) {
-      const dateStr = new Date(data.date)
-      dateObj = {
-        _class: 'Date' as const,
-        calendar: 0,
-        modifier: 0,
-        quality: 0,
-        dateval: [dateStr.getFullYear(), dateStr.getMonth() + 1, dateStr.getDate(), 0],
-        sortval: parseInt(data.date.replace(/-/g, '')),
-        text: dateStr.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
-      }
-    }
-
+    const stated = lunarStatedDate(date)
     const result = await createEventMutation.mutateAsync({
       type: data.type,
       description: data.description,
-      date: dateObj,
+      // The fuzzy field speaks both calendars and writes the correct
+      // day-first dateval; the hand-rolled object here used to be reversed.
+      date: fuzzyDateToGramps(date) ?? undefined,
+      // A lunar entry keeps the family's exact statement on the event.
+      ...(stated ? { attribute_list: [lunarDateAttribute(stated)] } : {}),
     })
 
     if ('data' in result && result.data) {
-      router.push(`/events/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/events/${handle}` : '/events')
     }
   }
 
@@ -137,11 +136,15 @@ export default function NewEventPage() {
               )}
             </div>
 
-            {/* Date */}
+            {/* Date — solar or lunar (âm lịch), fuzzy parts allowed */}
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
-              <Input id="date" type="date" {...register('date')} />
-              {errors.date && <p className="text-sm text-destructive">{errors.date.message}</p>}
+              <Label>Date</Label>
+              <FuzzyDateField
+                idPrefix="new-event"
+                value={date}
+                onChange={setDate}
+                disabled={isSubmitting}
+              />
             </div>
 
             {/* Actions */}

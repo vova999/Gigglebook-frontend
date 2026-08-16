@@ -5,7 +5,7 @@ import * as d3 from 'd3'
 import { BaseChartProps, PersonNode } from '../base/types'
 import { ROOT_RING } from '../base/palette'
 import { getTreePeople } from '@/lib/api/tree'
-import { getPersonName } from '../utils/tree-builder'
+import { getPersonName, getPersonImageUrl } from '../utils/tree-builder'
 import { relativeLabel } from '@/lib/tree/add-relative'
 
 // Default number of ancestor generations (rings) the fan renders beyond the root.
@@ -280,6 +280,7 @@ export function FanChart({
 
   const rootName = getPersonName(root, nameFormat)
   const rootDates = datesLine(yearOf(root.profile?.birth), yearOf(root.profile?.death))
+  const rootPhoto = getPersonImageUrl(root, 96)
 
   // The add form says "with Thanh Trinh" rather than "Family 2".
   const nameOf = (handle: string): string => {
@@ -428,14 +429,29 @@ export function FanChart({
             <clipPath id="fan-root-portrait">
               <circle cx={CX} cy={CY - 32} r={24} />
             </clipPath>
-            <image
-              href="/vietfam/placeholder-portrait.svg"
-              x={CX - 24}
-              y={CY - 32 - 25}
-              width={48}
-              clipPath="url(#fan-root-portrait)"
-              preserveAspectRatio="xMidYMin slice"
-            />
+            {/* The root's own photo when they have one. A Gramps thumbnail
+                is not square, so it fills the circle from its centre; the
+                placeholder keeps its own head-up framing. */}
+            {rootPhoto ? (
+              <image
+                href={rootPhoto}
+                x={CX - 24}
+                y={CY - 32 - 24}
+                width={48}
+                height={48}
+                clipPath="url(#fan-root-portrait)"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            ) : (
+              <image
+                href="/vietfam/placeholder-portrait.svg"
+                x={CX - 24}
+                y={CY - 32 - 25}
+                width={48}
+                clipPath="url(#fan-root-portrait)"
+                preserveAspectRatio="xMidYMin slice"
+              />
+            )}
             {/* The root's portrait ring carries their gender, like the ring
                 around the root card in every other view. */}
             <circle

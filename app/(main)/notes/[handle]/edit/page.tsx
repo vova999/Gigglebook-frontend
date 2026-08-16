@@ -1,7 +1,7 @@
 'use client'
 
 import { use } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -19,10 +19,24 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useNote, useUpdateNote } from '@/hooks/use-notes'
+import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { NoteFormSchema, type NoteForm, NoteTypeSchema } from '@/lib/schemas/note'
 import { getNoteIcon } from '@/lib/api/notes'
+import type { Note } from '@/types/models'
 
-const NOTE_TYPES = NoteTypeSchema.options
+/**
+ * The types to offer for a note that currently has `current`.
+ *
+ * Gramps accepts any type string and real trees are full of ones this list
+ * never had — "Name Note", "Source Reference Note", "Attribute Note". Such a
+ * note showed an EMPTY type selector, so saving any other field could only
+ * downgrade its type.
+ */
+function noteTypeOptions(current?: string): string[] {
+  const types: string[] = [...NoteTypeSchema.options]
+  if (current && !types.includes(current)) return [current, ...types]
+  return types
+}
 
 interface EditNotePageProps {
   params: Promise<{ handle: string }>
@@ -30,41 +44,7 @@ interface EditNotePageProps {
 
 export default function EditNotePage({ params }: EditNotePageProps) {
   const { handle } = use(params)
-  const router = useRouter()
   const { data: note, isLoading } = useNote(handle)
-  const updateNoteMutation = useUpdateNote()
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    setValue,
-    watch,
-  } = useForm<NoteForm>({
-    resolver: zodResolver(NoteFormSchema),
-    values: note
-      ? {
-          type: note.type || 'General',
-          text: note.text?.string || '',
-          format: (note.format || 'plain') as 'plain' | 'markdown' | 'styled',
-          private: note.private || false,
-        }
-      : undefined,
-  })
-
-  const noteType = watch('type')
-  const noteFormat = watch('format')
-  const isPrivate = watch('private')
-
-  const onSubmit = async (data: NoteForm) => {
-    const result = await updateNoteMutation.mutateAsync({
-      handle,
-      data,
-    })
-    if ('data' in result || !('error' in result)) {
-      router.push(`/notes/${handle}`)
-    }
-  }
 
   if (isLoading) {
     return (
@@ -95,6 +75,58 @@ export default function EditNotePage({ params }: EditNotePageProps) {
     )
   }
 
+  // The form is a separate component so it MOUNTS with the note already in
+  // hand: `defaultValues` is then simply correct, and the controlled type and
+  // format selectors no longer miss seeding that arrives after mount.
+  return <EditNoteForm note={note} handle={handle} />
+}
+
+function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
+  const router = useRouter()
+  const updateNoteMutation = useUpdateNote()
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+    setValue,
+    watch,
+  } = useForm<NoteForm>({
+    resolver: zodResolver(NoteFormSchema),
+    defaultValues: {
+      type: note.type || 'General',
+      text: note.text?.string || '',
+      // Gramps records `format` as an int — 0 flowed, 1 pre-formatted — so a
+      // pre-formatted note used to read back as the number 1, match no option
+      // and show the selector empty.
+      format: note.format === 1 ? 'styled' : 'plain',
+      private: note.private || false,
+    },
+  })
+
+  const isPrivate = watch('private')
+
+  const onSubmit = async (data: NoteForm) => {
+    // PUT replaces the note, so send the whole fetched object with these
+    // fields merged in — see `grampsUpdatePayload`. The text keeps its
+    // existing StyledText wrapper: only its `string` is edited here, and
+    // replacing the object would drop the inline tags that carry its links.
+    // `format` is an int on the wire — 0 flowed, 1 pre-formatted.
+    const result = await updateNoteMutation.mutateAsync({
+      handle,
+      data: grampsUpdatePayload(note, 'Note', {
+        type: data.type,
+        text: { ...note.text, _class: 'StyledText', string: data.text },
+        format: data.format === 'styled' ? 1 : 0,
+        private: data.private ?? false,
+      }),
+    })
+    if ('data' in result || !('error' in result)) {
+      router.push(`/notes/${handle}`)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -123,21 +155,30 @@ export default function EditNotePage({ params }: EditNotePageProps) {
             {/* Type */}
             <div className="space-y-2">
               <Label htmlFor="type">Type</Label>
-              <Select value={noteType} onValueChange={(value) => setValue('type', value)}>
-                <SelectTrigger id="type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {NOTE_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      <div className="flex items-center gap-2">
-                        <span>{getNoteIcon(type)}</span>
-                        <span>{type}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* `Controller`, not `watch` + `setValue`: a controlled Select is
+                  driven by the value React hands it, so it needs the field
+                  registered rather than read. */}
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger id="type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {noteTypeOptions(note.type).map((type) => (
+                        <SelectItem key={type} value={type}>
+                          <div className="flex items-center gap-2">
+                            <span>{getNoteIcon(type)}</span>
+                            <span>{type}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.type && (
                 <p className="text-sm text-destructive">{errors.type.message}</p>
               )}
@@ -146,16 +187,21 @@ export default function EditNotePage({ params }: EditNotePageProps) {
             {/* Format */}
             <div className="space-y-2">
               <Label htmlFor="format">Format</Label>
-              <Select value={noteFormat} onValueChange={(value) => setValue('format', value as any)}>
-                <SelectTrigger id="format">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="plain">Plain Text</SelectItem>
-                  <SelectItem value="markdown">Markdown</SelectItem>
-                  <SelectItem value="styled">Styled Text (Gramps)</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="format"
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger id="format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="plain">Plain Text</SelectItem>
+                      <SelectItem value="styled">Styled Text (Gramps)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.format && (
                 <p className="text-sm text-destructive">{errors.format.message}</p>
               )}

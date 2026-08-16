@@ -20,6 +20,7 @@ import {
 import { useCreateRepository } from '@/hooks/use-repositories'
 import { RepositoryFormSchema, type RepositoryForm, RepositoryTypeSchema } from '@/lib/schemas/repository'
 import { getRepositoryIcon } from '@/lib/api/repositories'
+import { createdHandle } from '@/lib/api/gramps-write'
 
 const REPOSITORY_TYPES = RepositoryTypeSchema.options
 
@@ -48,7 +49,10 @@ export default function NewRepositoryPage() {
   const onSubmit = async (data: RepositoryForm) => {
     const result = await createRepositoryMutation.mutateAsync(data)
     if ('data' in result && result.data) {
-      router.push(`/repositories/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/repositories/${handle}` : '/repositories')
     }
   }
 

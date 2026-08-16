@@ -20,6 +20,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { usePlaces } from '@/hooks/use-places'
+import { placeLabel, placeType } from '@/lib/api/places'
 
 export interface PlaceSelectorProps {
   value?: string // Place handle
@@ -50,7 +51,7 @@ export function PlaceSelector({
 
     const query = searchQuery.toLowerCase()
     return places.filter((place) => {
-      const name = place.name?.toLowerCase() || ''
+      const name = placeLabel(place).toLowerCase()
       const grampsId = place.gramps_id.toLowerCase()
       const code = place.code?.toLowerCase() || ''
       return name.includes(query) || grampsId.includes(query) || code.includes(query)
@@ -89,7 +90,7 @@ export function PlaceSelector({
             {selectedPlace ? (
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span>{selectedPlace.name}</span>
+                <span>{placeLabel(selectedPlace)}</span>
                 {selectedPlace.code && (
                   <span className="text-xs text-muted-foreground">({selectedPlace.code})</span>
                 )}
@@ -141,11 +142,11 @@ export function PlaceSelector({
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
                         <div>
-                          <div className="font-medium">{place.name}</div>
+                          <div className="font-medium">{placeLabel(place)}</div>
                           <div className="text-xs text-muted-foreground">
                             {place.gramps_id}
                             {place.code && ` • ${place.code}`}
-                            {place.type && ` • ${place.type}`}
+                            {placeType(place) && ` • ${placeType(place)}`}
                           </div>
                         </div>
                       </div>

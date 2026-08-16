@@ -23,7 +23,6 @@ import {
   FuzzyDateField,
   emptyFuzzyDate,
   fuzzyDateToGramps,
-  fuzzyDateFromGramps,
   type FuzzyDateValue,
 } from '@/components/forms/fuzzy-date-field'
 import { PlaceField, placeLabel } from '@/components/forms/place-field'
@@ -32,22 +31,39 @@ import { useUpdatePerson } from '@/hooks/use-people'
 import { vitalEventHandle, type VitalKind } from '@/lib/people/edit-events'
 import { fetchEvent, saveVitalEvent } from '@/lib/api/vital-events'
 import type { PlaceValue } from '@/lib/api/person-create'
+import { lunarStatedDate } from '@/lib/dates/fuzzy-date'
+import { eventDateSeed } from '@/lib/dates/lunar-attribute'
+import { lunarMismatchHint } from '@/lib/dates/lunar'
+import type { LunarDate } from '@/lib/home/amlich'
 import { EditSection } from './section'
-import type { Person, Place } from '@/types/models'
+import type { Person } from '@/types/models'
 
 interface VitalFields {
   date: FuzzyDateValue
   place: PlaceValue | undefined
   /** The recorded date, when it's a shape the field must not overwrite. */
   complexDate: string | null
+  /** A stored lunar date that no longer matches the solar record. */
+  conflict: LunarDate | null
 }
 
-const emptyFields: VitalFields = { date: emptyFuzzyDate, place: undefined, complexDate: null }
+const emptyFields: VitalFields = {
+  date: emptyFuzzyDate,
+  place: undefined,
+  complexDate: null,
+  conflict: null,
+}
 
 /** Loads one vital event and keeps form state seeded from it until the user types. */
 function useVitalFields(person: Person, which: VitalKind, dirty: boolean) {
   const handle = vitalEventHandle(person, which)
-  const { data: places = [] } = usePlaces()
+  // No `= []` default: the place list is undefined until it lands, and a
+  // default would mint a NEW array every render. That array is a dependency of
+  // the seeding effect below, which sets state with a fresh object — so the
+  // effect would re-run, re-render, mint another array, forever. React kills
+  // that at 50 deep with "Maximum update depth exceeded" (#185). undefined and
+  // the query's array are both stable references; a literal is not.
+  const { data: places } = usePlaces()
 
   const eventQuery = useQuery({
     queryKey: ['event', handle],
@@ -64,19 +80,41 @@ function useVitalFields(person: Person, which: VitalKind, dirty: boolean) {
       setFields(emptyFields)
       return
     }
-    const from = fuzzyDateFromGramps(event.date)
+    const seed = eventDateSeed(event)
+    const from = seed.from
     const recordedPlace = typeof event.place === 'string' ? event.place : ''
+    // Until the list lands the raw handle stands in for the label; the effect
+    // below fills in the real name once it does.
     const known = recordedPlace
-      ? (places as Place[]).find((place) => place.handle === recordedPlace)
+      ? places?.find((place) => place.handle === recordedPlace)
       : undefined
     setFields({
       date: from.kind === 'simple' ? from.value : emptyFuzzyDate,
       complexDate: from.kind === 'complex' ? from.display : null,
+      conflict: seed.conflict,
       place: recordedPlace
         ? { kind: 'existing', handle: recordedPlace, label: known ? placeLabel(known) : recordedPlace }
         : undefined,
     })
   }, [eventQuery.data, places, dirty])
+
+  // Naming the place someone is already looking at is not an edit, so it must
+  // not be gated on `dirty` the way seeding is. The fields go live as soon as
+  // the EVENT loads, so anyone who types before the (separate, often slower)
+  // places list arrives used to freeze the seeding effect for good and stare
+  // at a 27-character handle where the place name belongs, until they saved.
+  // Only the label is touched here — the handle is what gets written either
+  // way, so this is a display repair and can never alter what is saved.
+  React.useEffect(() => {
+    if (!places) return
+    setFields((current) => {
+      const place = current.place
+      if (!place || place.kind !== 'existing' || place.label !== place.handle) return current
+      const known = places.find((candidate) => candidate.handle === place.handle)
+      if (!known) return current
+      return { ...current, place: { ...place, label: placeLabel(known) } }
+    })
+  }, [places])
 
   return {
     handle,
@@ -108,12 +146,20 @@ function VitalFieldsRow({
           flattening it. Change it in Gramps desktop; the place below is still editable.
         </p>
       ) : (
-        <FuzzyDateField
-          idPrefix={`edit-${which}`}
-          value={fields.date}
-          onChange={(date) => onChange({ ...fields, date })}
-          disabled={disabled}
-        />
+        <>
+          <FuzzyDateField
+            idPrefix={`edit-${which}`}
+            value={fields.date}
+            onChange={(date) => onChange({ ...fields, date })}
+            disabled={disabled}
+          />
+          {fields.conflict && (
+            <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              {lunarMismatchHint(fields.conflict)}
+            </p>
+          )}
+        </>
       )}
       <PlaceField
         value={fields.place}
@@ -152,11 +198,23 @@ export function VitalEventsSection({
     set(value)
   }
 
-  /** What this vital's save should write: complex dates are left alone. */
-  const editsOf = (fields: VitalFields) => ({
-    date: fields.complexDate ? undefined : (fuzzyDateToGramps(fields.date) ?? null),
-    place: fields.place ?? null,
-  })
+  /**
+   * What this vital's save should write: complex dates are left alone. The
+   * stated lunar attribute follows the entry mode — a lunar entry writes it,
+   * a solar entry removes it, EXCEPT when the stored statement already
+   * disagrees with the solar record (`conflict`): then an edit that stays in
+   * solar mode leaves the family's statement untouched rather than silently
+   * deleting it.
+   */
+  const editsOf = (fields: VitalFields) => {
+    if (fields.complexDate) return { date: undefined, place: fields.place ?? null }
+    const stated = lunarStatedDate(fields.date)
+    return {
+      date: fuzzyDateToGramps(fields.date) ?? null,
+      lunar: stated ?? (fields.conflict ? undefined : null),
+      place: fields.place ?? null,
+    }
+  }
 
   const save = async () => {
     if (saving) return
@@ -190,6 +248,8 @@ export function VitalEventsSection({
         toast.success('Life events saved')
       }
       queryClient.invalidateQueries({ queryKey: ['event'] })
+      // The profile page reads vital events through useEvent (['events', h]).
+      queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['places'] })
       setDirty(false)
     } catch (err) {

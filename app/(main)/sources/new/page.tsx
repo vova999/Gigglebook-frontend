@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useCreateSource } from '@/hooks/use-sources'
 import { SourceFormSchema, type SourceForm } from '@/lib/schemas/source'
+import { createdHandle } from '@/lib/api/gramps-write'
 
 export default function NewSourcePage() {
   const router = useRouter()
@@ -40,7 +41,10 @@ export default function NewSourcePage() {
   const onSubmit = async (data: SourceForm) => {
     const result = await createSourceMutation.mutateAsync(data)
     if ('data' in result && result.data) {
-      router.push(`/sources/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/sources/${handle}` : '/sources')
     }
   }
 

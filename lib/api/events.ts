@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import { describeRecordedDate } from '@/lib/dates/fuzzy-date'
 import type { Event } from '@/types/models'
 import type { ApiResponse, ApiError } from '@/types/api'
 
@@ -65,11 +66,13 @@ export async function deleteEvent(handle: string): Promise<ApiResponse<void> | A
 }
 
 /**
- * Format event date for display
+ * Format event date for display. `date.text` is only set when someone typed
+ * a free-text date; dates written by the app's own forms carry a dateval,
+ * so those are described from the parts.
  */
 export function formatEventDate(event: Event): string {
   if (!event.date) return 'Unknown date'
-  return event.date.text || 'Unknown date'
+  return event.date.text || describeRecordedDate(event.date) || 'Unknown date'
 }
 
 /**

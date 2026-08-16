@@ -35,12 +35,32 @@ feed social instead of a bulletin board, and the multi-tree switcher badges
 - social: notification rows on reply/heart/mention, `GET /v1/me/notifications`
 - frontend: swap the mock delegation for real calls
 
-### 3. Lunar giỗ (âm lịch) — **M**
-`lib/home/gio.ts` computes **solar** anniversaries only; traditional giỗ
-follows the lunar calendar. The code honestly defers rather than fabricating
-lunar phrases — but for the app's soul feature, this is the most meaningful
-single improvement. Needs an amlich (Vietnamese lunisolar) conversion,
-pure-client, well-tested against known dates.
+### 3. Lunar giỗ (âm lịch) — **done, then widened to the whole app**
+`lib/home/amlich.ts` (Hồ Ngọc Đức's algorithm) powers giỗ in
+`lib/home/gio.ts`. It applies the HISTORICAL timezone convention — UTC+8
+before 1968, UTC+7 after (decree 121/CP; the Tết Mậu Thân North/South
+split) — verified against published Tết dates 1930–1969; a flat +7 mis-read
+~4% of pre-1968 days, whole months at a time. The lunar calendar reaches
+everywhere dates live: the shared fuzzy date field takes lunar entry
+(Solar/Lunar toggle, leap months, converted to the Gregorian date Gramps
+stores), and full dates echo their lunar reading with the can-chi year
+("Lunar 20/3 Ất Mão") on person profiles, the tree panel and event pages.
+
+A date ENTERED in lunar mode also keeps the family's exact statement on the
+event as a `Lunar date` attribute (`lib/dates/lunar-attribute.ts`) —
+provenance a conversion-convention change can never silently move. The
+stated date outranks derivation on the giỗ altar and in display; the editor
+seeds from it, removes it on a solar overwrite, and flags (without ever
+deleting) a statement that stops matching a solar date edited elsewhere.
+Still open: yearless lunar dates ("giỗ 20/3 âm lịch, year unknown") have no
+solar equivalent and cannot be recorded yet.
+
+All calendar vocabulary lives in `lib/dates/lunar.ts` behind the
+`lib/i18n/locale` seam, so it follows the app's language: English reads
+"Solar"/"Lunar" and "Month 6 (leap)", Vietnamese reads "DL"/"ÂL" and
+"Tháng 6 nhuận". Only the can-chi year names stay untranslated — they are
+proper names. Filling in the `vi` column of `SUPPORTED_LOCALES` now flips
+the whole calendar layer, giỗ tags included.
 
 ### 4. Giỗ offerings & attendees for real — **M**
 The Altar card's interactive heart — who's bringing what, open slots,
@@ -95,7 +115,7 @@ house its own labels). Do after the multi-tree arc so strings are written
 once.
 
 ### 12. Media detail page — **S**
-Search hits for media route to the list (`search-client.tsx:152`) because no
+Search hits for media route to the list (`search-client.tsx:134`) because no
 detail page exists.
 
 ### 13. Family onboarding story — **S** (docs + small UX)

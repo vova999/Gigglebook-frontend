@@ -26,18 +26,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { usePlaces } from '@/hooks/use-places'
 import type { PlaceValue } from '@/lib/api/person-create'
-import type { Place } from '@/types/models'
+import { placeLabel } from '@/lib/api/places'
 
-/** The API serialises Place.name as a PlaceName object; older rows may carry a bare string. */
-export const placeLabel = (place: Place): string => {
-  const name = place.name as unknown
-  if (typeof name === 'string' && name) return name
-  if (name && typeof name === 'object' && 'value' in name) {
-    const value = (name as { value?: string }).value
-    if (value) return value
-  }
-  return place.gramps_id
-}
+// Re-exported so existing importers keep working; the helper itself now lives
+// with the rest of the place accessors in lib/api/places.
+export { placeLabel }
 
 export interface PlaceFieldProps {
   value?: PlaceValue

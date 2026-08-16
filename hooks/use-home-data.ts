@@ -10,15 +10,24 @@ import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api/client'
 import { peopleApi, getPersonName } from '@/lib/api/people'
 import { extractYMD, extractYear } from '@/lib/home/gramps-dates'
+import { statedLunarOf } from '@/lib/dates/lunar-attribute'
 import { deriveGioCandidates, type DeathRecord, type GioCandidate } from '@/lib/home/gio'
 import { deriveQuietTodos, type QuietTodo } from '@/lib/home/quiet-todo'
 import type { Person } from '@/types/models'
 
-/** One cached fetch of the whole (family-sized) people list. */
+/**
+ * One cached fetch of the whole (family-sized) people list.
+ *
+ * No `pageSize`: `getPeople` now pairs a page size with `page=1`, so asking
+ * for 500 is a real cap rather than the no-op the server used to make of it.
+ * Every consumer below reads the list as if it were the whole tree — a cap
+ * would silently reduce giỗ candidates, the composer's person tagger and the
+ * handle→name map to an arbitrary first slice, with no error anywhere.
+ */
 export function useAllPeopleForHome() {
   return useQuery({
     queryKey: ['people', 'home-all'],
-    queryFn: () => peopleApi.getPeople({ pageSize: 500 }),
+    queryFn: () => peopleApi.getPeople(),
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -67,6 +76,7 @@ interface RawEvent {
   handle?: string
   date?: unknown
   type?: unknown
+  attribute_list?: unknown
   backlinks?: { person?: string[] }
   profile?: {
     type?: string
@@ -88,7 +98,7 @@ function useDeathRecords() {
     queryKey: ['events', 'deaths-raw'],
     queryFn: async () => {
       const response = await apiClient.get<RawEvent[]>(
-        '/api/events/?keys=handle,date,type,backlinks&backlinks=1&pagesize=2000'
+        '/api/events/?keys=handle,date,type,attribute_list,backlinks&backlinks=1&pagesize=2000'
       )
       if ('data' in response && Array.isArray(response.data)) {
         return response.data
@@ -123,6 +133,7 @@ function useDeathRecords() {
         y: ymd.y,
         m: ymd.m,
         d: ymd.d,
+        statedLunar: statedLunarOf(event.attribute_list),
       })
     }
     return result

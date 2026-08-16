@@ -2,10 +2,10 @@
  * Open ALL the account's families at once.
  *
  * Signing in should end on the merged Home with every family readable — not
- * on a pick-one-to-continue gate (docs/MULTI_TREE_DESIGN.md: "lookups
- * merge"). This walks the account's memberships and mints a house session
- * for each one that has no local session yet, so the merged surfaces (home,
- * feed, search, lịch giỗ) see everything immediately.
+ * on a pick-one-to-continue gate. This walks the account's memberships and
+ * mints a house session for each one that has no local session yet, so the
+ * merged surfaces (home, feed, lịch giỗ) see everything immediately, and
+ * switching into any scoped family costs no second sign-in.
  *
  * Mints run sequentially: each one is a Gramps login behind the scenes, and
  * the Gramps token endpoint rate-limits per client. Existing sessions are

@@ -9,6 +9,7 @@ import { getPersonName } from '@/lib/api/people'
 import { ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { touchHouse, type HouseSession } from '@/lib/auth/sessions'
 import { extractYMD } from '@/lib/home/gramps-dates'
+import { statedLunarOf } from '@/lib/dates/lunar-attribute'
 import type { DeathRecord, GioCandidate } from '@/lib/home/gio'
 import type { Person } from '@/types/models'
 
@@ -30,6 +31,7 @@ function isDeathType(type: unknown): boolean {
 interface RawEvent {
   date?: unknown
   type?: unknown
+  attribute_list?: unknown
   backlinks?: { person?: string[] }
 }
 
@@ -83,7 +85,7 @@ export async function fetchHouseDeathRecords(house: HouseSession): Promise<Death
   const [events, people] = await Promise.all([
     houseGet<RawEvent[]>(
       house,
-      '/api/events/?keys=date,type,backlinks&backlinks=1&pagesize=2000',
+      '/api/events/?keys=date,type,attribute_list,backlinks&backlinks=1&pagesize=2000',
       token
     ),
     houseGet<Person[]>(house, '/api/people/?keys=handle,profile,primary_name&pagesize=2000', token),
@@ -103,7 +105,14 @@ export async function fetchHouseDeathRecords(house: HouseSession): Promise<Death
     if (!personHandle) continue
     const name = nameOf.get(personHandle)
     if (!name) continue
-    records.push({ personHandle, name, y: ymd.y, m: ymd.m, d: ymd.d })
+    records.push({
+      personHandle,
+      name,
+      y: ymd.y,
+      m: ymd.m,
+      d: ymd.d,
+      statedLunar: statedLunarOf(event.attribute_list),
+    })
   }
 
   touchHouse(house.id)

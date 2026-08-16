@@ -1,7 +1,7 @@
 'use client'
 
 import '@/app/vietfam.css'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -12,6 +12,7 @@ import { DescendantChart } from '@/components/charts/descendant/DescendantChart'
 import { FanChart } from '@/components/charts/fan/FanChart'
 import { PersonSelector } from '@/components/forms/person-selector'
 import { usePeople } from '@/hooks/use-people'
+import { isGrampsId, peopleApi } from '@/lib/api/people'
 import { useHouses } from '@/hooks/use-houses'
 import { useHomePerson } from '@/hooks/use-home-person'
 import { pickRootPerson } from '@/lib/tree/root-person'
@@ -28,6 +29,13 @@ export default function TreePage() {
   const searchParams = useSearchParams()
   const [view, setView] = useState<TreeView>('family')
   const [rootPersonId, setRootPersonId] = useState<string | null>(null)
+  // A `?person=` handle is being translated into a Gramps ID. The root is
+  // legitimately unset meanwhile, and that must read as "loading", not as
+  // "nobody chose a root" — see the canvas below.
+  const [resolvingRoot, setResolvingRoot] = useState(false)
+  // Bumped every time the reader picks a root themselves, so an in-flight
+  // `?person=` lookup can tell that it has been overtaken.
+  const rootChoice = useRef(0)
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [treeSettings, setTreeSettings] = useState<TreeSettings>(DEFAULT_TREE_SETTINGS)
@@ -46,27 +54,77 @@ export default function TreePage() {
     setTreeSettings(getTreeSettings())
   }, [])
 
-  const { totalCount } = usePeople({ pageSize: 1 })
+  // Only the count is wanted here, so ask for a single row and read the
+  // total off the header — not the whole tree.
+  const { totalCount } = usePeople({ page: 1, pageSize: 1 })
   // Your place in this family: the saved home person, else whoever you
   // claimed. Arrives a beat after mount, hence the second effect below.
   const home = useHomePerson()
   const { activeId } = useHouses()
 
   // Explicit navigation wins and is settled at mount: ?person / ?view.
+  //
+  // `?person=` is a Gramps ID, but a bookmark or an older link can carry a
+  // handle — and the charts' filter rules return nothing at all for one, so
+  // the tree would say "No data found for this person" about someone who
+  // plainly exists. Translate it first.
+  //
+  // One effect, not two: seeding the raw ref and correcting it afterwards
+  // mounted the chart on an unresolvable root, so every handle link paid for
+  // a doomed fetch and a full remount, and flashed the error chart whenever
+  // that fetch won the race. An ID needs no request and is set at once; a
+  // handle leaves the root unset (the "choose someone" state) for the one
+  // request it takes to translate.
   useEffect(() => {
     const personParam = searchParams.get('person')
     const viewParam = searchParams.get('view') as TreeView | null
     if (viewParam === 'family' || viewParam === 'ancestor' || viewParam === 'descendant' || viewParam === 'fan') setView(viewParam)
-    if (personParam) setRootPersonId(personParam)
+    if (!personParam) {
+      setResolvingRoot(false)
+      return
+    }
+    if (isGrampsId(personParam)) {
+      setResolvingRoot(false)
+      setRootPersonId(personParam)
+      return
+    }
+    let cancelled = false
+    // Whoever the reader picks WHILE this is in flight outranks the URL. The
+    // cleanup below can't cover that on its own: `pushUrl` navigates with
+    // `history.replaceState`, so choosing a root does not necessarily
+    // re-run this effect to cancel it, and the late reply would otherwise
+    // yank the chart back to the person named in the URL.
+    const pick = rootChoice.current
+    setResolvingRoot(true)
+    peopleApi
+      .grampsIdFor(personParam)
+      // A lookup that fails outright still has to open on someone: fall back
+      // to the raw ref so the chart's own not-found path reports it, rather
+      // than leaving the page permanently empty.
+      .catch(() => personParam)
+      .then((grampsId) => {
+        if (cancelled) return
+        setResolvingRoot(false)
+        if (rootChoice.current !== pick) return
+        setRootPersonId(grampsId)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [searchParams])
 
   // Nobody named in the URL → open the tree on you. Guarded by `rootPersonId`
   // so a claim resolving late can never yank the chart out from under a
   // person who has already chosen a root themselves.
+  //
+  // `?person=` is deliberately NOT passed through to `pickRootPerson` here,
+  // even though it outranks both of these: the effect above owns that case,
+  // and while it is translating a handle the root is legitimately still unset.
+  // Reading the param here would set the chart to the untranslated ref in the
+  // very window that effect exists to avoid.
   useEffect(() => {
-    if (rootPersonId) return
+    if (rootPersonId || searchParams.get('person')) return
     const choice = pickRootPerson({
-      url: searchParams.get('person'),
       stored: home.source === 'setting' ? home.grampsId : null,
       claimed: home.source === 'claim' ? home.grampsId : null,
     })
@@ -82,6 +140,7 @@ export default function TreePage() {
 
   const handleSetRoot = (grampsId?: string) => {
     if (!grampsId) return
+    rootChoice.current += 1
     setRootPersonId(grampsId)
     setSelectedPersonId(null)
     pushUrl(grampsId, view)
@@ -226,8 +285,9 @@ export default function TreePage() {
 
         {!rootPersonId ? (
           // Don't flash "choose a root person" at someone who has claimed —
-          // their own record is a beat away.
-          home.isLoading ? (
+          // their own record is a beat away — nor at someone who followed a
+          // link naming the person, while we turn their handle into an id.
+          home.isLoading || resolvingRoot ? (
             <Resolving />
           ) : (
             <EmptyState onPick={handleSetRoot} familyId={activeId} />

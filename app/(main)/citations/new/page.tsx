@@ -20,6 +20,7 @@ import {
 import { SourceSelector } from '@/components/forms/source-selector'
 import { useCreateCitation } from '@/hooks/use-citations'
 import { CitationFormSchema, type CitationForm } from '@/lib/schemas/citation'
+import { createdHandle } from '@/lib/api/gramps-write'
 
 // Confidence level labels
 const CONFIDENCE_LABELS: Record<number, string> = {
@@ -58,7 +59,10 @@ export default function NewCitationPage() {
   const onSubmit = async (data: CitationForm) => {
     const result = await createCitationMutation.mutateAsync(data)
     if ('data' in result && result.data) {
-      router.push(`/citations/${result.data.handle}`)
+      // A create answers with the committed transaction, not the new
+      // object — see `createdHandle`.
+      const handle = createdHandle(result.data)
+      router.push(handle ? `/citations/${handle}` : '/citations')
     }
   }
 

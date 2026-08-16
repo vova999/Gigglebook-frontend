@@ -2,8 +2,10 @@
  * Giỗ (death anniversary) derivation from Gramps death dates.
  *
  * Anniversaries follow the LUNAR calendar (âm lịch), as tradition does: the
- * death date is converted to its lunar date once, and each year's observance
- * (chính kỵ) is that lunar day/month mapped back onto the solar calendar.
+ * death's lunar date — the one the family STATED when it was entered in
+ * lunar mode (see lib/dates/lunar-attribute), or else the one derived from
+ * the solar record — anchors each year's observance (chính kỵ), mapped back
+ * onto the solar calendar.
  * Conventions applied:
  *   · a death in a leap (nhuận) month is observed in the main month;
  *   · lunar day 30 clamps to 29 in years where that month has 29 days.
@@ -13,6 +15,12 @@
  */
 
 import { lunarMonthLength, lunarToSolar, solarToLunar, type LunarDate } from './amlich'
+import { calendarName, lunarDateLabel } from '@/lib/dates/lunar'
+import { getLocale, pick, type Locale } from '@/lib/i18n/locale'
+
+// Re-exported so the giỗ surfaces keep one import for their labels; the
+// implementation now lives with the rest of the lunar vocabulary.
+export { lunarDateLabel } from '@/lib/dates/lunar'
 
 export interface DeathRecord {
   personHandle: string
@@ -21,6 +29,12 @@ export interface DeathRecord {
   y: number
   m: number
   d: number
+  /**
+   * The lunar death date as the family stated it (the event's 'Lunar date'
+   * attribute), when one is stored. A stated date anchors the giỗ directly,
+   * outranking derivation from the solar date.
+   */
+  statedLunar?: LunarDate | null
 }
 
 export interface GioCandidate {
@@ -96,7 +110,10 @@ export function deriveGioCandidates(
     }
 
     let calendar: 'lunar' | 'solar' = 'lunar'
-    let lunar: LunarDate | null = solarToLunar(record.d, record.m, record.y)
+    // The family's stated lunar date governs when one exists; derivation
+    // from the solar record is the fallback.
+    let lunar: LunarDate | null =
+      record.statedLunar ?? solarToLunar(record.d, record.m, record.y)
     let nextDate: Date | null = null
     let nextLunarYear: number | null = null
 
@@ -168,27 +185,38 @@ const MONTH_SHORT = [
   'Dec',
 ]
 
-/** "22 May" — solar date label for the altar header. */
-export function solarDateLabel(date: Date): string {
-  return `${date.getDate()} ${MONTH_SHORT[date.getMonth()]}`
+/** "22 May" / "22/5" — solar date label for the altar header. */
+const SOLAR_DATE: Record<Locale, (date: Date) => string> = {
+  en: (date) => `${date.getDate()} ${MONTH_SHORT[date.getMonth()]}`,
+  vi: (date) => `${date.getDate()}/${date.getMonth() + 1}`,
 }
 
-/** "12/8 ÂL" — lunar day/month label. Leap months get "nhuận". */
-export function lunarDateLabel(lunar: LunarDate): string {
-  return `${lunar.day}/${lunar.month}${lunar.leap ? ' nhuận' : ''} ÂL`
+export function solarDateLabel(date: Date, locale: Locale = getLocale()): string {
+  return pick(SOLAR_DATE, locale)(date)
 }
 
 /**
  * The calendar tag for a candidate's date line: the lunar date when we have
- * one, or an honest "solar" marker on the fallback path.
+ * one, or an honest solar marker on the fallback path. Both come from the
+ * shared label layer, so the tag speaks the app's language rather than
+ * dropping "12/8 ÂL" into an English line beside "28th remembrance".
  */
-export function calendarTag(candidate: GioCandidate): string {
+export function calendarTag(candidate: GioCandidate, locale: Locale = getLocale()): string {
   return candidate.calendar === 'lunar' && candidate.lunar
-    ? lunarDateLabel(candidate.lunar)
-    : 'solar'
+    ? lunarDateLabel(candidate.lunar, locale)
+    : calendarName('solar', locale)
 }
 
-/** "T.5" — Vietnamese-style month tag for the giỗ-ahead rail. */
-export function monthTag(date: Date): string {
-  return `T.${date.getMonth() + 1}`
+/**
+ * The month under the day number in the giỗ-ahead rail. "T.5" is short for
+ * "Tháng 5" and means nothing to an English reader, so it is the Vietnamese
+ * form — English gets the month's own abbreviation.
+ */
+const MONTH_TAG: Record<Locale, (date: Date) => string> = {
+  en: (date) => MONTH_SHORT[date.getMonth()] ?? '',
+  vi: (date) => `T.${date.getMonth() + 1}`,
+}
+
+export function monthTag(date: Date, locale: Locale = getLocale()): string {
+  return pick(MONTH_TAG, locale)(date)
 }

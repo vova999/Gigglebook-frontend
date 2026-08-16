@@ -12,6 +12,8 @@
  */
 
 import type { GrampsDateValue } from '@/lib/api/person-create'
+import type { LunarDate } from '@/lib/home/amlich'
+import { upsertLunarAttribute } from '@/lib/dates/lunar-attribute'
 
 export interface EventRefLike {
   _class?: string
@@ -60,12 +62,14 @@ export interface VitalEventEdits {
   date?: GrampsDateValue | null
   /** New place handle; null clears; undefined leaves it alone. */
   place?: string | null
+  /** Stated lunar date; null removes the attribute; undefined leaves it alone. */
+  lunar?: LunarDate | null
 }
 
 /**
- * The event with only date and place rewritten. Every other key — type,
- * description, citations, media — is carried through untouched, because
- * `PUT /api/events/{handle}` replaces the row.
+ * The event with only date, place and the stated lunar attribute rewritten.
+ * Every other key — type, description, citations, media — is carried
+ * through untouched, because `PUT /api/events/{handle}` replaces the row.
  */
 export function withEditedEvent<E extends Record<string, unknown>>(
   event: E,
@@ -79,6 +83,11 @@ export function withEditedEvent<E extends Record<string, unknown>>(
   if (edits.place !== undefined) {
     if (edits.place === null) delete next.place
     else next.place = edits.place
+  }
+  if (edits.lunar !== undefined) {
+    const attributes = upsertLunarAttribute(next.attribute_list, edits.lunar)
+    if (attributes.length) next.attribute_list = attributes
+    else delete next.attribute_list
   }
   return next as E
 }

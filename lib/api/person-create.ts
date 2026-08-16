@@ -19,6 +19,8 @@
 
 import { apiClient } from './client'
 import { createdIn, unwrap, type TransactionRecord } from './transactions'
+import { lunarDateAttribute } from '@/lib/dates/lunar-attribute'
+import type { LunarDate } from '@/lib/home/amlich'
 import type { GenderCode } from '@/lib/people/gender'
 
 export interface CreatedPerson {
@@ -45,6 +47,8 @@ export interface GrampsDateValue {
 export interface LifeEventInput {
   date?: GrampsDateValue
   place?: PlaceValue
+  /** The lunar date as the family stated it, when entered in lunar mode. */
+  lunar?: LunarDate
 }
 
 export interface DetailedPersonInput {
@@ -132,6 +136,7 @@ export function buildPersonObjects(
       handle,
       type,
       ...(life?.date ? { date: life.date } : {}),
+      ...(life?.lunar ? { attribute_list: [lunarDateAttribute(life.lunar)] } : {}),
       ...(place ? { place } : {}),
       private: isPrivate,
     })

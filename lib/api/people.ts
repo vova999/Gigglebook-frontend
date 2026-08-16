@@ -11,6 +11,28 @@ import type { Person, PersonProfile } from '@/types/models'
 import type { PaginatedResponse } from '@/types/api'
 
 /**
+ * Is this reference a Gramps ID ("I2206", "P0002") rather than a handle?
+ *
+ * Deliberately a test for the ID and not for the handle: the set of valid
+ * handles varies with how a tree was created, while an ID is always a short
+ * prefix plus a number. Skipping the test the other way round is what broke
+ * the tree — see `grampsIdFor`.
+ *
+ * The bound on the prefix is what makes it safe, and it is not arbitrary.
+ * Measured over every object in a real 10,627-object tree, an unbounded
+ * `[A-Za-z]+\d+` claims ten genuine handles ("KKCKQCSXWETLKEO307" — base-36,
+ * all letters but the last), each of which would then skip translation and
+ * fail exactly as before. At four letters there are no such collisions, and
+ * real IDs there run one letter plus four or seven digits.
+ *
+ * Erring toward `false` is free: an unrecognised ID costs one lookup that
+ * 404s and hands the ref back unchanged. Erring toward `true` is a bug.
+ */
+export function isGrampsId(ref: string): boolean {
+  return /^[A-Za-z]{1,4}\d{1,10}$/.test(ref)
+}
+
+/**
  * People API endpoints
  */
 export const peopleApi = {
@@ -20,19 +42,30 @@ export const peopleApi = {
   getPeople: async (params?: {
     page?: number
     pageSize?: number
-    query?: string
     sort?: string
   }): Promise<{ data: Person[]; totalCount: number }> => {
     const queryParams = new URLSearchParams()
 
-    if (params?.page) queryParams.set('page', params.page.toString())
-    if (params?.pageSize) queryParams.set('pagesize', params.pageSize.toString())
+    // Gramps paginates only when BOTH `page` and `pagesize` are present:
+    // `pagesize` on its own is ignored and the ENTIRE tree comes back. So a
+    // caller asking for a page size gets page 1 unless it says otherwise —
+    // otherwise the limit is silently inert. Omit both to fetch everyone on
+    // purpose; `totalCount` comes from the X-Total-Count header either way.
+    if (params?.pageSize) {
+      queryParams.set('pagesize', params.pageSize.toString())
+      queryParams.set('page', (params.page ?? 1).toString())
+    } else if (params?.page) {
+      queryParams.set('page', params.page.toString())
+    }
     if (params?.sort) queryParams.set('sort', params.sort)
 
-    // Always include basic profile data for names - matching gramps-web exactly
+    // Always include basic profile data for names - matching gramps-web exactly.
+    // `media_list` rides along so the list can show each person's portrait —
+    // it is the smallest of the reference lists (about 18 bytes a head, 4% of
+    // this response) and the only one anything here draws.
     queryParams.set('locale', 'en')
     queryParams.set('profile', 'self')
-    queryParams.set('keys', 'gramps_id,profile,change,handle')
+    queryParams.set('keys', 'gramps_id,profile,change,handle,media_list')
 
     const endpoint = `/api/people/?${queryParams.toString()}`
     const response = await apiClient.get<Person[]>(endpoint)
@@ -131,6 +164,39 @@ export const peopleApi = {
       if (found) return found
       throw error
     }
+  },
+
+  /**
+   * The Gramps ID for whatever a URL happened to carry.
+   *
+   * The tree addresses people by Gramps ID — its charts resolve their root
+   * through Gramps filter rules (`DegreesOfSeparation`, `IsLessThanNth…`),
+   * which accept nothing else and return an empty set for a handle. But most
+   * links hold a handle, because that is what person routes are keyed by.
+   *
+   * Only a ref that is NOT already an ID costs a request — see `isGrampsId`,
+   * which tests the ID's shape rather than the handle's. Testing for a handle
+   * was the wrong way round: handles are not reliably long lowercase hex (a
+   * tree imported from desktop Gramps carries short base-36 ones such as
+   * "004KQCGYT27EEPQHK"), so a real handle that failed the test was passed
+   * through untranslated and the tree announced "No data found for this
+   * person" about someone who plainly exists.
+   *
+   * A genuine miss returns the ref for the caller's own not-found path to
+   * report. A transient failure — network blip, 401 mid-refresh, 5xx —
+   * THROWS, because reporting one of those as "no such person" is the same
+   * bug wearing a different hat.
+   */
+  grampsIdFor: async (ref: string): Promise<string> => {
+    if (isGrampsId(ref)) return ref
+
+    const response = await apiClient.get<Person>(`/api/people/${ref}?keys=gramps_id`)
+    if ('data' in response && response.data) return response.data.gramps_id || ref
+    // Not a handle after all (an ID with an unusual prefix, or a stale link):
+    // hand it back and let the chart report it.
+    const code = 'code' in response ? response.code : undefined
+    if (code === 404 || code === 422) return ref
+    throw new Error(response.error || 'Could not look up that person')
   },
 
   /**
