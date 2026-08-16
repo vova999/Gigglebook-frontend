@@ -65,7 +65,11 @@ describe('withVitalEventRef', () => {
 })
 
 describe('withEditedEvent', () => {
-  const EVENT = {
+  // attribute_list declared (absent) so reading it off results type-checks.
+  const EVENT: Record<string, unknown> & {
+    date: { _class: string; dateval: unknown[] }
+    place: string
+  } = {
     _class: 'Event',
     handle: 'e-birth',
     type: 'Birth',
@@ -145,6 +149,57 @@ describe('withEditedEvent', () => {
         { place: 'new-place' }
       )
       expect(untouched.attribute_list).toEqual([ATTR])
+    })
+  })
+
+  describe('the observance attribute', () => {
+    const STATED = { day: 20, month: 3, year: 1975, leap: false }
+    const LUNAR_ATTR = { _class: 'Attribute', type: 'Lunar date', value: '20/3/1975' }
+    const SOLAR_ATTR = { _class: 'Attribute', type: 'Remembrance calendar', value: 'solar' }
+    const FOREIGN = { _class: 'Attribute', type: 'Priority', value: '1' }
+
+    it('solar sets, keeping foreign attributes', () => {
+      const set = withEditedEvent(
+        { ...EVENT, attribute_list: [FOREIGN, LUNAR_ATTR] },
+        { observance: 'solar' }
+      )
+      expect(set.attribute_list).toEqual([FOREIGN, LUNAR_ATTR, SOLAR_ATTR])
+    })
+
+    it('lunar removes; an emptied list drops the key entirely', () => {
+      const kept = withEditedEvent(
+        { ...EVENT, attribute_list: [FOREIGN, SOLAR_ATTR] },
+        { observance: 'lunar' }
+      )
+      expect(kept.attribute_list).toEqual([FOREIGN])
+
+      const emptied = withEditedEvent(
+        { ...EVENT, attribute_list: [SOLAR_ATTR] },
+        { observance: 'lunar' }
+      )
+      expect('attribute_list' in emptied).toBe(false)
+    })
+
+    it('undefined leaves the stored choice alone', () => {
+      const untouched = withEditedEvent(
+        { ...EVENT, attribute_list: [SOLAR_ATTR] },
+        { place: 'new-place' }
+      )
+      expect(untouched.attribute_list).toEqual([SOLAR_ATTR])
+    })
+
+    it('composes with a lunar edit on the same call', () => {
+      const both = withEditedEvent({ ...EVENT, attribute_list: [FOREIGN] }, {
+        lunar: STATED,
+        observance: 'solar',
+      })
+      expect(both.attribute_list).toEqual([FOREIGN, LUNAR_ATTR, SOLAR_ATTR])
+
+      const cleared = withEditedEvent(
+        { ...EVENT, attribute_list: [FOREIGN, LUNAR_ATTR, SOLAR_ATTR] },
+        { lunar: null, observance: 'lunar' }
+      )
+      expect(cleared.attribute_list).toEqual([FOREIGN])
     })
   })
 })

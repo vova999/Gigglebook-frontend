@@ -31,8 +31,10 @@ import { useUpdatePerson } from '@/hooks/use-people'
 import { vitalEventHandle, type VitalKind } from '@/lib/people/edit-events'
 import { fetchEvent, saveVitalEvent } from '@/lib/api/vital-events'
 import type { PlaceValue } from '@/lib/api/person-create'
+import { ObservanceToggle } from '@/components/forms/observance-toggle'
 import { lunarStatedDate } from '@/lib/dates/fuzzy-date'
 import { eventDateSeed } from '@/lib/dates/lunar-attribute'
+import { observanceOf, type Observance } from '@/lib/dates/remembrance'
 import { lunarMismatchHint } from '@/lib/dates/lunar'
 import type { LunarDate } from '@/lib/home/amlich'
 import { EditSection } from './section'
@@ -45,6 +47,8 @@ interface VitalFields {
   complexDate: string | null
   /** A stored lunar date that no longer matches the solar record. */
   conflict: LunarDate | null
+  /** Which calendar the anniversary follows (death only; lunar is default). */
+  observance: Observance
 }
 
 const emptyFields: VitalFields = {
@@ -52,6 +56,7 @@ const emptyFields: VitalFields = {
   place: undefined,
   complexDate: null,
   conflict: null,
+  observance: 'lunar',
 }
 
 /** Loads one vital event and keeps form state seeded from it until the user types. */
@@ -92,6 +97,7 @@ function useVitalFields(person: Person, which: VitalKind, dirty: boolean) {
       date: from.kind === 'simple' ? from.value : emptyFuzzyDate,
       complexDate: from.kind === 'complex' ? from.display : null,
       conflict: seed.conflict,
+      observance: observanceOf(event.attribute_list),
       place: recordedPlace
         ? { kind: 'existing', handle: recordedPlace, label: known ? placeLabel(known) : recordedPlace }
         : undefined,
@@ -161,6 +167,16 @@ function VitalFieldsRow({
           )}
         </>
       )}
+      {which === 'death' && (
+        // Which calendar the anniversary follows — a property of the person,
+        // independent of how the date was typed (and of its shape, so it
+        // stays editable beside a complex date, just like the place).
+        <ObservanceToggle
+          value={fields.observance}
+          onChange={(observance) => onChange({ ...fields, observance })}
+          disabled={disabled}
+        />
+      )}
       <PlaceField
         value={fields.place}
         onChange={(place) => onChange({ ...fields, place })}
@@ -206,13 +222,16 @@ export function VitalEventsSection({
    * solar mode leaves the family's statement untouched rather than silently
    * deleting it.
    */
-  const editsOf = (fields: VitalFields) => {
-    if (fields.complexDate) return { date: undefined, place: fields.place ?? null }
+  const editsOf = (fields: VitalFields, which: VitalKind) => {
+    // Only the death event carries an observance; birth leaves it alone.
+    const observance = which === 'death' ? { observance: fields.observance } : {}
+    if (fields.complexDate) return { date: undefined, place: fields.place ?? null, ...observance }
     const stated = lunarStatedDate(fields.date)
     return {
       date: fuzzyDateToGramps(fields.date) ?? null,
       lunar: stated ?? (fields.conflict ? undefined : null),
       place: fields.place ?? null,
+      ...observance,
     }
   }
 
@@ -224,13 +243,19 @@ export function VitalEventsSection({
       let current = person
       let personChanged = false
 
-      const results = [await saveVitalEvent({ person: current, which: 'birth', ...editsOf(birth.fields) })]
+      const results = [
+        await saveVitalEvent({ person: current, which: 'birth', ...editsOf(birth.fields, 'birth') }),
+      ]
       if (results[0]?.kind === 'event-created') {
         current = results[0].person
         personChanged = true
       }
       if (deceased) {
-        const result = await saveVitalEvent({ person: current, which: 'death', ...editsOf(death.fields) })
+        const result = await saveVitalEvent({
+          person: current,
+          which: 'death',
+          ...editsOf(death.fields, 'death'),
+        })
         results.push(result)
         if (result.kind === 'event-created') {
           current = result.person

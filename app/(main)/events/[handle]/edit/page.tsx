@@ -27,8 +27,14 @@ import {
   fuzzyDateToGramps,
   type FuzzyDateValue,
 } from '@/components/forms/fuzzy-date-field'
+import { ObservanceToggle } from '@/components/forms/observance-toggle'
 import { lunarStatedDate } from '@/lib/dates/fuzzy-date'
 import { eventDateSeed, upsertLunarAttribute } from '@/lib/dates/lunar-attribute'
+import {
+  observanceOf,
+  upsertObservanceAttribute,
+  type Observance,
+} from '@/lib/dates/remembrance'
 import { lunarMismatchHint } from '@/lib/dates/lunar'
 import type { Event } from '@/types/models'
 
@@ -105,11 +111,14 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
   // Ranges, spans and other calendars are shown rather than flattened into
   // something poorer — the same bargain the person editor strikes.
   const complexDate = recorded.kind === 'complex' ? recorded.display : null
+  // Which calendar the anniversary follows — death events only.
+  const [observance, setObservance] = useState<Observance>(observanceOf(event.attribute_list))
 
   const {
     register,
     handleSubmit,
     control,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<EditEventFormData>({
     resolver: zodResolver(editEventSchema),
@@ -124,6 +133,26 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
     // merged in — a partial body 400s and would drop the event's place,
     // citations, notes and media besides.
     const stated = complexDate ? null : lunarStatedDate(date)
+    // A lunar entry writes the family's statement; a solar entry removes
+    // it — unless the stored statement already disagrees with the solar
+    // record, in which case an edit that stays solar leaves it alone.
+    const keepLunar = Boolean(complexDate) || (!stated && Boolean(conflict))
+    const withLunar = keepLunar
+      ? event.attribute_list
+      : upsertLunarAttribute(event.attribute_list, stated)
+    // The observance rides on top: a death event writes the toggle's choice
+    // (lunar = attribute removed); any other type leaves attributes alone.
+    const attributeEdit =
+      data.type === 'Death'
+        ? {
+            attribute_list: upsertObservanceAttribute(
+              withLunar,
+              observance
+            ) as Event['attribute_list'],
+          }
+        : keepLunar
+          ? {}
+          : { attribute_list: withLunar as Event['attribute_list'] }
     const result = await updateEventMutation.mutateAsync({
       handle,
       data: grampsUpdatePayload(event, 'Event', {
@@ -131,17 +160,7 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
         description: data.description ?? '',
         // A date shape the field cannot hold is left exactly as recorded.
         ...(complexDate ? {} : { date: fuzzyDateToGramps(date) ?? undefined }),
-        // A lunar entry writes the family's statement; a solar entry removes
-        // it — unless the stored statement already disagrees with the solar
-        // record, in which case an edit that stays solar leaves it alone.
-        ...(complexDate || (!stated && conflict)
-          ? {}
-          : {
-              attribute_list: upsertLunarAttribute(
-                event.attribute_list,
-                stated
-              ) as Event['attribute_list'],
-            }),
+        ...attributeEdit,
       }),
     })
 
@@ -242,6 +261,12 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
                 </>
               )}
             </div>
+
+            {/* Anniversary calendar — deaths only, editable even beside a
+                complex date, just like the type and description. */}
+            {watch('type') === 'Death' && (
+              <ObservanceToggle value={observance} onChange={setObservance} />
+            )}
 
             {/* Actions */}
             <div className="flex justify-end gap-2">

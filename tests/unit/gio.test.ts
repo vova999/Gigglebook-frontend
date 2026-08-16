@@ -134,3 +134,74 @@ describe('lunar giỗ derivation', () => {
     expect(ordinal(2)).toBe('2nd')
   })
 })
+
+describe('solar observance', () => {
+  it('keeps the anniversary on the same solar date every year', () => {
+    // Death 14 Mar 1980; 14 Mar 2026 has passed by August → 14 Mar 2027,
+    // and never a moving lunar projection.
+    const candidate = first(
+      deriveGioCandidates(
+        [{ personHandle: 'w', name: 'Grandpa', y: 1980, m: 3, d: 14, observance: 'solar' }],
+        TODAY,
+        365
+      )
+    )
+    expect(candidate.calendar).toBe('solar')
+    expect(candidate.fallback).toBe(false)
+    expect(candidate.lunar).toBeNull()
+    expect(candidate.nextDate).toEqual(new Date(2027, 2, 14))
+    expect(candidate.nth).toBe(47) // counted in solar years
+    expect(calendarTag(candidate, 'en')).toBe('Solar')
+    expect(calendarTag(candidate, 'vi')).toBe('DL')
+  })
+
+  it('outranks a stated lunar date — the chosen calendar governs', () => {
+    const candidate = first(
+      deriveGioCandidates(
+        [
+          {
+            personHandle: 'w',
+            name: 'X',
+            y: 2024,
+            m: 9,
+            d: 18,
+            statedLunar: { day: 15, month: 8, year: 2024, leap: false },
+            observance: 'solar',
+          },
+        ],
+        TODAY,
+        365
+      )
+    )
+    expect(candidate.calendar).toBe('solar')
+    expect(candidate.lunar).toBeNull()
+    expect(candidate.nextDate).toEqual(new Date(2026, 8, 18)) // fixed 18 Sep
+  })
+
+  it('clamps a Feb-29 death to Feb 28 in non-leap years', () => {
+    const candidate = first(
+      deriveGioCandidates(
+        [{ personHandle: 'w', name: 'X', y: 2020, m: 2, d: 29, observance: 'solar' }],
+        TODAY,
+        365
+      )
+    )
+    expect(candidate.nextDate).toEqual(new Date(2027, 1, 28))
+  })
+
+  it('leaves lunar candidates untouched, fallback false', () => {
+    // The same record as the base lunar test, explicit and defaulted alike.
+    for (const observance of ['lunar', undefined] as const) {
+      const candidate = first(
+        deriveGioCandidates(
+          [{ personHandle: 'p1', name: 'Bà', y: 2024, m: 9, d: 17, observance }],
+          TODAY,
+          365
+        )
+      )
+      expect(candidate.calendar).toBe('lunar')
+      expect(candidate.fallback).toBe(false)
+      expect(candidate.nextDate).toEqual(new Date(2026, 8, 25))
+    }
+  })
+})

@@ -10,6 +10,7 @@ import { ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { touchHouse, type HouseSession } from '@/lib/auth/sessions'
 import { extractYMD } from '@/lib/home/gramps-dates'
 import { statedLunarOf } from '@/lib/dates/lunar-attribute'
+import { observanceOf } from '@/lib/dates/remembrance'
 import type { DeathRecord, GioCandidate } from '@/lib/home/gio'
 import type { Person } from '@/types/models'
 
@@ -112,6 +113,7 @@ export async function fetchHouseDeathRecords(house: HouseSession): Promise<Death
       m: ymd.m,
       d: ymd.d,
       statedLunar: statedLunarOf(event.attribute_list),
+      observance: observanceOf(event.attribute_list),
     })
   }
 

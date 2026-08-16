@@ -48,7 +48,7 @@ export function parseLunarDate(value: unknown): LunarDate | null {
 }
 
 /** Attribute `type` may arrive as a plain string or a wrapped AttributeType. */
-function attributeType(attr: Record<string, unknown>): string {
+export function attributeType(attr: Record<string, unknown>): string {
   const t = attr.type
   if (typeof t === 'string') return t
   if (t && typeof t === 'object') {

@@ -55,6 +55,15 @@ deleting) a statement that stops matching a solar date edited elsewhere.
 Still open: yearless lunar dates ("giỗ 20/3 âm lịch, year unknown") have no
 solar equivalent and cannot be recorded yet.
 
+Mixed families hold people remembered both ways, so each death record can
+choose its anniversary calendar (`lib/dates/remembrance.ts`): a
+"Remembered by Lunar/Solar" toggle on the death event, stored as a
+`Remembrance calendar` attribute so every relative on every device sees the
+same date — never a viewer setting. Solar-observed people keep a fixed
+solar date each year, tagged honestly on the altar and Lịch giỗ; absence
+means lunar, so untouched trees are byte-identical. Per-person only by
+choice — no bulk "whole family to solar" action yet.
+
 All calendar vocabulary lives in `lib/dates/lunar.ts` behind the
 `lib/i18n/locale` seam, so it follows the app's language: English reads
 "Solar"/"Lunar" and "Month 6 (leap)", Vietnamese reads "DL"/"ÂL" and

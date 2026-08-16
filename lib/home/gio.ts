@@ -1,20 +1,26 @@
 /**
  * Giỗ (death anniversary) derivation from Gramps death dates.
  *
- * Anniversaries follow the LUNAR calendar (âm lịch), as tradition does: the
- * death's lunar date — the one the family STATED when it was entered in
- * lunar mode (see lib/dates/lunar-attribute), or else the one derived from
- * the solar record — anchors each year's observance (chính kỵ), mapped back
- * onto the solar calendar.
+ * Anniversaries follow the LUNAR calendar (âm lịch) by default, as tradition
+ * does: the death's lunar date — the one the family STATED when it was
+ * entered in lunar mode (see lib/dates/lunar-attribute), or else the one
+ * derived from the solar record — anchors each year's observance (chính kỵ),
+ * mapped back onto the solar calendar.
  * Conventions applied:
  *   · a death in a leap (nhuận) month is observed in the main month;
  *   · lunar day 30 clamps to 29 in years where that month has 29 days.
- * If conversion ever fails (out-of-range date), we fall back to the solar
- * anniversary and the candidate says so via `calendar: 'solar'` — labels must
- * stay honest, never invent a lunar phrase.
+ *
+ * A record can instead choose SOLAR observance (see lib/dates/remembrance) —
+ * a family with Western roots remembers on the same solar date every year —
+ * and then no lunar anchor is involved at all. If lunar conversion ever
+ * fails (out-of-range date), we fall back to the solar anniversary too, but
+ * flagged `fallback: true` — a data problem, not a choice. Either way the
+ * candidate says `calendar: 'solar'` — labels must stay honest, never invent
+ * a lunar phrase.
  */
 
 import { lunarMonthLength, lunarToSolar, solarToLunar, type LunarDate } from './amlich'
+import type { Observance } from '@/lib/dates/remembrance'
 import { calendarName, lunarDateLabel } from '@/lib/dates/lunar'
 import { getLocale, pick, type Locale } from '@/lib/i18n/locale'
 
@@ -35,6 +41,12 @@ export interface DeathRecord {
    * outranking derivation from the solar date.
    */
   statedLunar?: LunarDate | null
+  /**
+   * Which calendar this person's anniversary follows (the event's
+   * 'Remembrance calendar' attribute). Undefined means lunar — the default.
+   * A solar observance outranks everything lunar, stated dates included.
+   */
+  observance?: Observance
 }
 
 export interface GioCandidate {
@@ -43,8 +55,11 @@ export interface GioCandidate {
   deathY: number
   deathM: number
   deathD: number
-  /** Which calendar produced nextDate. Lunar unless conversion failed. */
+  /** Which calendar produced nextDate — chosen solar, or lunar failure. */
   calendar: 'lunar' | 'solar'
+  /** True only when lunar was intended but conversion failed — a data
+   * problem, unlike a record that CHOSE solar observance. */
+  fallback: boolean
   /** Death date on the lunar calendar (when calendar === 'lunar'). */
   lunar: LunarDate | null
   /** Lunar year of the upcoming observance (when calendar === 'lunar'). */
@@ -109,11 +124,15 @@ export function deriveGioCandidates(
       continue
     }
 
-    let calendar: 'lunar' | 'solar' = 'lunar'
+    const wantsSolar = record.observance === 'solar'
+    let calendar: 'lunar' | 'solar' = wantsSolar ? 'solar' : 'lunar'
+    let fallback = false
     // The family's stated lunar date governs when one exists; derivation
-    // from the solar record is the fallback.
-    let lunar: LunarDate | null =
-      record.statedLunar ?? solarToLunar(record.d, record.m, record.y)
+    // from the solar record is the fallback. A record that CHOSE solar
+    // observance never gets a lunar anchor at all.
+    let lunar: LunarDate | null = wantsSolar
+      ? null
+      : (record.statedLunar ?? solarToLunar(record.d, record.m, record.y))
     let nextDate: Date | null = null
     let nextLunarYear: number | null = null
 
@@ -130,8 +149,10 @@ export function deriveGioCandidates(
     }
 
     if (!nextDate) {
-      // Honest fallback: solar anniversary, labeled as such.
+      // Solar anniversary: the record's own choice, or — when a lunar
+      // record's conversion failed — the honest fallback, flagged as such.
       calendar = 'solar'
+      fallback = !wantsSolar
       lunar = null
       nextDate = nextSolarAnniversary(record.m, record.d, today)
     }
@@ -146,6 +167,7 @@ export function deriveGioCandidates(
       deathM: record.m,
       deathD: record.d,
       calendar,
+      fallback,
       lunar,
       nextLunarYear,
       nextDate,

@@ -11,6 +11,7 @@ import { apiClient } from '@/lib/api/client'
 import { peopleApi, getPersonName } from '@/lib/api/people'
 import { extractYMD, extractYear } from '@/lib/home/gramps-dates'
 import { statedLunarOf } from '@/lib/dates/lunar-attribute'
+import { observanceOf } from '@/lib/dates/remembrance'
 import { deriveGioCandidates, type DeathRecord, type GioCandidate } from '@/lib/home/gio'
 import { deriveQuietTodos, type QuietTodo } from '@/lib/home/quiet-todo'
 import type { Person } from '@/types/models'
@@ -134,6 +135,7 @@ function useDeathRecords() {
         m: ymd.m,
         d: ymd.d,
         statedLunar: statedLunarOf(event.attribute_list),
+        observance: observanceOf(event.attribute_list),
       })
     }
     return result

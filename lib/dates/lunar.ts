@@ -142,6 +142,19 @@ export function calendarFullName(kind: CalendarKind, locale: Locale = getLocale(
   return pick(CALENDAR_FULL, locale)[kind]
 }
 
+/**
+ * Label on the death event's observance toggle — which calendar this
+ * person's anniversary follows. The toggle's faces reuse `calendarName`.
+ */
+const REMEMBRANCE: Record<Locale, string> = {
+  en: 'Remembered by',
+  vi: 'Ngày giỗ theo',
+}
+
+export function remembranceLabel(locale: Locale = getLocale()): string {
+  return pick(REMEMBRANCE, locale)
+}
+
 /** "Month 6 (leap)" / "Tháng 6 nhuận" — a lunar month in a picker. */
 export function lunarMonthLabel(
   month: number,
