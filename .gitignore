@@ -54,3 +54,6 @@ playwright/.cache/
 
 # One-time tree migration dump (contains personal genealogy data)
 /migration
+
+# Vendored legacy Gramps Web app — reference only, never built, not a submodule
+gramps-web/
