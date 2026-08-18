@@ -7,8 +7,15 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { getAccessToken, getPermissions, getTreeId, signOutEverywhere } from '@/lib/auth/tokens'
-import { HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
+import {
+  getAccessToken,
+  getPermissions,
+  getTreeId,
+  isSessionLive,
+  logout as logoutHouse,
+  signOutEverywhere,
+} from '@/lib/auth/tokens'
+import { getActiveHouse, HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
 import { ensureFreshAccessToken } from '@/lib/auth/refresh'
 import { apiClient } from '@/lib/api/client'
 import type { Permissions } from '@/types/api'
@@ -34,32 +41,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Check authentication status on mount and window focus
   React.useEffect(() => {
-    const checkAuth = () => {
-      const token = getAccessToken()
-      setIsAuthenticated(!!token)
+    let cancelled = false
 
-      if (token) {
-        const perms = getPermissions()
-        const tree = getTreeId()
-        setPermissions(perms)
-        setTreeId(tree)
-      } else {
-        setPermissions(null)
-        setTreeId(null)
-      }
+    // A token STRING is not a session. This asked `!!getAccessToken()`, which
+    // is true of a token that expired days ago and of one minted for a user
+    // since deleted — so the guard in (main)/layout.tsx rendered the whole app
+    // around dead credentials while every query 401'd behind it. Gramps only
+    // checks that a user still exists when it REFRESHES (an ordinary request
+    // with a deleted user's unexpired token answers 200), so the refresh is
+    // the only thing that can tell us a session is really over.
+    const checkAuth = async () => {
+      // Settle it before we render. A stale access token gets exchanged here,
+      // and a definitive rejection (401/403) signs the house out from inside
+      // refresh.ts — which fires user:loggedout and brings us back through.
+      await ensureFreshAccessToken()
+      if (cancelled) return
+
+      const house = getActiveHouse()
+      const live = isSessionLive(house)
+
+      setIsAuthenticated(live)
+      setPermissions(live ? getPermissions() : null)
+      setTreeId(live ? getTreeId() : null)
+
+      // A house that is not live has an expired token AND no refresh token —
+      // unambiguously dead, never the offline case. Drop it, or it renders
+      // the app again on the next reload. Any remaining house takes over.
+      if (!live && house) logoutHouse()
+
       setIsLoading(false) // Done checking
     }
 
-    checkAuth()
+    void checkAuth()
 
     // Listen for auth changes (login/logout and house switches)
-    const handleStorageChange = () => checkAuth()
+    const handleStorageChange = () => void checkAuth()
     window.addEventListener('storage', handleStorageChange)
     window.addEventListener('user:loggedout', handleStorageChange)
     window.addEventListener('user:loggedin', handleStorageChange)
     window.addEventListener(HOUSE_CHANGED_EVENT, handleStorageChange)
 
     return () => {
+      cancelled = true
       window.removeEventListener('storage', handleStorageChange)
       window.removeEventListener('user:loggedout', handleStorageChange)
       window.removeEventListener('user:loggedin', handleStorageChange)

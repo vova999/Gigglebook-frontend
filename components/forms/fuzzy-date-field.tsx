@@ -80,13 +80,25 @@ function monthItemLabel(month: number, lunar: boolean, leap: boolean): string {
   return lunarMonthLabel(month, leap)
 }
 
+/**
+ * The line under the row, which speaks only when it has something to say:
+ * what the record will hold, or why it cannot hold what was typed. An empty
+ * field gets no line at all — a year alone is a perfectly good solar date,
+ * so there is nothing to explain until something is wrong.
+ *
+ * Lunar is the exception: half a lunar date converts to nothing (see
+ * lunarEntryState), so once digits are in the field an incomplete one is a
+ * refusal, and reads in the same red as an impossible one.
+ */
 function PreviewLine({ value }: { value: FuzzyDateValue }) {
   const recorded = describeFuzzyDate(value)
 
   if (value.calendar === 'lunar') {
     const state = lunarEntryState(value)
     if (state.kind === 'incomplete') {
-      return <p className="text-xs text-muted-foreground">{lunarIncompleteHint()}</p>
+      const started = Boolean(value.year || value.month || value.day)
+      if (!started) return null
+      return <p className="text-xs text-destructive">{lunarIncompleteHint()}</p>
     }
     if (state.kind === 'invalid') {
       return <p className="text-xs text-destructive">{state.reason}</p>
@@ -98,13 +110,8 @@ function PreviewLine({ value }: { value: FuzzyDateValue }) {
     )
   }
 
-  if (!recorded) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        A year is enough — month and day only if known.
-      </p>
-    )
-  }
+  if (!recorded) return null
+
   const echo = lunarEchoOf(
     parseInt(value.year, 10) || 0,
     parseDatePart(value.month, 12),

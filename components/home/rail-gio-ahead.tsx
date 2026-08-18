@@ -11,7 +11,6 @@ import Link from 'next/link'
 import { useMergedGio } from '@/hooks/use-merged-gio'
 import { useCrossHouseNav } from '@/hooks/use-houses'
 import { calendarTag, monthTag, ordinal } from '@/lib/home/gio'
-import { HOME_FALLBACK } from '@/lib/api/social/mock-data'
 
 interface Row {
   day: string
@@ -35,27 +34,25 @@ export function RailGioAhead() {
   const { entries, unreachable, isLoading, activeId, multiHouse } = useMergedGio(120)
   const goToHouse = useCrossHouseNav()
 
-  const rows: Row[] =
-    entries.length > 0
-      ? entries.slice(0, 3).map((entry) => ({
-          day: String(entry.nextDate.getDate()).padStart(2, '0'),
-          month: monthTag(entry.nextDate),
-          who: entry.name,
-          detail: [
-            ordinal(entry.nth),
-            calendarTag(entry),
-            multiHouse ? entry.houseLabel : null,
-            `in ${entry.daysUntil}d`,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          href: `/people/${entry.personHandle}`,
-          houseId: entry.houseId,
-          crossHouse: entry.houseId !== activeId,
-        }))
-      : isLoading
-        ? []
-        : HOME_FALLBACK.gioAhead
+  // Only real remembrances. A sample giỗ here would put a stranger's name
+  // and a countdown on the family altar — the one invention this app must
+  // never make.
+  const rows: Row[] = entries.slice(0, 3).map((entry) => ({
+    day: String(entry.nextDate.getDate()).padStart(2, '0'),
+    month: monthTag(entry.nextDate),
+    who: entry.name,
+    detail: [
+      ordinal(entry.nth),
+      calendarTag(entry),
+      multiHouse ? entry.houseLabel : null,
+      entry.daysUntil === 0 ? 'today' : `in ${entry.daysUntil}d`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    href: `/people/${entry.personHandle}`,
+    houseId: entry.houseId,
+    crossHouse: entry.houseId !== activeId,
+  }))
 
   return (
     <div
@@ -184,9 +181,21 @@ export function RailGioAhead() {
             fontSize: 13,
             color: 'var(--vf-fg-3)',
             padding: '8px 0',
+            lineHeight: 1.45,
           }}
         >
-          Reading the record…
+          {isLoading ? (
+            'Reading the record…'
+          ) : (
+            <>
+              No remembrance in the next four months. A giỗ appears here once a death date is
+              in the record —{' '}
+              <Link href="/people" style={{ color: 'var(--bronze-700)' }}>
+                add one
+              </Link>
+              .
+            </>
+          )}
         </div>
       ) : null}
       {/* Loud degradation: an unreachable house is named, never dropped. */}

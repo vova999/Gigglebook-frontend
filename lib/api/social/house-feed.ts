@@ -12,7 +12,15 @@
  * mock adapter (design mode); non-active houses simply contribute nothing.
  */
 
-import type { FeedFilter, Post, PostCreateInput, Reply, UploadedPhoto } from '@/types/social'
+import type {
+  FeedFilter,
+  Post,
+  PostCreateInput,
+  ReactionKind,
+  ReactionSummary,
+  Reply,
+  UploadedPhoto,
+} from '@/types/social'
 import { ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { getActiveHouse, touchHouse, type HouseSession } from '@/lib/auth/sessions'
 import { getSocialApi } from '@/lib/api/social'
@@ -30,7 +38,7 @@ function isActive(house: HouseSession): boolean {
   return getActiveHouse()?.id === house.id
 }
 
-async function houseSocialFetch<T>(
+export async function houseSocialFetch<T>(
   house: HouseSession,
   path: string,
   init: RequestInit = {}
@@ -70,15 +78,17 @@ function tag(posts: Post[], house: HouseSession): HousePost[] {
  */
 export async function fetchHouseFeed(
   house: HouseSession,
-  filter: FeedFilter = 'all'
+  filter: FeedFilter = 'all',
+  person?: string
 ): Promise<HousePost[]> {
   if (!BASE_URL) {
     // Design mode: the mock knows only "the" family — the active house.
-    return isActive(house) ? tag(await getSocialApi().getFeed({ filter }), house) : []
+    return isActive(house) ? tag(await getSocialApi().getFeed({ filter, person }), house) : []
   }
   const query = new URLSearchParams()
   if (filter === 'replies') query.set('mineReplied', 'true')
   else if (filter !== 'all') query.set('kind', filter)
+  if (person) query.set('person', person)
   const qs = query.toString()
   const page = await houseSocialFetch<{ items: Post[] }>(
     house,
@@ -119,15 +129,18 @@ export async function addHouseReply(
   })
 }
 
-export async function toggleHouseHeart(
+export async function toggleHouseReaction(
   house: HouseSession,
-  postId: string,
+  subject: 'post' | 'reply',
+  id: string,
+  kind: ReactionKind,
   on: boolean
-): Promise<{ hearts: number; myHeart: boolean }> {
-  if (!BASE_URL) return getSocialApi().toggleHeart(postId, on)
-  return houseSocialFetch<{ hearts: number; myHeart: boolean }>(
+): Promise<{ reactions: ReactionSummary[] }> {
+  if (!BASE_URL) return getSocialApi().toggleReaction(subject, id, kind, on)
+  const base = subject === 'post' ? 'posts' : 'replies'
+  return houseSocialFetch<{ reactions: ReactionSummary[] }>(
     house,
-    `/v1/posts/${postId}/heart`,
+    `/v1/${base}/${id}/reactions/${kind}`,
     { method: on ? 'PUT' : 'DELETE' }
   )
 }

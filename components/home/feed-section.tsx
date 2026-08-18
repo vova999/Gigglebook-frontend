@@ -9,8 +9,16 @@
 
 import Link from 'next/link'
 import { useMergedFeed } from '@/hooks/use-merged-feed'
+import type { TaggablePerson } from '@/hooks/use-home-data'
 import { SectionMark } from './primitives'
 import { ComposeBar, MemoryCard } from './feed-cards'
+
+/** A giỗ inside the week: the composer becomes the invitation to remember. */
+export interface GioPrompt {
+  about: TaggablePerson
+  targetHouseId?: string
+  prompt: string
+}
 
 function FeedSkeleton() {
   return (
@@ -31,7 +39,13 @@ function FeedSkeleton() {
   )
 }
 
-export function FeedSection({ givenName }: { givenName?: string }) {
+export function FeedSection({
+  givenName,
+  gioPrompt,
+}: {
+  givenName?: string
+  gioPrompt?: GioPrompt
+}) {
   const feed = useMergedFeed('all')
   const posts = feed.posts
 
@@ -43,7 +57,26 @@ export function FeedSection({ givenName }: { givenName?: string }) {
         </SectionMark>
       </div>
 
-      <ComposeBar givenName={givenName} />
+      {gioPrompt ? (
+        <div
+          style={{
+            fontFamily: 'var(--vf-font-mono)',
+            fontSize: 9,
+            letterSpacing: '0.18em',
+            color: 'var(--bronze-500)',
+            textTransform: 'uppercase',
+            margin: '0 0 6px',
+          }}
+        >
+          · Giỗ approaching
+        </div>
+      ) : null}
+      <ComposeBar
+        givenName={givenName}
+        about={gioPrompt?.about}
+        prompt={gioPrompt?.prompt}
+        targetHouseId={gioPrompt?.targetHouseId}
+      />
 
       {feed.unreachable.map((house) => (
         <div

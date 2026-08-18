@@ -9,11 +9,11 @@ import { relativeLabel } from '@/lib/tree/add-relative'
 import { packPedigree } from '@/lib/tree/pedigree-layout'
 import {
   CARD_W,
-  CARD_H,
   COL_STEP,
   LEAF_PITCH,
   PH_PITCH,
-  ROW_STEP,
+  V_CARD_H,
+  V_ROW_STEP,
   V_LEAF_PITCH,
   V_PH_PITCH,
   CONNECTOR,
@@ -175,12 +175,12 @@ export function DescendantChart({
         s.y = cross.get(s)!
       } else {
         s.x = cross.get(s)!
-        s.y = s.gen * ROW_STEP + CARD_H / 2
+        s.y = s.gen * V_ROW_STEP + V_CARD_H / 2
       }
     })
 
-    const w = Math.max(...flat.map((s) => s.x + slotW(s) / 2))
-    const h = Math.max(...flat.map((s) => s.y + slotH(s) / 2))
+    const w = Math.max(...flat.map((s) => s.x + slotW(s, orientation) / 2))
+    const h = Math.max(...flat.map((s) => s.y + slotH(s, orientation) / 2))
     return { slots: flat, treeW: w, treeH: h }
   }, [people, personId, maxGen, includeMaternal, orientation, canEdit])
 
@@ -250,16 +250,16 @@ export function DescendantChart({
                 const from =
                   orientation === 'horizontal'
                     ? { x: s.x + CARD_W / 2, y: s.y }
-                    : { x: s.x, y: s.y + CARD_H / 2 }
+                    : { x: s.x, y: s.y + V_CARD_H / 2 }
                 const to =
                   orientation === 'horizontal'
-                    ? { x: c.x - slotW(c) / 2, y: c.y }
-                    : { x: c.x, y: c.y - slotH(c) / 2 }
+                    ? { x: c.x - slotW(c, orientation) / 2, y: c.y }
+                    : { x: c.x, y: c.y - slotH(c, orientation) / 2 }
                 // Every arm forks at the middle of the generation gutter.
                 const elbow =
                   orientation === 'horizontal'
                     ? from.x + (COL_STEP - CARD_W) / 2
-                    : from.y + (ROW_STEP - CARD_H) / 2
+                    : from.y + (V_ROW_STEP - V_CARD_H) / 2
                 return (
                   <path
                     key={`conn-${i}-${j}`}
@@ -279,12 +279,14 @@ export function DescendantChart({
                 slot={s}
                 isRoot={s.gen === 0}
                 nameFormat={nameFormat}
+                orientation={orientation}
                 onSelect={onPersonSelect}
               />
             ) : (
               <PlaceholderCard
                 key={`card-${i}`}
                 slot={s}
+                orientation={orientation}
                 label={`+ ${relativeLabel('child')}`}
                 onClick={
                   onAddRelative && s.anchor

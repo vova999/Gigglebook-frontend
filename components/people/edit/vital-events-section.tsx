@@ -25,7 +25,8 @@ import {
   fuzzyDateToGramps,
   type FuzzyDateValue,
 } from '@/components/forms/fuzzy-date-field'
-import { PlaceField, placeLabel } from '@/components/forms/place-field'
+import { PlaceField } from '@/components/forms/place-field'
+import { placeTitle } from '@/lib/api/places'
 import { usePlaces } from '@/hooks/use-places'
 import { useUpdatePerson } from '@/hooks/use-people'
 import { vitalEventHandle, type VitalKind } from '@/lib/people/edit-events'
@@ -99,7 +100,7 @@ function useVitalFields(person: Person, which: VitalKind, dirty: boolean) {
       conflict: seed.conflict,
       observance: observanceOf(event.attribute_list),
       place: recordedPlace
-        ? { kind: 'existing', handle: recordedPlace, label: known ? placeLabel(known) : recordedPlace }
+        ? { kind: 'existing', handle: recordedPlace, label: known ? placeTitle(known) : recordedPlace }
         : undefined,
     })
   }, [eventQuery.data, places, dirty])
@@ -118,7 +119,7 @@ function useVitalFields(person: Person, which: VitalKind, dirty: boolean) {
       if (!place || place.kind !== 'existing' || place.label !== place.handle) return current
       const known = places.find((candidate) => candidate.handle === place.handle)
       if (!known) return current
-      return { ...current, place: { ...place, label: placeLabel(known) } }
+      return { ...current, place: { ...place, label: placeTitle(known) } }
     })
   }, [places])
 
@@ -137,11 +138,14 @@ function VitalFieldsRow({
   fields,
   onChange,
   disabled,
+  pendingNew,
 }: {
   which: VitalKind
   fields: VitalFields
   onChange: (fields: VitalFields) => void
   disabled: boolean
+  /** New-place names typed in the OTHER vital's field, offered for reuse. */
+  pendingNew?: string[]
 }) {
   return (
     <div className="space-y-3">
@@ -182,6 +186,7 @@ function VitalFieldsRow({
         onChange={(place) => onChange({ ...fields, place })}
         disabled={disabled}
         placeholder={which === 'birth' ? 'Where were they born?' : 'Where did they pass away?'}
+        pendingNew={pendingNew}
       />
     </div>
   )
@@ -243,8 +248,16 @@ export function VitalEventsSection({
       let current = person
       let personChanged = false
 
+      // One map across both saves — birth and death naming the same
+      // brand-new place must land as one Place row, not two.
+      const newPlaces = new Map<string, string>()
       const results = [
-        await saveVitalEvent({ person: current, which: 'birth', ...editsOf(birth.fields, 'birth') }),
+        await saveVitalEvent({
+          person: current,
+          which: 'birth',
+          newPlaces,
+          ...editsOf(birth.fields, 'birth'),
+        }),
       ]
       if (results[0]?.kind === 'event-created') {
         current = results[0].person
@@ -254,6 +267,7 @@ export function VitalEventsSection({
         const result = await saveVitalEvent({
           person: current,
           which: 'death',
+          newPlaces,
           ...editsOf(death.fields, 'death'),
         })
         results.push(result)
@@ -296,6 +310,11 @@ export function VitalEventsSection({
           fields={birth.fields}
           onChange={touch(birth.setFields)}
           disabled={busy || birth.loading}
+          pendingNew={
+            deceased && death.fields.place?.kind === 'new'
+              ? [death.fields.place.name]
+              : undefined
+          }
         />
       </div>
 
@@ -315,6 +334,9 @@ export function VitalEventsSection({
               fields={death.fields}
               onChange={touch(death.setFields)}
               disabled={busy || death.loading}
+              pendingNew={
+                birth.fields.place?.kind === 'new' ? [birth.fields.place.name] : undefined
+              }
             />
           </div>
         )}

@@ -409,6 +409,27 @@ export function RelationshipGraph({
           if (spouseId) add(block, spouseId, finalSpouseX)
           if (!isEmpty(kids)) {
             shift(kids, anchor - (kids.minX + kids.maxX) / 2)
+            // The marriage drop descends at the couple midpoint (= the anchor,
+            // for a first marriage) and must land on the STRAIGHT part of the
+            // child rail — the outer CORNER_R at each end curves down into the
+            // outermost child card. Centring uses the kids' BBOX (subtrees and
+            // married-ins included), so the outermost child CARD can end up
+            // with its corner arc under the anchor, which would force the drop
+            // to hug one parent. When that happens the cards make space: slide
+            // the whole child group until the straight segment reaches the
+            // anchor. Group spacing and the corner radius stay untouched.
+            if (fi === 0) {
+              const centers = f.children
+                .map((c) => kids.xs.get(c))
+                .filter((x): x is number => typeof x === 'number')
+              if (centers.length > 1) {
+                const cMin = Math.min(...centers)
+                const cMax = Math.max(...centers)
+                const rr = Math.min(CORNER_R, (cMax - cMin) / 2)
+                if (anchor > cMax - rr) shift(kids, anchor - (cMax - rr))
+                else if (anchor < cMin + rr) shift(kids, anchor - (cMin + rr))
+              }
+            }
             for (const [h, x] of kids.xs) add(block, h, x)
             childRight = kids.maxX
           }
@@ -1262,11 +1283,22 @@ function drawFamilyConnector(
   const leftX = sorted[0]!.x
   const rightX = sorted[sorted.length - 1]!.x
   const coupleMidX = (barLeft + barRight) / 2
-  // Descend from the couple midpoint, but keep the drop WITHIN the children's
-  // span so the stem never falls into empty space between unrelated cards —
-  // which would read as a phantom connector (e.g. when a couple's two cards are
-  // placed far apart). Bridge along the marriage bar if the drop sits outside it.
-  const dropX = Math.max(leftX, Math.min(rightX, coupleMidX))
+  // Rounded-corner radius of the child rail — needed BEFORE the drop is
+  // placed: the outer r px at each end of the rail are the corner arcs, which
+  // dip BELOW railY toward the outermost child.
+  const r =
+    kids.length > 1
+      ? Math.min(CORNER_R, (rightX - leftX) / 2, railY < childTopY ? childTopY - railY : CORNER_R)
+      : 0
+  // Descend from the couple midpoint, but keep the drop WITHIN the STRAIGHT
+  // segment of the children's rail [leftX + r, rightX - r] — never inside a
+  // corner arc, where the rail has already curved down and a drop ending at
+  // railY would hang in the air just above it. (Also keeps the stem from
+  // falling into empty space between unrelated cards, which would read as a
+  // phantom connector.) When the couple midpoint sits outside the straight
+  // segment, the drop slides to its edge and a bridge along the marriage bar
+  // keeps it attached to the couple.
+  const dropX = Math.max(leftX + r, Math.min(rightX - r, coupleMidX))
   const tapX = Math.max(barLeft, Math.min(barRight, dropX))
   if (tapX !== dropX) stroke(`M ${tapX} ${tapY} L ${dropX} ${tapY}`)
   stroke(`M ${dropX} ${tapY} L ${dropX} ${railY}`)
@@ -1276,8 +1308,6 @@ function drawFamilyConnector(
     stroke(`M ${dropX} ${railY} L ${k.x} ${railY} L ${k.x} ${childTopY}`)
     return
   }
-
-  const r = Math.min(CORNER_R, (rightX - leftX) / 2, railY < childTopY ? childTopY - railY : CORNER_R)
 
   // Horizontal child rail with rounded outer corners, then drops to each child.
   stroke(

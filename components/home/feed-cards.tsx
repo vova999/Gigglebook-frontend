@@ -15,13 +15,16 @@
 
 import { useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import type { Post } from '@/types/social'
-import { useAddReply, useMySocialProfile, useToggleHeart } from '@/hooks/use-social'
-import { useHouseHeart, useHouseNames, useHouseReply } from '@/hooks/use-merged-feed'
+import type { Post, ReactionKind } from '@/types/social'
+import { useAddReply, useMySocialProfile, useToggleReaction } from '@/hooks/use-social'
+import { useHouseNames, useHouseReaction, useHouseReply } from '@/hooks/use-merged-feed'
 import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
 import type { TaggablePerson } from '@/hooks/use-home-data'
 import { GradientAvatar, PhotoBlock } from './primitives'
+import { MemberFace } from './member-face'
 import { FeedReply } from './feed-bits'
+import { PersonNameLink } from './person-name-link'
+import { ReactionRow } from './reaction-row'
 import { ComposeDialog } from './compose-dialog'
 
 /** A Post, possibly tagged with the house it came from (merged stream). */
@@ -69,7 +72,11 @@ export function ComposeBar({
         }}
         onClick={() => setOpen(true)}
       >
-        <GradientAvatar size={30} mine src={myProfile?.avatarUrl} />
+        {myProfile ? (
+          <MemberFace profile={myProfile} houseId={targetHouseId} size={30} />
+        ) : (
+          <GradientAvatar size={30} mine />
+        )}
         <span
           style={{
             flex: 1,
@@ -206,6 +213,45 @@ function AnchorLine({
 }
 
 /**
+ * Who wrote this — and, when they have claimed their place in the gia phả,
+ * a doorway to it.
+ *
+ * An unlinked name is the difference between a post somebody wrote and a
+ * post that merely has a name printed on it: claimed authors are people you
+ * can go and read about. Following one out of another family's post switches
+ * into that family first, exactly as a person anchor does.
+ */
+function AuthorName({ post }: { post: FeedPost }) {
+  const label = (
+    <>
+      {post.author.displayName}
+      {post.author.isMe ? (
+        <span
+          style={{
+            marginLeft: 6,
+            fontFamily: 'var(--vf-font-mono)',
+            fontSize: 9,
+            letterSpacing: '0.14em',
+            color: 'var(--jade-700)',
+          }}
+        >
+          YOU
+        </span>
+      ) : null}
+    </>
+  )
+
+  const style = { fontSize: 13.5, color: 'var(--vf-fg-1)', fontWeight: 500 } as const
+  return (
+    <div style={style}>
+      <PersonNameLink handle={post.author.personHandle} houseId={post.houseId}>
+        {label}
+      </PersonNameLink>
+    </div>
+  )
+}
+
+/**
  * One Memory, rendered from whatever it holds.
  */
 export function MemoryCard({
@@ -216,16 +262,25 @@ export function MemoryCard({
   /** The family page hides the tag — every post there is from that family. */
   showHouseTag?: boolean
 }) {
-  const toggleHeart = useToggleHeart()
-  const toggleHouseHeart = useHouseHeart()
+  const toggleReaction = useToggleReaction()
+  const toggleHouseReaction = useHouseReaction()
   const anchors = post.personHandles ?? []
   const photoForward = Boolean(post.photo) && (post.body?.length ?? 0) < 120
 
-  const onHeart = () => {
+  // One fork for the whole card: post reactions and reply reactions both go
+  // back to the post's own house, with its token.
+  const onToggleReaction = (kind: ReactionKind, on: boolean, replyId?: string) => {
+    const vars = {
+      subject: replyId ? ('reply' as const) : ('post' as const),
+      postId: post.id,
+      replyId,
+      kind,
+      on,
+    }
     if (post.houseId) {
-      toggleHouseHeart.mutate({ houseId: post.houseId, postId: post.id, on: !post.myHeart })
+      toggleHouseReaction.mutate({ houseId: post.houseId, ...vars })
     } else {
-      toggleHeart.mutate({ postId: post.id, on: !post.myHeart })
+      toggleReaction.mutate(vars)
     }
   }
 
@@ -234,24 +289,9 @@ export function MemoryCard({
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <GradientAvatar size={32} mine={post.author.isMe} src={post.author.avatarUrl} />
+          <MemberFace profile={post.author} houseId={post.houseId} size={32} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, color: 'var(--vf-fg-1)', fontWeight: 500 }}>
-              {post.author.displayName}
-              {post.author.isMe ? (
-                <span
-                  style={{
-                    marginLeft: 6,
-                    fontFamily: 'var(--vf-font-mono)',
-                    fontSize: 9,
-                    letterSpacing: '0.14em',
-                    color: 'var(--jade-700)',
-                  }}
-                >
-                  YOU
-                </span>
-              ) : null}
-            </div>
+            <AuthorName post={post} />
             <div
               style={{
                 fontFamily: 'var(--vf-font-display)',
@@ -367,7 +407,7 @@ export function MemoryCard({
         </div>
       ) : null}
 
-      {/* footer: hearts + replies */}
+      {/* footer: reactions + replies */}
       <div
         style={{
           marginTop: 16,
@@ -385,28 +425,22 @@ export function MemoryCard({
             marginBottom: post.replies.length ? 12 : 0,
           }}
         >
-          <button
-            type="button"
-            onClick={onHeart}
-            aria-pressed={post.myHeart}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              fontSize: 11.5,
-              color: post.myHeart ? 'var(--lacquer-600)' : 'var(--vf-fg-3)',
-              fontWeight: post.myHeart ? 500 : 400,
-            }}
-          >
-            · {post.hearts} {post.hearts === 1 ? 'heart' : 'hearts'}
-          </button>
+          <ReactionRow
+            reactions={post.reactions}
+            onToggle={(kind, on) => onToggleReaction(kind, on)}
+          />
           <span>
             · {post.replies.length} {post.replies.length === 1 ? 'reply' : 'replies'}
           </span>
         </div>
         {post.replies.map((reply, index) => (
-          <FeedReply key={reply.id} reply={reply} seed={index} />
+          <FeedReply
+            key={reply.id}
+            reply={reply}
+            seed={index}
+            houseId={post.houseId}
+            onToggleReaction={(kind, on) => onToggleReaction(kind, on, reply.id)}
+          />
         ))}
         <ReplyPill post={post} />
       </div>

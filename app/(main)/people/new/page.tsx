@@ -396,6 +396,11 @@ export default function NewPersonPage() {
                     onChange={setBirthPlace}
                     disabled={saving}
                     placeholder="Where were they born?"
+                    // A new place named in the death field ("died in Hanoi")
+                    // is offered here for reuse before anything is saved.
+                    pendingNew={
+                      deceased && deathPlace?.kind === 'new' ? [deathPlace.name] : undefined
+                    }
                   />
                 </DetailSection>
 
@@ -421,6 +426,7 @@ export default function NewPersonPage() {
                         onChange={setDeathPlace}
                         disabled={saving}
                         placeholder="Where did they pass away?"
+                        pendingNew={birthPlace?.kind === 'new' ? [birthPlace.name] : undefined}
                       />
                     </div>
                   )}

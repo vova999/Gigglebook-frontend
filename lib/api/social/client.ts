@@ -3,19 +3,22 @@
  * (FastAPI). Auth: the same Gramps Web JWT, kept fresh via
  * ensureFreshAccessToken (refresh always goes to the Gramps host).
  *
- * Implemented for real: feed, posts, replies, hearts, own profile, photo
- * upload, notifications, mentions, giỗ offerings & attendees. Still mock:
- * presence and nav counts (no backend yet).
+ * Implemented for real: feed, posts, replies, emoji reactions, own profile,
+ * photo upload, notifications, mentions, presence, giỗ offerings, attendees
+ * & incense. Still mock: nav counts (no backend yet).
  */
 
 import type {
   FeedFilter,
   GioAttendees,
+  GioIncense,
   GioOffering,
   MentionItem,
   NotificationsSummary,
   Post,
   PostCreateInput,
+  PresenceEntry,
+  ReactionSummary,
   Reply,
   SocialApi,
   SocialProfile,
@@ -109,8 +112,9 @@ export const realSocialApi: SocialApi = {
     })
   },
 
-  async toggleHeart(postId: string, on: boolean) {
-    return socialFetch<{ hearts: number; myHeart: boolean }>(`/v1/posts/${postId}/heart`, {
+  async toggleReaction(subject, id, kind, on) {
+    const base = subject === 'post' ? 'posts' : 'replies'
+    return socialFetch<{ reactions: ReactionSummary[] }>(`/v1/${base}/${id}/reactions/${kind}`, {
       method: on ? 'PUT' : 'DELETE',
     })
   },
@@ -139,7 +143,24 @@ export const realSocialApi: SocialApi = {
     )
   },
 
+  async getGioIncense(handle: string, year: number): Promise<GioIncense> {
+    return socialFetch<GioIncense>(`/v1/gio/${encodeURIComponent(handle)}/incense?year=${year}`)
+  },
+
+  async setGioIncense(handle: string, year: number, lit: boolean): Promise<GioIncense> {
+    return socialFetch<GioIncense>(`/v1/gio/${encodeURIComponent(handle)}/incense`, {
+      method: 'PUT',
+      body: JSON.stringify({ year, lit }),
+    })
+  },
+
+  async getPresence(): Promise<PresenceEntry[]> {
+    return socialFetch<PresenceEntry[]>('/v1/presence')
+  },
+
   // ---- not yet implemented by the backend: delegate to mock ----
-  getPresence: () => mockSocialApi.getPresence(),
+  // Counts only, and no name or face among them — unlike presence, which
+  // used to arrive here as four invented relatives with cities and moods,
+  // printed above the feed as the family who were "here today".
   getNavCounts: () => mockSocialApi.getNavCounts(),
 }

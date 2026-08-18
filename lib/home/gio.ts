@@ -23,6 +23,7 @@ import { lunarMonthLength, lunarToSolar, solarToLunar, type LunarDate } from './
 import type { Observance } from '@/lib/dates/remembrance'
 import { calendarName, lunarDateLabel } from '@/lib/dates/lunar'
 import { getLocale, pick, type Locale } from '@/lib/i18n/locale'
+import type { Portrait } from '@/lib/people/portrait'
 
 // Re-exported so the giỗ surfaces keep one import for their labels; the
 // implementation now lives with the rest of the lunar vocabulary.
@@ -47,6 +48,12 @@ export interface DeathRecord {
    * A solar observance outranks everything lunar, stated dates included.
    */
   observance?: Observance
+  /**
+   * Their photograph, when the tree holds one. The altar is a place for a
+   * face; a silhouette there should mean "no photo of them exists yet", not
+   * "nobody bothered to look".
+   */
+  portrait?: Portrait | null
 }
 
 export interface GioCandidate {
@@ -70,6 +77,8 @@ export interface GioCandidate {
   daysUntil: number
   /** Which remembrance this is (e.g. 28th) — counted in lunar years. */
   nth: number
+  /** Their photograph, when the tree holds one (see DeathRecord.portrait). */
+  portrait?: Portrait | null
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -176,6 +185,7 @@ export function deriveGioCandidates(
         calendar === 'lunar' && lunar && nextLunarYear
           ? nextLunarYear - lunar.year
           : nextDate.getFullYear() - record.y,
+      portrait: record.portrait ?? null,
     })
   }
 

@@ -129,7 +129,7 @@ function AvatarRow() {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <GradientAvatar size={48} mine src={profile?.avatarUrl} />
+        <GradientAvatar size={48} mine name={profile?.displayName} src={profile?.avatarUrl} />
         <div>
           <div className="text-sm font-medium">Your photo</div>
           <div className="text-xs text-muted-foreground">

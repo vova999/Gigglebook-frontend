@@ -6,14 +6,18 @@
 
 import type {
   FeedFilter,
+  GioIncense,
   Post,
   PostCreateInput,
+  ReactionKind,
   Reply,
   SocialApi,
   SocialProfile,
 } from '@/types/social'
+import { applyReactionToggle } from './reactions'
 import {
   MOCK_ATTENDEES,
+  MOCK_INCENSE,
   MOCK_MENTIONS,
   MOCK_NAV_COUNTS,
   MOCK_OFFERINGS,
@@ -34,6 +38,7 @@ function clone<T>(value: T): T {
 }
 
 let posts: Post[] = clone(MOCK_POSTS)
+let incense: GioIncense = clone(MOCK_INCENSE)
 let idCounter = 0
 
 function me(): SocialProfile {
@@ -77,6 +82,7 @@ export const mockSocialApi: SocialApi = {
           : undefined,
       hearts: 0,
       myHeart: false,
+      reactions: [],
       replies: [],
       personHandles: input.personHandles,
       whenLabel: 'just now',
@@ -102,6 +108,7 @@ export const mockSocialApi: SocialApi = {
       id: `local-reply-${idCounter}`,
       author: me(),
       body,
+      reactions: [],
       whenLabel: 'just now',
       createdAt: new Date().toISOString(),
     }
@@ -109,15 +116,23 @@ export const mockSocialApi: SocialApi = {
     return clone(reply)
   },
 
-  async toggleHeart(postId: string, on: boolean) {
+  async toggleReaction(subject: 'post' | 'reply', id: string, kind: ReactionKind, on: boolean) {
     await sleep()
-    const post = posts.find((p) => p.id === postId)
-    if (!post) throw new Error('Post not found')
-    if (on !== post.myHeart) {
-      post.myHeart = on
-      post.hearts += on ? 1 : -1
-    }
-    return { hearts: post.hearts, myHeart: post.myHeart }
+    const postId =
+      subject === 'post' ? id : posts.find((p) => p.replies.some((r) => r.id === id))?.id
+    const post = postId ? posts.find((p) => p.id === postId) : undefined
+    if (!post || !postId) throw new Error(subject === 'post' ? 'Post not found' : 'Reply not found')
+    posts =
+      applyReactionToggle(posts, {
+        postId,
+        replyId: subject === 'reply' ? id : undefined,
+        kind,
+        on,
+      }) ?? posts
+    const updated = posts.find((p) => p.id === postId)!
+    const reactions =
+      subject === 'post' ? updated.reactions : updated.replies.find((r) => r.id === id)!.reactions
+    return clone({ reactions })
   },
 
   async getMyProfile() {
@@ -143,6 +158,25 @@ export const mockSocialApi: SocialApi = {
   async getGioAttendees() {
     await sleep()
     return clone(MOCK_ATTENDEES)
+  },
+
+  async getGioIncense() {
+    await sleep()
+    return clone(incense)
+  },
+
+  async setGioIncense(_handle: string, _year: number, lit: boolean) {
+    await sleep()
+    if (lit !== incense.mine) {
+      const others = incense.profiles.filter((p) => !p.isMe)
+      incense = {
+        profiles: lit ? [me(), ...others] : others,
+        moreCount: incense.moreCount,
+        label: (lit ? ['you', ...others.map((p) => p.displayName)] : others.map((p) => p.displayName)).join(', '),
+        mine: lit,
+      }
+    }
+    return clone(incense)
   },
 
   async getNavCounts() {

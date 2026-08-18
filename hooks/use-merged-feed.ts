@@ -22,14 +22,22 @@ import {
   createHousePost,
   fetchHouseFeed,
   mergePosts,
-  toggleHouseHeart,
+  toggleHouseReaction,
   type HousePost,
 } from '@/lib/api/social/house-feed'
 import { fetchHousePeopleNames } from '@/lib/home/merged-gio'
 import { getActiveHouse, getHouse } from '@/lib/auth/sessions'
 import { useHouses } from '@/hooks/use-houses'
-import { useHandleNames, useTaggablePeople, type TaggablePerson } from '@/hooks/use-home-data'
+import {
+  useHandleNames,
+  useHandlePortraits,
+  useTaggablePeople,
+  type TaggablePerson,
+} from '@/hooks/use-home-data'
 import type { FeedFilter, PostCreateInput } from '@/types/social'
+import { applyReactionToggle } from '@/lib/api/social/reactions'
+import type { ToggleReactionVars } from '@/hooks/use-social'
+import type { Portrait } from '@/lib/people/portrait'
 import type { UnreachableHouse } from '@/hooks/use-merged-gio'
 
 const feedKey = (houseId: string, filter: FeedFilter) => ['merged-feed', houseId, filter]
@@ -108,6 +116,17 @@ function resolveHouse(houseId: string) {
   return house
 }
 
+/** One person's Memory Wall in a FOREIGN house, with that house's token.
+ * (The active house reads the same wall via usePersonMemories.) */
+export function useHouseWall(houseId: string | null, personHandle: string) {
+  return useQuery({
+    queryKey: ['house-memories', houseId, personHandle],
+    queryFn: () => fetchHouseFeed(resolveHouse(houseId!), 'all', personHandle),
+    enabled: Boolean(houseId && personHandle),
+    staleTime: 60 * 1000,
+  })
+}
+
 export function useHouseReply() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -123,22 +142,28 @@ export function useHouseReply() {
   })
 }
 
-export function useHouseHeart() {
+export interface HouseReactionVars extends ToggleReactionVars {
+  houseId: string
+}
+
+export function useHouseReaction() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ houseId, postId, on }: { houseId: string; postId: string; on: boolean }) =>
-      toggleHouseHeart(resolveHouse(houseId), postId, on),
-    onMutate: async ({ houseId, postId, on }) => {
+    mutationFn: ({ houseId, subject, postId, replyId, kind, on }: HouseReactionVars) =>
+      toggleHouseReaction(
+        resolveHouse(houseId),
+        subject,
+        subject === 'reply' ? replyId! : postId,
+        kind,
+        on
+      ),
+    onMutate: async ({ houseId, ...vars }) => {
       await queryClient.cancelQueries({ queryKey: ['merged-feed', houseId] })
       const snapshots = queryClient.getQueriesData<HousePost[]>({
         queryKey: ['merged-feed', houseId],
       })
       queryClient.setQueriesData<HousePost[]>({ queryKey: ['merged-feed', houseId] }, (old) =>
-        old?.map((post) =>
-          post.id === postId && post.myHeart !== on
-            ? { ...post, myHeart: on, hearts: post.hearts + (on ? 1 : -1) }
-            : post
-        )
+        applyReactionToggle(old, vars)
       )
       return { snapshots }
     },
@@ -193,6 +218,35 @@ export function useHouseNames(houseId?: string): (handle: string) => string {
     const map = new Map((query.data ?? []).map((p) => [p.handle, p.name]))
     return (handle: string) => map.get(handle) ?? 'Someone in the family'
   }, [isForeign, activeNames, query.data])
+}
+
+/**
+ * Resolve person handle → photograph within a given house, on the same
+ * cache useHouseNames reads.
+ *
+ * A member who has claimed their place wears the tree's picture of them.
+ * That is the whole difference between a name printed above a post and an
+ * account somebody actually holds — and it costs no upload, because the
+ * photograph is already in the family record.
+ */
+export function useHousePortraits(houseId?: string): (handle?: string | null) => Portrait | null {
+  const { activeId } = useHouses()
+  const activePortraits = useHandlePortraits()
+  const isForeign = Boolean(houseId) && houseId !== activeId
+
+  const query = useQuery({
+    queryKey: ['house-people-names', houseId],
+    queryFn: () => fetchHousePeopleNames(getHouse(houseId!)!),
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+    enabled: isForeign && Boolean(houseId && getHouse(houseId)),
+  })
+
+  return useMemo(() => {
+    if (!isForeign) return activePortraits
+    const map = new Map((query.data ?? []).map((p) => [p.handle, p.portrait ?? null]))
+    return (handle?: string | null) => (handle ? (map.get(handle) ?? null) : null)
+  }, [isForeign, activePortraits, query.data])
 }
 
 /** Taggable people of the TARGET house (the composer's "who is this about?"). */

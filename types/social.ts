@@ -16,6 +16,26 @@ export type FeedFilter = 'all' | PostKind | 'replies'
 /** Gradient presets for placeholder photos (design's PhotoBlock tones). */
 export type PhotoTone = 'warm' | 'kitchen' | 'garden' | 'sepia' | 'market' | 'living'
 
+/** The curated reaction palette. Order here is render order everywhere. */
+export const REACTION_KINDS = ['heart', 'incense', 'pray', 'laugh', 'cry', 'flower'] as const
+export type ReactionKind = (typeof REACTION_KINDS)[number]
+
+export const REACTION_EMOJI: Record<ReactionKind, string> = {
+  heart: '❤️',
+  incense: '🕯️',
+  pray: '🙏',
+  laugh: '😂',
+  cry: '😢',
+  flower: '🌸',
+}
+
+/** One emoji's tally on a post or reply; only kinds with a count appear. */
+export interface ReactionSummary {
+  kind: ReactionKind
+  count: number
+  mine: boolean
+}
+
 export interface SocialProfile {
   id: string
   displayName: string
@@ -35,6 +55,7 @@ export interface Reply {
   id: string
   author: SocialProfile
   body: string
+  reactions: ReactionSummary[]
   /** Human label like "yesterday", "22h". */
   whenLabel: string
   createdAt: string
@@ -63,8 +84,11 @@ export interface Post {
   /** Quoted block (recipes). */
   quote?: string
   photo?: PostPhoto
+  /** @deprecated Superseded by `reactions`; still sent by the backend. */
   hearts: number
+  /** @deprecated Superseded by `reactions`; still sent by the backend. */
   myHeart: boolean
+  reactions: ReactionSummary[]
   replies: Reply[]
   /** Mono bronze line above replies, e.g. "3 replies · 2 saved to Cụ cố Tâm's page". */
   repliesSummary?: string
@@ -119,6 +143,15 @@ export interface GioOffering {
   state: 'set' | 'open'
 }
 
+/** Who lit incense for an ancestor this year — the remembrance row. */
+export interface GioIncense {
+  profiles: SocialProfile[]
+  moreCount: number
+  label: string
+  /** Whether the caller has lit one — the button's pressed state. */
+  mine: boolean
+}
+
 export interface GioAttendees {
   profiles: SocialProfile[]
   moreCount: number
@@ -152,12 +185,19 @@ export interface SocialApi {
   /** Upload a photo; the returned url goes into PostCreateInput.photoSrc. */
   uploadPhoto(file: File): Promise<UploadedPhoto>
   addReply(postId: string, body: string): Promise<Reply>
-  toggleHeart(postId: string, on: boolean): Promise<{ hearts: number; myHeart: boolean }>
+  toggleReaction(
+    subject: 'post' | 'reply',
+    id: string,
+    kind: ReactionKind,
+    on: boolean
+  ): Promise<{ reactions: ReactionSummary[] }>
   getMyProfile(): Promise<SocialProfile>
   getPresence(): Promise<PresenceEntry[]>
   getMentions(): Promise<MentionItem[]>
   getGioOfferings(personHandle: string, year: number): Promise<GioOffering[]>
   getGioAttendees(personHandle: string, year: number): Promise<GioAttendees>
+  getGioIncense(personHandle: string, year: number): Promise<GioIncense>
+  setGioIncense(personHandle: string, year: number, lit: boolean): Promise<GioIncense>
   getNavCounts(): Promise<NavCounts>
   getNotificationsSummary(): Promise<NotificationsSummary>
 }

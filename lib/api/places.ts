@@ -58,10 +58,19 @@ export function placeTypeOptions(current?: string): string[] {
 }
 
 /**
- * Get all places
+ * Get all places.
+ *
+ * Narrowed to the fields the app reads from the LIST — full rows drag along
+ * placeref_list, citations, media and notes, which pushed a ~1300-place tree
+ * to ~900 KB per fetch. Consumers today: the places index (gramps_id, name,
+ * title, place_type, lat, long, code), the place picker (handle, name,
+ * title, place_type) and the vital-events labels (handle, name, title).
+ * Reading a single place (`getPlace`) stays complete.
  */
 export async function getPlaces(): Promise<ApiResponse<Place[]> | ApiError> {
-  return apiClient.get<Place[]>('/api/places/')
+  return apiClient.get<Place[]>(
+    '/api/places/?keys=handle,gramps_id,name,title,place_type,lat,long,code'
+  )
 }
 
 /**
@@ -112,6 +121,20 @@ export function placeLabel(place: Place): string {
     if (value) return value
   }
   return place.title || place.gramps_id
+}
+
+/**
+ * The place WITH its enclosing hierarchy — "Madison, WI, USA", not "Madison".
+ *
+ * `title` is the full designation desktop Gramps maintains, and it is what
+ * tells eight counties named Madison apart: a picker labelled by bare name
+ * shows eight identical rows and invites a ninth. App-created places carry
+ * no title (this frontend writes only a PlaceName), so the bare name stands
+ * in for them.
+ */
+export function placeTitle(place: Place): string {
+  const title = typeof place.title === 'string' ? place.title.trim() : ''
+  return title || placeLabel(place)
 }
 
 /**

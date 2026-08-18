@@ -4,6 +4,12 @@
  * Home header — the greeting and a single warm presence line.
  * Presence is folded in here (no separate "Here today" rail block) so the
  * Living zone reads as one calm opening.
+ *
+ * The line says "been by", not "here", because that is what the service can
+ * actually know: it reads presence off the traces a visit leaves — a memory,
+ * a reply, a heart — and there is no heartbeat behind it. Overstating that
+ * is how the first line of the page ended up naming four relatives who were
+ * not in the family at all.
  */
 
 import { useMyName } from '@/hooks/use-user'
@@ -14,14 +20,14 @@ import { AliveDot } from './primitives'
 
 function presenceLine(entries: PresenceEntry[]): string {
   const others = entries.filter((e) => !e.profile.isMe)
-  if (others.length === 0) return 'A quiet morning — no one else is here just yet.'
+  if (others.length === 0) return 'Quiet so far — no one else has been by today.'
   const names = others.slice(0, 2).map((e) => e.profile.displayName)
   const rest = others.length - names.length
   if (rest > 0) {
-    return `${names.join(', ')} & ${rest} ${rest === 1 ? 'other' : 'others'} are here today.`
+    return `${names.join(', ')} & ${rest} ${rest === 1 ? 'other' : 'others'} have been by today.`
   }
-  if (names.length === 1) return `${names[0]} is here today.`
-  return `${names[0]} and ${names[1]} are here today.`
+  if (names.length === 1) return `${names[0]} has been by today.`
+  return `${names[0]} and ${names[1]} have been by today.`
 }
 
 export function HomeHeader() {

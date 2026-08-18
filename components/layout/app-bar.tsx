@@ -19,7 +19,7 @@ import { useAuth, usePermission } from '@/contexts/auth-context'
 import { useIdentity, useMyName, useOwnUser } from '@/hooks/use-user'
 import { useMySocialProfile } from '@/hooks/use-social'
 import { useMergedUnread } from '@/hooks/use-houses'
-import { getInitials } from '@/lib/utils'
+import { avatarInitial } from '@/lib/identity/avatar'
 import { navItems, isNavItemActive } from './main-menu'
 import { FamilyChip } from './family-chip'
 import { FamilySwitcher } from './family-switcher'
@@ -212,7 +212,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
                   <AvatarFallback
                     style={{ background: 'var(--lacquer-500)', color: '#fff' }}
                   >
-                    {getInitials(userName ?? accountEmail ?? '')}
+                    {avatarInitial(userName ?? accountEmail ?? '')}
                   </AvatarFallback>
                 </Avatar>
                 <span className="hidden md:flex flex-col items-start" style={{ lineHeight: 1.15 }}>

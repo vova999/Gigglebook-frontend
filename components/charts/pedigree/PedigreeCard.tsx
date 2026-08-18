@@ -8,10 +8,21 @@ import { PORTRAIT_PLACEHOLDER } from '@/lib/people/portrait'
 
 // Card + spacing constants shared by the pedigree charts (ancestors,
 // descendants). Internal px units — D3 zoom scales them on screen.
+//
+// The two orientations use different card shapes. Horizontal rows read
+// left-to-right, so a landscape pill (photo beside the text) fits; stacking
+// that same pill side-by-side in a vertical chart made every leaf claim
+// 244px of width and the whole tree unnavigably wide. Vertical uses a
+// compact portrait card instead — photo above the name, the same card
+// language as the family view — so leaves pack at 150px.
 export const CARD_W = 220
 export const CARD_H = 64
 export const PH_W = 184 // placeholder card ("+ Add father/mother")
 export const PH_H = 42
+
+export const V_CARD_W = 132
+export const V_CARD_H = 140
+export const V_PH_W = 116
 
 // Horizontal (left-to-right) layout: columns per generation.
 export const COL_STEP = CARD_W + 72 // left-to-left distance between generation columns
@@ -19,9 +30,9 @@ export const LEAF_PITCH = CARD_H + 20 // vertical pitch of a known leaf card
 export const PH_PITCH = PH_H + 12 // vertical pitch of a placeholder card
 
 // Vertical (top-to-bottom) layout: rows per generation.
-export const ROW_STEP = CARD_H + 64 // top-to-top distance between generation rows
-export const V_LEAF_PITCH = CARD_W + 24 // horizontal pitch of a known leaf card
-export const V_PH_PITCH = PH_W + 16 // horizontal pitch of a placeholder card
+export const V_ROW_STEP = V_CARD_H + 56 // top-to-top distance between generation rows
+export const V_LEAF_PITCH = V_CARD_W + 18 // horizontal pitch of a known leaf card
+export const V_PH_PITCH = V_PH_W + 14 // horizontal pitch of a placeholder card
 
 // Same MyHeritage-style palette as the family view — defined once in
 // ../base/palette and re-exported here, where the charts already look.
@@ -36,34 +47,163 @@ export interface PedigreeSlot {
   y: number // card centre
 }
 
-export const slotW = (s: PedigreeSlot) => (s.person ? CARD_W : PH_W)
-export const slotH = (s: PedigreeSlot) => (s.person ? CARD_H : PH_H)
+export const slotW = (s: PedigreeSlot, orientation: PedigreeOrientation = 'horizontal') =>
+  s.person
+    ? orientation === 'horizontal' ? CARD_W : V_CARD_W
+    : orientation === 'horizontal' ? PH_W : V_PH_W
+export const slotH = (s: PedigreeSlot, orientation: PedigreeOrientation = 'horizontal') =>
+  s.person ? (orientation === 'horizontal' ? CARD_H : V_CARD_H) : PH_H
 
 export function PersonCard({
   slot,
   isRoot,
   nameFormat,
+  orientation = 'horizontal',
   onSelect,
 }: {
   slot: PedigreeSlot
   isRoot: boolean
   nameFormat: 'surname-first' | 'given-first'
+  orientation?: PedigreeOrientation
   onSelect: (personId: string) => void
 }) {
   const person = slot.person!
-  const x = slot.x - CARD_W / 2
-  const y = slot.y - CARD_H / 2
   const gender = genderColor(person.gender)
   const name = getPersonName(person, nameFormat)
   const birth = getBirthDate(person)
   const death = getDeathDate(person)
-  const dates = death ? `${birth ?? '…'} – ${death}` : birth ? `Born ${birth}` : ''
   const living = !death
+  const photo = getPersonImageUrl(person, 96)
+  const clipId = `pedigree-portrait-${person.handle}-${Math.round(slot.x)}-${Math.round(slot.y)}`
+
+  if (orientation === 'vertical') {
+    const x = slot.x - V_CARD_W / 2
+    const y = slot.y - V_CARD_H / 2
+    const photoCx = slot.x
+    const photoCy = y + 40
+    const photoR = 28
+
+    // Stack the two name parts in the order the display format asks for.
+    // The canonical "Surname, Given" form is the only one that splits
+    // reliably — a given-first string has no seam to cut at.
+    const canonical = getPersonName(person, 'surname-first')
+    const comma = canonical.indexOf(', ')
+    const lines =
+      comma >= 0
+        ? nameFormat === 'surname-first'
+          ? [canonical.slice(0, comma), canonical.slice(comma + 2)]
+          : [canonical.slice(comma + 2), canonical.slice(0, comma)]
+        : [canonical]
+    const trunc = (s: string) => (s.length > 15 ? s.slice(0, 14) + '…' : s)
+
+    // Year only — the person page has the full dates, and the card is narrow.
+    const yearOf = (d?: string) => d?.match(/\d{4}/)?.[0]
+    const birthYear = yearOf(birth)
+    const deathYear = yearOf(death)
+    const years =
+      birthYear || deathYear ? `${birthYear ?? '?'}${deathYear ? ` – ${deathYear}` : ''}` : ''
+
+    return (
+      <g style={{ cursor: 'pointer' }} onClick={() => person.gramps_id && onSelect(person.gramps_id)}>
+        {isRoot && (
+          <rect
+            x={x - 4}
+            y={y - 4}
+            width={V_CARD_W + 8}
+            height={V_CARD_H + 8}
+            rx={14}
+            fill="none"
+            stroke={rootRing(person.gender)}
+            strokeWidth={2.5}
+          />
+        )}
+        <rect
+          x={x}
+          y={y}
+          width={V_CARD_W}
+          height={V_CARD_H}
+          rx={10}
+          fill="#fff"
+          stroke={gender}
+          strokeWidth={2}
+          style={{ filter: 'drop-shadow(0 2px 5px rgba(58,48,36,0.10))' }}
+        >
+          <title>{name}</title>
+        </rect>
+
+        <clipPath id={clipId}>
+          <circle cx={photoCx} cy={photoCy} r={photoR} />
+        </clipPath>
+        {photo ? (
+          <image
+            href={photo}
+            x={photoCx - photoR}
+            y={photoCy - photoR}
+            width={photoR * 2}
+            height={photoR * 2}
+            clipPath={`url(#${clipId})`}
+            preserveAspectRatio="xMidYMid slice"
+          />
+        ) : (
+          <image
+            href={PORTRAIT_PLACEHOLDER}
+            x={photoCx - photoR}
+            y={photoCy - photoR * 1.05}
+            width={photoR * 2}
+            clipPath={`url(#${clipId})`}
+            preserveAspectRatio="xMidYMin slice"
+          />
+        )}
+        <circle cx={photoCx} cy={photoCy} r={photoR} fill="none" stroke={gender} strokeWidth={1.5} />
+        {living && (
+          <circle
+            cx={photoCx + photoR * 0.72}
+            cy={photoCy + photoR * 0.72}
+            r={4}
+            fill="#3c6b53"
+            stroke="#fff"
+            strokeWidth={1.5}
+          />
+        )}
+
+        {lines.map((line, i) => (
+          <text
+            key={i}
+            x={photoCx}
+            y={y + 87 + i * 16}
+            textAnchor="middle"
+            fontFamily="'Inter', sans-serif"
+            fontSize={13}
+            fontWeight={600}
+            fill="#1f1a12"
+            style={{ pointerEvents: 'none' }}
+          >
+            {trunc(line)}
+          </text>
+        ))}
+        {years && (
+          <text
+            x={photoCx}
+            y={y + (lines.length > 1 ? 121 : 105)}
+            textAnchor="middle"
+            fontFamily="'JetBrains Mono', monospace"
+            fontSize={11}
+            fill="#8a7a5a"
+            style={{ pointerEvents: 'none' }}
+          >
+            {years}
+          </text>
+        )}
+      </g>
+    )
+  }
+
+  const x = slot.x - CARD_W / 2
+  const y = slot.y - CARD_H / 2
+  const dates = death ? `${birth ?? '…'} – ${death}` : birth ? `Born ${birth}` : ''
   const photoCx = x + 34
   const photoCy = slot.y
   const photoR = 22
-  const photo = getPersonImageUrl(person, 96)
-  const clipId = `pedigree-portrait-${person.handle}-${Math.round(slot.x)}-${Math.round(slot.y)}`
 
   return (
     <g style={{ cursor: 'pointer' }} onClick={() => person.gramps_id && onSelect(person.gramps_id)}>
@@ -164,16 +304,19 @@ export function PersonCard({
 export function PlaceholderCard({
   slot,
   label,
+  orientation = 'horizontal',
   onClick,
 }: {
   slot: PedigreeSlot
   label: string
+  orientation?: PedigreeOrientation
   /** Present for keepers and editors — the card becomes an add button. */
   onClick?: () => void
 }) {
   const [hover, setHover] = useState(false)
   const lit = hover && !!onClick
-  const x = slot.x - PH_W / 2
+  const w = orientation === 'horizontal' ? PH_W : V_PH_W
+  const x = slot.x - w / 2
   const y = slot.y - PH_H / 2
   return (
     <g
@@ -185,7 +328,7 @@ export function PlaceholderCard({
       <rect
         x={x}
         y={y}
-        width={PH_W}
+        width={w}
         height={PH_H}
         rx={PH_H / 2}
         fill={lit ? '#fff' : 'rgba(255,255,255,0.6)'}

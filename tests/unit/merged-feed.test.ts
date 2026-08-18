@@ -8,6 +8,7 @@ function post(overrides: Partial<HousePost>): HousePost {
     author: { id: 'a', displayName: 'A', kinLabel: '' },
     hearts: 0,
     myHeart: false,
+    reactions: [],
     replies: [],
     whenLabel: 'now',
     createdAt: '2026-08-01T10:00:00Z',

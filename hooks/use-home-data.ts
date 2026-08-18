@@ -1,8 +1,13 @@
 /**
  * Gramps-derived data for the Living Home: people cache, giỗ candidates
  * (from raw death events), living strip, quiet to-dos, on-this-day,
- * photo count. Every consumer falls back to design sample content when a
- * section comes back empty (new/empty trees stay presentable).
+ * photo count.
+ *
+ * Every one of these reports emptiness as emptiness. They used to hand a
+ * caller nothing and let it substitute design sample content, which meant a
+ * tree with no death dates grew a sample ancestor and a tree with nothing on
+ * today grew a sample anniversary — invented family history, printed as
+ * fact. A section with no data now says it has none.
  */
 
 import { useMemo } from 'react'
@@ -14,6 +19,7 @@ import { statedLunarOf } from '@/lib/dates/lunar-attribute'
 import { observanceOf } from '@/lib/dates/remembrance'
 import { deriveGioCandidates, type DeathRecord, type GioCandidate } from '@/lib/home/gio'
 import { deriveQuietTodos, type QuietTodo } from '@/lib/home/quiet-todo'
+import { personPortrait, type Portrait } from '@/lib/people/portrait'
 import type { Person } from '@/types/models'
 
 /**
@@ -50,6 +56,25 @@ export function useTaggablePeople(): { people: TaggablePerson[]; isLoading: bool
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [query.data])
   return { people, isLoading: query.isLoading }
+}
+
+/**
+ * Resolve a person handle → their photograph, from the cached people list.
+ *
+ * This is how a member who has claimed their place in the gia phả gets a
+ * face on their posts without uploading a second copy of a picture the tree
+ * already holds — and how that face stays current when the tree's does.
+ */
+export function useHandlePortraits(): (handle?: string | null) => Portrait | null {
+  const query = useAllPeopleForHome()
+  return useMemo(() => {
+    const map = new Map<string, Portrait>()
+    for (const person of query.data?.data ?? []) {
+      const portrait = personPortrait(person)
+      if (person.handle && portrait) map.set(person.handle, portrait)
+    }
+    return (handle?: string | null) => (handle ? (map.get(handle) ?? null) : null)
+  }, [query.data])
 }
 
 /** Resolve a person handle → display name, from the cached people list. */
@@ -136,6 +161,7 @@ function useDeathRecords() {
         d: ymd.d,
         statedLunar: statedLunarOf(event.attribute_list),
         observance: observanceOf(event.attribute_list),
+        portrait: personPortrait(person),
       })
     }
     return result
@@ -188,7 +214,7 @@ function birthPlace(person: Person): string {
 /**
  * Up to 7 people for "Around the table": the two earliest-born deceased
  * (the ancestors, shown sepia) then the earliest-born living. Empty array
- * when the tree has no usable people (caller falls back to sample data).
+ * when the tree has no usable people.
  */
 export function useLivingStrip(): { people: StripPerson[]; isLoading: boolean } {
   const peopleQuery = useAllPeopleForHome()
@@ -242,23 +268,36 @@ export function useQuietTodos(max: number = 3): { todos: QuietTodo[]; isLoading:
 export interface OnThisDayItem {
   caption: string
   metaLabel: string
+  /** Whose day this was, when the event names one person. */
+  personHandle?: string
+  /** That person's photograph, when the tree holds one. */
+  portrait?: Portrait
 }
 
 /**
  * Something that happened on today's month/day in an earlier year
- * (Gramps Web supports wildcard-year date filters). Null → caller falls
- * back to the design sample.
+ * (Gramps Web supports wildcard-year date filters).
+ *
+ * Returns null when the record has nothing for today — and the caller says
+ * so. There is no sample day: an invented anniversary in the one panel whose
+ * whole claim is "this happened to your family" is the worst place in the
+ * app to make something up.
+ *
+ * The photograph is the subject's own portrait, not a mood image. Most days
+ * there won't be one, and the card drops its frame rather than fill it with
+ * a gradient standing in for a photo nobody has scanned yet.
  */
 export function useOnThisDay(): { item: OnThisDayItem | null; isLoading: boolean } {
   const now = new Date()
   const m = now.getMonth() + 1
   const d = now.getDate()
+  const peopleQuery = useAllPeopleForHome()
 
   const query = useQuery({
     queryKey: ['events', 'on-this-day', m, d],
     queryFn: async () => {
       const response = await apiClient.get<RawEvent[]>(
-        `/api/events/?dates=*/${m}/${d}&profile=all&locale=en&sort=-date&pagesize=10`
+        `/api/events/?dates=*/${m}/${d}&profile=all&locale=en&sort=-date&backlinks=1&pagesize=10`
       )
       if ('data' in response && Array.isArray(response.data)) {
         return response.data
@@ -274,6 +313,16 @@ export function useOnThisDay(): { item: OnThisDayItem | null; isLoading: boolean
     if (!events) return null
     const currentYear = new Date().getFullYear()
 
+    const byHandle = new Map<string, Person>()
+    for (const person of peopleQuery.data?.data ?? []) {
+      if (person.handle) byHandle.set(person.handle, person)
+    }
+
+    // A day with a face on it is worth more than the most recent day, so
+    // the first event whose subject has a photograph wins outright; the
+    // newest usable one is held back in case none does.
+    let fallback: OnThisDayItem | null = null
+
     for (const event of events) {
       const year = extractYear(event.profile?.date ?? event.date)
       if (!year || year >= currentYear) continue
@@ -288,15 +337,21 @@ export function useOnThisDay(): { item: OnThisDayItem | null; isLoading: boolean
         [event.profile?.type, placeName].filter(Boolean).join(' · ')
       if (!caption) continue
 
-      return {
+      const personHandle = event.backlinks?.person?.[0]
+      const portrait = personPortrait(personHandle ? byHandle.get(personHandle) : null)
+      const built: OnThisDayItem = {
         caption: `${caption}, hôm nay năm ${year}.`,
         metaLabel: `· ${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago`,
+        personHandle,
+        portrait: portrait ?? undefined,
       }
+      if (portrait) return built
+      fallback ??= built
     }
-    return null
-  }, [query.data])
+    return fallback
+  }, [query.data, peopleQuery.data])
 
-  return { item, isLoading: query.isLoading }
+  return { item, isLoading: query.isLoading || peopleQuery.isLoading }
 }
 
 /** Total media count (sidebar "Photos" badge). Null when unavailable. */

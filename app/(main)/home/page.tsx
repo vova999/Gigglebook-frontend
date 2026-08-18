@@ -27,6 +27,20 @@ export default function HomePage() {
   // Merged across every signed-in house — the soonest giỗ anywhere anchors
   // the altar, whichever family space it belongs to.
   const { entries: candidates } = useMergedGio(120)
+  const soonest = candidates[0]
+  // A giỗ inside the week turns the composer into an invitation to remember
+  // them — pre-tagged, kept in their family. On the day itself the altar
+  // owns that moment, so the prompt stands down.
+  const gioPrompt =
+    soonest && soonest.daysUntil > 0 && soonest.daysUntil <= 7
+      ? {
+          about: { handle: soonest.personHandle, name: soonest.name },
+          targetHouseId: soonest.houseId,
+          prompt: `Giỗ của ${soonest.name} is in ${soonest.daysUntil} ${
+            soonest.daysUntil === 1 ? 'day' : 'days'
+          } — share a memory of them`,
+        }
+      : undefined
 
   return (
     <div className="vietfam" style={{ minHeight: 'calc(100vh - 4rem)' }}>
@@ -36,7 +50,7 @@ export default function HomePage() {
           <HomeHeader />
           <ClaimPrompt />
           <AltarCard candidate={candidates[0] ?? null} />
-          <FeedSection givenName={myName ? givenName(myName) : undefined} />
+          <FeedSection givenName={myName ? givenName(myName) : undefined} gioPrompt={gioPrompt} />
         </main>
 
         {/* Remembrance */}

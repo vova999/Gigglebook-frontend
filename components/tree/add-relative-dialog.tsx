@@ -245,6 +245,8 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
               onChange={setBirthPlace}
               disabled={saving}
               placeholder="Where were they born?"
+              // A new place named in the death field is offered for reuse.
+              pendingNew={deceased && deathPlace?.kind === 'new' ? [deathPlace.name] : undefined}
             />
           </div>
 
@@ -270,6 +272,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
                   onChange={setDeathPlace}
                   disabled={saving}
                   placeholder="Where did they pass away?"
+                  pendingNew={birthPlace?.kind === 'new' ? [birthPlace.name] : undefined}
                 />
               </div>
             )}

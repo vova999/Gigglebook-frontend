@@ -9,11 +9,11 @@ import { relativeLabel } from '@/lib/tree/add-relative'
 import { packPedigree } from '@/lib/tree/pedigree-layout'
 import {
   CARD_W,
-  CARD_H,
   COL_STEP,
   LEAF_PITCH,
   PH_PITCH,
-  ROW_STEP,
+  V_CARD_H,
+  V_ROW_STEP,
   V_LEAF_PITCH,
   V_PH_PITCH,
   CONNECTOR,
@@ -172,12 +172,12 @@ export function AncestorChart({
     if (!horizontal) {
       const deepest = Math.max(...flat.map((s) => s.gen))
       flat.forEach((s) => {
-        s.y = (deepest - s.gen) * ROW_STEP + CARD_H / 2
+        s.y = (deepest - s.gen) * V_ROW_STEP + V_CARD_H / 2
       })
     }
 
-    const w = Math.max(...flat.map((s) => s.x + slotW(s) / 2))
-    const h = Math.max(...flat.map((s) => s.y + slotH(s) / 2))
+    const w = Math.max(...flat.map((s) => s.x + slotW(s, orientation) / 2))
+    const h = Math.max(...flat.map((s) => s.y + slotH(s, orientation) / 2))
     return { slots: flat, treeW: w, treeH: h }
   }, [people, personId, maxGen, orientation])
 
@@ -247,16 +247,16 @@ export function AncestorChart({
                 const from =
                   orientation === 'horizontal'
                     ? { x: s.x + CARD_W / 2, y: s.y }
-                    : { x: s.x, y: s.y - CARD_H / 2 }
+                    : { x: s.x, y: s.y - V_CARD_H / 2 }
                 const to =
                   orientation === 'horizontal'
-                    ? { x: p.x - slotW(p) / 2, y: p.y }
-                    : { x: p.x, y: p.y + slotH(p) / 2 }
+                    ? { x: p.x - slotW(p, orientation) / 2, y: p.y }
+                    : { x: p.x, y: p.y + slotH(p, orientation) / 2 }
                 // Both arms fork at the middle of the generation gutter.
                 const elbow =
                   orientation === 'horizontal'
                     ? from.x + (COL_STEP - CARD_W) / 2
-                    : from.y - (ROW_STEP - CARD_H) / 2
+                    : from.y - (V_ROW_STEP - V_CARD_H) / 2
                 return (
                   <path
                     key={`conn-${i}-${j}`}
@@ -276,12 +276,14 @@ export function AncestorChart({
                 slot={s}
                 isRoot={s.role === 'root'}
                 nameFormat={nameFormat}
+                orientation={orientation}
                 onSelect={onPersonSelect}
               />
             ) : (
               <PlaceholderCard
                 key={`card-${i}`}
                 slot={s}
+                orientation={orientation}
                 label={`+ ${relativeLabel(s.role as 'father' | 'mother')}`}
                 onClick={
                   canEdit && onAddRelative && s.childOf

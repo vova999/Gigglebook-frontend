@@ -7,6 +7,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { mediaUrl } from '@/lib/api/social/media-url'
+import { avatarInitial, avatarSeed } from '@/lib/identity/avatar'
 import type { PhotoTone } from '@/types/social'
 
 /** Tiny jade "alive" dot with a soft ring. */
@@ -47,13 +48,17 @@ const MINE_GRADIENT = 'linear-gradient(135deg, #a8b88a, #3c5036)'
 export function GradientAvatar({
   size = 32,
   mine = false,
-  seed = 0,
+  seed,
+  name,
   src,
   style,
 }: {
   size?: number
   mine?: boolean
+  /** Overrides the name-derived colour (threaded replies vary by position). */
   seed?: number
+  /** Whose face this is — draws their initial when there is no photo. */
+  name?: string | null
   /** The person's photo, if they have one. Root-relative or absolute. */
   src?: string | null
   style?: CSSProperties
@@ -61,10 +66,11 @@ export function GradientAvatar({
   const [broken, setBroken] = useState(false)
   const background = mine
     ? MINE_GRADIENT
-    : AVATAR_GRADIENTS[Math.abs(seed) % AVATAR_GRADIENTS.length]
+    : AVATAR_GRADIENTS[(seed ?? avatarSeed(name)) % AVATAR_GRADIENTS.length]
   // The gradient stays underneath, so a slow, missing or blocked photo
   // degrades to exactly the faceless look — never a broken-image glyph.
   const photo = broken ? undefined : mediaUrl(src)
+  const initial = photo ? '' : avatarInitial(name)
   return (
     <span
       style={{
@@ -94,6 +100,27 @@ export function GradientAvatar({
             display: 'block',
           }}
         />
+      ) : initial ? (
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: 'var(--vf-font-display)',
+            fontWeight: 500,
+            fontSize: Math.round(size * 0.44),
+            lineHeight: 1,
+            color: 'rgba(255, 250, 242, 0.94)',
+            // The name sits beside the circle at these sizes; the letter is a
+            // mark, not a label, so it must not be selectable or read out.
+            userSelect: 'none',
+          }}
+        >
+          {initial}
+        </span>
       ) : null}
     </span>
   )

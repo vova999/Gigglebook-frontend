@@ -4,13 +4,16 @@
  * (until the vietfam-social backend is connected) and by scripts/seed.py in
  * vietfam-social to seed a demo database with the same content.
  *
- * Also exports HOME_FALLBACK: sample content for Gramps-derived sections
- * (altar, giỗ ahead, living strip, quiet to-do, on this day) shown when the
- * connected tree has no usable data yet.
+ * Sample content reaches the screen ONLY through the mock adapter — that is,
+ * only when no social backend is configured at all. It used to leak into the
+ * live app as HOME_FALLBACK, filling the altar and the rails with an
+ * invented ancestor whenever the real tree had nothing to say; those
+ * surfaces now say nothing instead, which is the truth.
  */
 
 import type {
   GioAttendees,
+  GioIncense,
   GioOffering,
   MentionItem,
   NavCounts,
@@ -27,6 +30,7 @@ export const MOCK_PROFILES = {
     displayName: 'Bà nội Mai',
     kinLabel: 'grandmother · Hà Nội',
     city: 'Hà Nội',
+    personHandle: 'mock-ba-noi',
     alive: true,
   },
   anhHung: {
@@ -34,6 +38,7 @@ export const MOCK_PROFILES = {
     displayName: 'Anh Hùng',
     kinLabel: 'uncle · Sài Gòn',
     city: 'Sài Gòn',
+    personHandle: 'mock-anh-hung',
     alive: true,
   },
   coHoa: {
@@ -41,6 +46,7 @@ export const MOCK_PROFILES = {
     displayName: 'Cô Hoa',
     kinLabel: 'aunt · Paris',
     city: 'Paris',
+    personHandle: 'mock-co-hoa',
     alive: true,
   },
   boQuang: {
@@ -74,12 +80,17 @@ export const MOCK_POSTS: Post[] = [
     photo: { tone: 'garden' },
     hearts: 12,
     myHeart: false,
+    reactions: [
+      { kind: 'heart', count: 12, mine: false },
+      { kind: 'flower', count: 2, mine: false },
+    ],
     repliesSummary: "3 replies · 2 saved to Cụ cố Tâm's page",
     replies: [
       {
         id: 'reply-1',
         author: MOCK_PROFILES.anhHung,
         body: "Mẹ, I remember climbing that tree. I'll send the photo from 1992.",
+        reactions: [{ kind: 'heart', count: 2, mine: false }],
         whenLabel: 'yesterday',
         createdAt: '2026-06-09T09:00:00Z',
       },
@@ -87,6 +98,7 @@ export const MOCK_POSTS: Post[] = [
         id: 'reply-2',
         author: MOCK_PROFILES.emLinh,
         body: "Saving this for Bảo when he's older.",
+        reactions: [],
         whenLabel: '22h',
         createdAt: '2026-06-09T11:00:00Z',
       },
@@ -94,6 +106,7 @@ export const MOCK_POSTS: Post[] = [
         id: 'reply-3',
         author: MOCK_PROFILES.coHoa,
         body: 'The year Bố was born was tháng Bảy 1968. The tree fruited late that year — Mẹ wrote about it in her journal.',
+        reactions: [{ kind: 'incense', count: 1, mine: false }],
         whenLabel: '6h',
         createdAt: '2026-06-10T03:00:00Z',
       },
@@ -113,11 +126,16 @@ export const MOCK_POSTS: Post[] = [
     },
     hearts: 7,
     myHeart: false,
+    reactions: [
+      { kind: 'heart', count: 7, mine: false },
+      { kind: 'laugh', count: 1, mine: false },
+    ],
     replies: [
       {
         id: 'reply-4',
         author: MOCK_PROFILES.baNoi,
         body: 'Giống hệt. Cho bà gửi ảnh này sang nhé.',
+        reactions: [],
         whenLabel: '20h',
         createdAt: '2026-06-09T13:00:00Z',
       },
@@ -125,6 +143,7 @@ export const MOCK_POSTS: Post[] = [
         id: 'reply-5',
         author: MOCK_PROFILES.emLinh,
         body: 'Bảo ơi, cô nhớ em quá!',
+        reactions: [],
         whenLabel: '18h',
         createdAt: '2026-06-09T15:00:00Z',
       },
@@ -143,6 +162,7 @@ export const MOCK_POSTS: Post[] = [
       '"Cá lóc, me chua, một ít rau ngổ, dứa cho ngọt — đừng cho quá nhiều ớt như Bố con…"',
     hearts: 4,
     myHeart: true,
+    reactions: [{ kind: 'heart', count: 4, mine: true }],
     replies: [],
     recipeMeta: {
       stepsTotal: 6,
@@ -206,6 +226,13 @@ export const MOCK_OFFERINGS: GioOffering[] = [
   { id: 'off-3', whoLabel: 'you', item: '— open —', note: 'no one has offered', state: 'open' },
 ]
 
+export const MOCK_INCENSE: GioIncense = {
+  profiles: [MOCK_PROFILES.baNoi, MOCK_PROFILES.coHoa],
+  moreCount: 0,
+  label: 'Bà nội, Cô Hoa',
+  mine: false,
+}
+
 export const MOCK_ATTENDEES: GioAttendees = {
   profiles: [
     MOCK_PROFILES.baNoi,
@@ -226,60 +253,4 @@ export const MOCK_NAV_COUNTS: NavCounts = {
   photos: 384,
   stories: 41,
   recipes: 9,
-}
-
-/* ---------- fallback samples for Gramps-derived sections ----------
-   Shown when the connected tree has no usable data (empty tree, no
-   death dates, no dated media). Matches the design artboard. */
-
-export const HOME_FALLBACK = {
-  altar: {
-    name: 'Cụ cố Tâm',
-    fullName: 'Cụ cố Nguyễn Văn Tâm',
-    kin: 'great-grandfather',
-    years: '1923–1998',
-    nth: 28,
-    daysUntil: 9,
-    dateLabel: '22 May',
-    headlineEm: 'rằm tháng Năm',
-    narrative:
-      'The longan tree he planted is fruiting. Bà nội wrote about it on Sunday. If you have a memory of him, this is a good week to put it down.',
-    personHandle: undefined as string | undefined,
-  },
-  gioAhead: [
-    { day: '15', month: 'T.5', who: 'Cụ cố Tâm', detail: '28th · in 9d' },
-    { day: '03', month: 'T.7', who: 'Cụ Trần T. Hoa', detail: '50th · in 38d' },
-    { day: '22', month: 'T.8', who: 'Bác Lê V. Hùng', detail: '12th · in 80d' },
-  ],
-  livingStrip: [
-    { name: 'Cụ cố Tâm', kin: 'g-grandfather', years: '1923–98', alive: false, sepia: 0.5 },
-    { name: 'Cụ Hoa', kin: 'g-grandmother', years: '1928–02', alive: false, sepia: 0.42 },
-    { name: 'Bà nội Mai', kin: 'grandmother', years: '1945—', alive: true, sepia: 0.06 },
-    { name: 'Bố Quang', kin: 'father', years: '1968—', alive: true, sepia: 0.06 },
-    { name: 'Mẹ Hương', kin: 'mother', years: '1972—', alive: true, sepia: 0.06 },
-    { name: 'Anh Hùng', kin: 'uncle', years: '1965—', alive: true, sepia: 0.06 },
-    { name: 'Bảo', kin: 'cousin · 6', years: '2019—', alive: true, sepia: 0.06 },
-  ],
-  quietTodos: [
-    {
-      question: 'Where was Cụ Hoa born?',
-      subNote: 'Bà nội might know — Hà Tĩnh village?',
-      hint: 'open · ask Bà nội',
-    },
-    {
-      question: "Cụ cố Tâm's wedding year — 1949 or 1950?",
-      subNote: 'Two sources conflict.',
-      hint: 'conflict · 2 sources',
-    },
-    {
-      question: 'A photo of the longan tree before 1995?',
-      subNote: 'Anh Hùng said he had one.',
-      hint: 'photo wanted',
-    },
-  ],
-  onThisDay: {
-    caption: "Linh's graduation, hôm nay năm 2018.",
-    metaLabel: "· 8 years ago · Bà nội's roll",
-    tone: 'market' as const,
-  },
 }

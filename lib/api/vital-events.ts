@@ -37,13 +37,21 @@ export async function fetchEvent(handle: string): Promise<Record<string, unknown
 
 /** undefined = leave the recorded place alone; null = clear it. */
 async function resolvePlaceEdit(
-  place: PlaceValue | null | undefined
+  place: PlaceValue | null | undefined,
+  created: Map<string, string>
 ): Promise<string | null | undefined> {
   if (place === undefined) return undefined
   if (place === null) return null
   if (place.kind === 'existing') return place.handle
   const name = place.name.trim()
   if (!name) return null
+  // Birth and death may both name the same brand-new place ("born and died
+  // in Hanoi") — one submit must yield ONE Place row, matching the dedup
+  // buildPersonObjects does on the add flow. Creations are remembered in the
+  // map the caller shares across its saves (see SaveVitalEventArgs).
+  const key = name.toLocaleLowerCase()
+  const already = created.get(key)
+  if (already) return already
   const txn = unwrap(
     await apiClient.post<TransactionRecord[]>('/api/places/', {
       _class: 'Place',
@@ -51,7 +59,9 @@ async function resolvePlaceEdit(
     }),
     'create the place'
   )
-  return createdIn(txn, 'Place').handle
+  const handle = createdIn(txn, 'Place').handle
+  created.set(key, handle)
+  return handle
 }
 
 export interface SaveVitalEventArgs<P extends PersonEventsLike> {
@@ -65,6 +75,12 @@ export interface SaveVitalEventArgs<P extends PersonEventsLike> {
   lunar?: LunarDate | null
   /** Anniversary calendar; 'lunar' removes the attribute; undefined leaves it alone. */
   observance?: Observance
+  /**
+   * New-place creations shared across the saves of one submit: pass the SAME
+   * map to the birth and the death call and a place both name is created
+   * once. Omitted, each call dedups only within itself.
+   */
+  newPlaces?: Map<string, string>
 }
 
 export type SaveVitalEventResult<P> =
@@ -77,6 +93,7 @@ export async function saveVitalEvent<P extends PersonEventsLike>(
   args: SaveVitalEventArgs<P>
 ): Promise<SaveVitalEventResult<P>> {
   const { person, which } = args
+  const created = args.newPlaces ?? new Map<string, string>()
   const existing = vitalEventHandle(person, which)
 
   if (existing) {
@@ -88,7 +105,7 @@ export async function saveVitalEvent<P extends PersonEventsLike>(
     ) {
       return { kind: 'unchanged' }
     }
-    const placeEdit = await resolvePlaceEdit(args.place)
+    const placeEdit = await resolvePlaceEdit(args.place, created)
     const event = await fetchEvent(existing)
     unwrap(
       await apiClient.put<TransactionRecord[]>(
@@ -106,7 +123,7 @@ export async function saveVitalEvent<P extends PersonEventsLike>(
   }
 
   if (!args.date && !args.place) return { kind: 'unchanged' }
-  const placeEdit = await resolvePlaceEdit(args.place)
+  const placeEdit = await resolvePlaceEdit(args.place, created)
   if (!args.date && !placeEdit) return { kind: 'unchanged' }
 
   const attributes = [

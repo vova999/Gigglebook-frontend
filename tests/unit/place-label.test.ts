@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   placeLabel,
   placeNameValue,
+  placeTitle,
   placeType,
   placeTypeOptions,
   placeUpdatePayload,
@@ -44,6 +45,19 @@ describe('placeLabel', () => {
   it('falls back to the title, then the gramps id, when there is no name', () => {
     expect(placeLabel({ ...apiPlace, name: undefined })).toBe('PA, USA')
     expect(placeLabel({ ...apiPlace, name: { value: '' }, title: '' } as Place)).toBe('P0002')
+  })
+})
+
+describe('placeTitle', () => {
+  it('prefers the desktop-maintained title, which tells duplicate names apart', () => {
+    // Eight rows named "Madison" are indistinguishable by bare name; the
+    // title ("Madison, WI, USA") is what makes an existing row pickable.
+    expect(placeTitle(apiPlace)).toBe('PA, USA')
+  })
+
+  it('falls back to the bare name for app-created places, which have no title yet', () => {
+    expect(placeTitle({ ...apiPlace, title: '' } as Place)).toBe('PA')
+    expect(placeTitle({ ...apiPlace, title: '   ' } as Place)).toBe('PA')
   })
 })
 

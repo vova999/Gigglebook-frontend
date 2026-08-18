@@ -6,6 +6,7 @@ import {
   getActiveHouse,
   removeHouse,
   upsertHouseFromLogin,
+  type HouseSession,
 } from '@/lib/auth/sessions'
 import type { TokenClaims } from '@/types/api'
 
@@ -55,6 +56,26 @@ export function isTokenExpired(token?: string): boolean {
   } catch {
     return true
   }
+}
+
+/**
+ * Is this house a session, or just leftover storage?
+ *
+ * Live means a credential remains that COULD still work: an unexpired access
+ * token, or a refresh token to mint a new one. A bare expired access token
+ * with nothing to renew it is not a session — but `!!getAccessToken()` counted
+ * it as one, so the guard in (main)/layout.tsx kept the whole app rendered
+ * around dead credentials while every query 401'd behind it.
+ *
+ * Deliberately NOT "the last refresh succeeded". A refresh that fails because
+ * the device is offline leaves a perfectly good session behind it, and signing
+ * that person out would be a worse bug than the one this fixes. Definitive
+ * rejection is refresh.ts's job: it signs the house out on 401/403, and this
+ * then reports the empty store honestly.
+ */
+export function isSessionLive(house: HouseSession | null): boolean {
+  if (!house) return false
+  return !isTokenExpired(house.accessToken) || !!house.refreshToken
 }
 
 /**
