@@ -30,6 +30,13 @@ ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_SOCIAL_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_SOCIAL_API_URL=$NEXT_PUBLIC_SOCIAL_API_URL
+
+# Refuse to bake a silently-broken bundle: with no social URL the app serves
+# fabricated demo data with no visible error (lib/api/social/index.ts falls
+# back to the mock adapter). Compose always passes both args; this catches
+# bare `docker build` invocations that forget them.
+RUN test -n "$NEXT_PUBLIC_SOCIAL_API_URL" && test -n "$NEXT_PUBLIC_API_URL" || { \
+      echo "ERROR: NEXT_PUBLIC_API_URL and NEXT_PUBLIC_SOCIAL_API_URL build args are required" >&2; exit 1; }
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build

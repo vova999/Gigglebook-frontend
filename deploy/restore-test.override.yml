@@ -1,0 +1,14 @@
+# Used only by `scripts/restore.sh --test`: the same stack, but publishing no
+# host ports (the live stack owns 3000/5555/8001) and reusing the images the
+# live project already built instead of rebuilding under the test project's
+# name. `!reset` genuinely removes the ports — a plain `ports: []` would be
+# merged with (i.e. lose to) the base file.
+services:
+  grampsweb:
+    ports: !reset []
+  social:
+    ports: !reset []
+    image: vietfam-social
+  frontend:
+    ports: !reset []
+    image: vietfam-frontend

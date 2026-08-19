@@ -57,3 +57,6 @@ playwright/.cache/
 
 # Vendored legacy Gramps Web app — reference only, never built, not a submodule
 gramps-web/
+
+# Local snapshots from scripts/backup.sh — real family data, never commit
+backups/

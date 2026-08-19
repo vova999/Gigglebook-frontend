@@ -32,10 +32,16 @@ x-grampsweb-env: &grampsweb-env
 services:
   # ── Gramps Web API: genealogy data + JWT issuer (also serves its own UI). ──
   grampsweb: &grampsweb
-    image: ghcr.io/gramps-project/grampsweb:latest
+    # Pinned by digest: `latest` moving underneath live family data is not a
+    # surprise anyone wants. To upgrade DELIBERATELY: docker pull the tag,
+    # test, then update this digest.
+    image: ghcr.io/gramps-project/grampsweb:latest@sha256:6f81fa942f1d447a953e24eeddf17b28db9f5d55e5ba10ce2a76cfcf8896bb59
     restart: always
     ports:
-      - "5555:5000" # the frontend (browser) reaches the API at http://localhost:5555
+      # Loopback-only: on a server, nothing reaches a backend except through
+      # caddy (profile "prod"), which talks to grampsweb:5000 on the compose
+      # network. On a laptop, localhost:5555 works exactly as before.
+      - "127.0.0.1:5555:5000"
     environment: *grampsweb-env
     depends_on:
       - grampsweb-redis
@@ -96,7 +102,7 @@ services:
       GRAMPS_ADMIN_PASSWORD: ${GRAMPS_ADMIN_PASSWORD:-}
       AUTO_CREATE_TABLES: "false" # the image runs `alembic upgrade head` on boot
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     volumes:
       - social_media:/app/media # uploaded feed photos
     healthcheck:
@@ -117,8 +123,32 @@ services:
         NEXT_PUBLIC_SOCIAL_API_URL: ${NEXT_PUBLIC_SOCIAL_API_URL:-http://localhost:8001}
     restart: always
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
+      - grampsweb
+      - social
+
+  # ── Caddy: TLS + same-origin routing, production only. ──
+  # `docker compose --profile prod up -d` adds it; a plain `up` never starts
+  # it. Routes /api/* to grampsweb, /social/* (prefix stripped) to social,
+  # everything else to the frontend — one domain, one certificate (fetched
+  # and renewed automatically), zero CORS. See deploy/Caddyfile.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["prod"]
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates — persist or you re-hit rate limits
+      - caddy_config:/config
+    depends_on:
+      - frontend
       - grampsweb
       - social
 
@@ -133,3 +163,5 @@ volumes:
   grampsweb_redis:
   social_pg:
   social_media:
+  caddy_data:
+  caddy_config:

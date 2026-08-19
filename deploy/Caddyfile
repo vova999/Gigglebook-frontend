@@ -1,0 +1,33 @@
+# One domain, three services, path-routed — so the browser sees a single
+# origin and CORS never enters the picture.
+#
+#   /api/*     -> Gramps Web API      (its endpoints already live under /api)
+#   /social/*  -> vietfam-social      (prefix STRIPPED: /social/v1/x -> /v1/x;
+#                                      /social is a prefix, not a real path,
+#                                      because Next owns /media for its album
+#                                      pages while social serves uploads at
+#                                      /media/<uuid> — they must not collide)
+#   the rest   -> Next.js frontend
+#
+# Pair with, in .env:
+#   DOMAIN=family.example.com
+#   NEXT_PUBLIC_API_URL=https://family.example.com
+#   NEXT_PUBLIC_SOCIAL_API_URL=https://family.example.com/social
+#
+# Caddy fetches and renews the TLS certificate itself; DOMAIN=localhost (the
+# default) serves a self-signed cert for local trials of the prod profile.
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy grampsweb:5000
+	}
+
+	handle_path /social/* {
+		reverse_proxy social:8001
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

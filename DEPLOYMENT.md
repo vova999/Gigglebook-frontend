@@ -118,7 +118,9 @@ curl -s localhost:8001/healthz         # -> {"status":"ok"}
 docker compose up -d --build      # (re)build + start
 docker compose logs -f frontend   # tail one service
 docker compose down               # stop (volumes/data kept)
-docker compose down -v            # stop AND delete all data volumes (careful!)
+docker compose down -v            # stop AND PERMANENTLY DELETE every family record,
+                                  # photo, and account — only ever run this with a
+                                  # verified backup in hand (see Backups below)
 docker compose build frontend     # rebuild only the frontend (after changing NEXT_PUBLIC_* in .env)
 ```
 
@@ -129,23 +131,76 @@ the social backend with `git submodule update --remote vietfam-social` then
 
 ---
 
-## Deploying to a real server (later)
+## Backups
 
-The defaults target one local machine. For a server with a domain:
+The stack's volumes hold irreplaceable things: the family trees, every photo,
+every account, every post. `scripts/backup.sh` snapshots all of it:
 
-1. In `.env`, set the browser-facing URLs to your public HTTPS hosts and rebuild
-   the frontend (they're baked at build time):
+```bash
+scripts/backup.sh                    # -> backups/<UTC timestamp>/  (~20 MB today)
+scripts/restore.sh backups/<t> --test   # PROVE it restores, in a throwaway stack
+scripts/restore.sh backups/<t> --yes    # the real thing: replace live data
+```
+
+What a snapshot contains: a `pg_dump` of the social Postgres; tars of the
+Gramps tree/user/media/index volumes (gramps is paused for the seconds the
+sqlite volumes are read, so archives can't be torn); social's uploaded photos;
+and `.env` — because losing `GRAMPS_JWT_SECRET` permanently orphans every
+shadow account, the secret is as much data as the trees are.
+
+Retention is by count (`KEEP=30 scripts/backup.sh`, default 14). Backups land
+on the **same disk** — schedule the script (cron on a server) and sync
+`backups/` off-host:
+
+```cron
+0 3 * * *  cd /srv/vietfam && scripts/backup.sh >> backups/backup.log 2>&1
+0 4 * * *  rsync -a --delete /srv/vietfam/backups/ backup-host:vietfam-backups/
+```
+
+Run a `--test` restore after the first backup and then occasionally — an
+untested backup is a hope, not a backup. The test never touches live data.
+
+---
+
+## Deploying to a real server
+
+One domain, path-routed through caddy (`deploy/Caddyfile`): the site, the
+Gramps API (`/api/*`) and social (`/social/*`, prefix stripped) share a single
+origin — one DNS record, one auto-renewed certificate, no CORS. The backends'
+published ports bind to loopback only, so nothing on the public interface
+bypasses the proxy.
+
+1. **DNS**: point an A/AAAA record for your domain at the server.
+2. **`.env`**: fill the production block from `.env.example` — `DOMAIN`, the
+   three `https://` URLs, `GRAMPSWEB_BASE_URL` — plus the usual secrets and
+   `GRAMPS_ADMIN_USERNAME` / `GRAMPS_ADMIN_PASSWORD` (a real Gramps owner
+   account; **without it every invite, founding, and device-restore fails**):
    ```env
-   FRONTEND_ORIGIN=https://vietfam.example.com
-   NEXT_PUBLIC_API_URL=https://gramps.example.com
-   NEXT_PUBLIC_SOCIAL_API_URL=https://social.example.com
-   GRAMPSWEB_BASE_URL=https://gramps.example.com
+   DOMAIN=family.example.com
+   FRONTEND_ORIGIN=https://family.example.com
+   NEXT_PUBLIC_API_URL=https://family.example.com
+   NEXT_PUBLIC_SOCIAL_API_URL=https://family.example.com/social
+   GRAMPSWEB_BASE_URL=https://family.example.com
    ```
-   `docker compose build frontend && docker compose up -d`.
-2. Put a TLS reverse proxy (Caddy/Traefik/nginx) in front, terminating HTTPS and
-   routing each hostname to the matching published port (3000 / 5555 / 8001).
-3. Keep `GRAMPS_JWT_SECRET` stable and backed up — regenerating it invalidates
-   every session and breaks social auth.
+3. **Build with the real URLs baked in** — they're inlined at build time, so a
+   plain `up -d` after editing `.env` would keep serving localhost:
+   ```bash
+   docker compose build frontend
+   ```
+4. **Start with the prod profile** (adds caddy; a plain `up` never does):
+   ```bash
+   docker compose --profile prod up -d
+   ```
+5. **Back up from day one**: run `scripts/backup.sh`, prove it with
+   `scripts/restore.sh <snapshot> --test`, then put both the backup and an
+   off-host sync on cron (see Backups above).
+
+Keep `GRAMPS_JWT_SECRET` stable forever: it doesn't just sign sessions, it
+derives every shadow account's Gramps password — rotation locks every member
+out permanently.
+
+The gramps image is pinned by digest in `docker-compose.yml`; upgrade it
+deliberately (pull, test, update the digest), never by accident.
 
 ---
 
