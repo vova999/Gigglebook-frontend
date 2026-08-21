@@ -8,6 +8,7 @@ import { AppBar } from '@/components/layout/app-bar'
 import { Sidebar } from '@/components/layout/sidebar'
 import { FamilyScopeBar } from '@/components/layout/family-scope'
 import { scopeOf, sectionLabel } from '@/lib/family-scope'
+import { t } from '@/lib/i18n'
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -28,8 +29,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   // Pages that render ONE family carry their family selector in the page
   // header, where switching visibly changes what you see (lib/family-scope).
-  // Full-bleed canvases (tree, map) keep their chip in the app bar instead —
-  // there is no page header to sit in.
+  // Full-bleed canvases (tree, map) own their chrome and draw the same
+  // selector inside it — the tree's title row, the map's places panel.
   const showScopeBar = scope === 'scoped' && !fullBleed
 
   // Switching families is a hard context switch: everything a scoped page
@@ -64,7 +65,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             />
           </svg>
-          <p className="mt-4 text-sm text-muted-foreground">Loading...</p>
+          <p className="mt-4 text-sm text-muted-foreground">{t('Loading...')}</p>
         </div>
       </div>
     )

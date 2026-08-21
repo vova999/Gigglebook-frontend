@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 export interface Column<T> {
   key: string
@@ -33,7 +34,7 @@ export function DataTable<T>({
   columns,
   data,
   isLoading = false,
-  emptyMessage = 'No data available',
+  emptyMessage = t('No data available'),
   onRowClick,
   pageSize = 20,
 }: DataTableProps<T>) {
@@ -105,7 +106,11 @@ export function DataTable<T>({
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Showing {startIndex + 1} to {Math.min(endIndex, data.length)} of {data.length} results
+            {t('Showing {from} to {to} of {total} results', {
+              from: startIndex + 1,
+              to: Math.min(endIndex, data.length),
+              total: data.length,
+            })}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -115,11 +120,11 @@ export function DataTable<T>({
               disabled={currentPage === 1}
             >
               <ChevronLeft className="h-4 w-4" />
-              Previous
+              {t('Previous')}
             </Button>
             <div className="flex items-center gap-1">
               <span className="text-sm">
-                Page {currentPage} of {totalPages}
+                {t('Page {current} of {total}', { current: currentPage, total: totalPages })}
               </span>
             </div>
             <Button
@@ -128,7 +133,7 @@ export function DataTable<T>({
               onClick={() => setRequestedPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
             >
-              Next
+              {t('Next')}
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

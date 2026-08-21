@@ -7,12 +7,13 @@
 
 import { useMemo, useState } from 'react'
 import { useTaggablePeople, type TaggablePerson } from '@/hooks/use-home-data'
+import { t } from '@/lib/i18n'
 
 export function PersonTagPicker({
   selected,
   onChange,
   people: peopleOverride,
-  label = 'Who is this about?',
+  label = t('Who is this about?'),
 }: {
   selected: TaggablePerson[]
   onChange: (people: TaggablePerson[]) => void
@@ -78,7 +79,7 @@ export function PersonTagPicker({
               <button
                 type="button"
                 onClick={() => remove(p.handle)}
-                aria-label={`Remove ${p.name}`}
+                aria-label={t('Remove {name}', { name: p.name })}
                 style={{
                   border: 'none',
                   background: 'none',
@@ -100,7 +101,7 @@ export function PersonTagPicker({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the family…"
+          placeholder={t('Search the family…')}
           style={{
             width: '100%',
             fontFamily: 'var(--vf-font-sans)',

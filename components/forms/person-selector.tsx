@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { usePeople } from '@/hooks/use-people'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export interface PersonSelectorProps {
   value?: string // Person handle or gramps_id
@@ -37,8 +38,8 @@ export interface PersonSelectorProps {
 export function PersonSelector({
   value,
   onChange,
-  label = 'Select Person',
-  placeholder = 'Search people...',
+  label = t('Select Person'),
+  placeholder = t('Search people...'),
   disabled,
   className,
   excludeHandles = [],
@@ -117,7 +118,7 @@ export function PersonSelector({
                   {selectedPerson.name_given ||
                    selectedPerson.primary_name?.first_name ||
                    selectedPerson.profile?.name_given ||
-                   'Unknown'}{' '}
+                   t('Unknown')}{' '}
                   {selectedPerson.name_surname ||
                    selectedPerson.primary_name?.surname_list?.[0]?.surname ||
                    selectedPerson.profile?.name_surname ||
@@ -152,13 +153,13 @@ export function PersonSelector({
             </div>
             <CommandList>
               {isLoading ? (
-                <div className="py-6 text-center text-sm text-muted-foreground">Loading people...</div>
+                <div className="py-6 text-center text-sm text-muted-foreground">{t('Loading people...')}</div>
               ) : filteredPeople.length === 0 ? (
-                <div className="py-6 text-center text-sm text-muted-foreground">No people found.</div>
+                <div className="py-6 text-center text-sm text-muted-foreground">{t('No people found.')}</div>
               ) : null}
               <CommandGroup>
                 {filteredPeople.map((person) => {
-                  const personName = `${person.name_given || person.primary_name?.first_name || person.profile?.name_given || 'Unknown'} ${person.name_surname || person.primary_name?.surname_list?.[0]?.surname || person.profile?.name_surname || ''}`.trim()
+                  const personName = `${person.name_given || person.primary_name?.first_name || person.profile?.name_given || t('Unknown')} ${person.name_surname || person.primary_name?.surname_list?.[0]?.surname || person.profile?.name_surname || ''}`.trim()
                   const personValue = useGrampsId ? person.gramps_id : person.handle
                   const isSelected = value === personValue
                   // Set value to searchable string so cmdk doesn't mark it as disabled
@@ -187,7 +188,12 @@ export function PersonSelector({
                         </div>
                         {(person.birth || person.profile?.birth) && (
                           <div className="text-xs text-muted-foreground">
-                            b. {person.profile?.birth?.date || person.birth?.date?.dateval?.[0] || '~'}
+                            {t('b. {year}', {
+                              year:
+                                person.profile?.birth?.date ||
+                                person.birth?.date?.dateval?.[0] ||
+                                '~',
+                            })}
                           </div>
                         )}
                       </div>

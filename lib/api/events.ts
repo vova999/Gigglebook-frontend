@@ -2,6 +2,7 @@ import { apiClient } from './client'
 import { describeRecordedDate } from '@/lib/dates/fuzzy-date'
 import type { Event } from '@/types/models'
 import type { ApiResponse, ApiError } from '@/types/api'
+import { t } from '@/lib/i18n'
 
 /**
  * Event Type Constants
@@ -79,23 +80,25 @@ export function formatEventDate(event: Event): string {
  * Get event type label with icon
  */
 export function getEventTypeInfo(type: string): { label: string; icon: string } {
-  const typeMap: Record<string, { label: string; icon: string }> = {
-    Birth: { label: 'Birth', icon: '🎂' },
-    Death: { label: 'Death', icon: '⚰️' },
-    Marriage: { label: 'Marriage', icon: '💍' },
-    Divorce: { label: 'Divorce', icon: '💔' },
-    Baptism: { label: 'Baptism', icon: '💦' },
-    Burial: { label: 'Burial', icon: '⚱️' },
-    Census: { label: 'Census', icon: '📊' },
-    Christening: { label: 'Christening', icon: '✝️' },
-    Cremation: { label: 'Cremation', icon: '🔥' },
-    Graduation: { label: 'Graduation', icon: '🎓' },
-    Immigration: { label: 'Immigration', icon: '🛳️' },
-    Occupation: { label: 'Occupation', icon: '💼' },
-    Residence: { label: 'Residence', icon: '🏠' },
-    Retirement: { label: 'Retirement', icon: '🎯' },
-    Will: { label: 'Will', icon: '📜' },
-    Custom: { label: 'Custom', icon: '📅' },
+  const icons: Record<string, string> = {
+    Birth: '🎂',
+    Death: '⚰️',
+    Marriage: '💍',
+    Divorce: '💔',
+    Baptism: '💦',
+    Burial: '⚱️',
+    Census: '📊',
+    Christening: '✝️',
+    Cremation: '🔥',
+    Graduation: '🎓',
+    Immigration: '🛳️',
+    Occupation: '💼',
+    Residence: '🏠',
+    Retirement: '🎯',
+    Will: '📜',
+    Custom: '📅',
   }
-  return typeMap[type] || { label: type, icon: '📅' }
+  // Gramps stores the English type; only the label a reader sees is
+  // translated, and a custom type comes back as the tree spells it.
+  return { label: t(type), icon: icons[type] || '📅' }
 }

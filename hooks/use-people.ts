@@ -3,6 +3,7 @@ import { peopleApi } from '@/lib/api/people'
 import type { Person } from '@/types/models'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Fetch people. Omit `pageSize` to get everyone (what the pickers and the
@@ -73,10 +74,10 @@ export function useUpdatePerson() {
       // carried (handle or Gramps ID) — without this, saving and returning
       // to the profile shows the old name.
       queryClient.invalidateQueries({ queryKey: ['person-ref'] })
-      toast.success('Person updated successfully')
+      toast.success(t('Person updated successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update person')
+      toast.error(error.message || t('Failed to update person'))
     },
   })
 }
@@ -92,10 +93,10 @@ export function useDeletePerson() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['people'] })
       queryClient.invalidateQueries({ queryKey: ['person-ref'] })
-      toast.success('Person deleted successfully')
+      toast.success(t('Person deleted successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete person')
+      toast.error(error.message || t('Failed to delete person'))
     },
   })
 }

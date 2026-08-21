@@ -51,8 +51,26 @@ identical — only the plumbing under it changes.
 
 ## 4. The switcher UX
 
-Frame it as **"Your families"**, not workspace administration. It lives in
-the **avatar menu**:
+Frame it as **"Your families"**, not workspace administration. Family is a
+property of the page, not a hidden global mode, so there is exactly **one**
+switcher and it lives in the header of every page that renders one family —
+"People of · Nhà Nội ▾" — never in the app bar or the avatar menu:
+
+- ordinary scoped pages (people, photos, search, records) get it from the
+  main layout, as a line above the content;
+- the full-bleed canvases draw the same control inside their own chrome:
+  the tree's title row ("The family tree of · Nhà Nội ▾"), the map's
+  places panel.
+
+The app bar is the app's — navigation, the bell, the account (Profile,
+Settings, Sign out). From a merged page (Home, the feed) a switch would
+change nothing on screen, which is the inert global mode this design avoids;
+those pages carry no selector at all. *Visiting* a family's page — Home's
+"Your families" card, the hamburger menu, the newspaper icon beside each
+switcher row — never switches. With a single family the switcher is absent:
+there is no scope to choose.
+
+The selector opens this list:
 
 ```
   Trần family      · Nhà nội        ← active

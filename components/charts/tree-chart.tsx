@@ -5,6 +5,7 @@ import * as d3 from 'd3'
 import type { ChartNode, TreeChartOptions } from '@/lib/charts/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChartDimensions } from '@/hooks/use-chart'
+import { t } from '@/lib/i18n'
 
 interface TreeChartProps {
   data: ChartNode
@@ -117,7 +118,7 @@ export function TreeChart({ data, options = {}, className }: TreeChartProps) {
       .attr('fill', 'hsl(var(--foreground))')
       .text((d) => {
         const person = d.data as ChartNode
-        return person.name || 'Unknown'
+        return person.name || t('Unknown')
       })
 
     // Add hover titles
@@ -125,7 +126,7 @@ export function TreeChart({ data, options = {}, className }: TreeChartProps) {
       const person = d.data as ChartNode
       const birth = person.birth ? ` (b. ${person.birth})` : ''
       const death = person.death ? ` (d. ${person.death})` : ''
-      return `${person.name || 'Unknown'}${birth}${death}`
+      return `${person.name || t('Unknown')}${birth}${death}`
     })
 
     // Cleanup
@@ -137,7 +138,7 @@ export function TreeChart({ data, options = {}, className }: TreeChartProps) {
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Family Tree</CardTitle>
+        <CardTitle>{t('Family Tree')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div ref={containerRef} className="h-[600px] w-full overflow-auto">

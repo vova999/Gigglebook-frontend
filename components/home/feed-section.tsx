@@ -12,6 +12,7 @@ import { useMergedFeed } from '@/hooks/use-merged-feed'
 import type { TaggablePerson } from '@/hooks/use-home-data'
 import { SectionMark } from './primitives'
 import { ComposeBar, MemoryCard } from './feed-cards'
+import { t } from '@/lib/i18n'
 
 /** A giỗ inside the week: the composer becomes the invitation to remember. */
 export interface GioPrompt {
@@ -53,7 +54,7 @@ export function FeedSection({
     <section id="feed" style={{ scrollMarginTop: '5.5rem' }}>
       <div style={{ marginBottom: 16 }}>
         <SectionMark>
-          {feed.multiHouse ? 'The week so far · all your families' : 'The week so far'}
+          {feed.multiHouse ? t('The week so far · all your families') : t('The week so far')}
         </SectionMark>
       </div>
 
@@ -68,7 +69,7 @@ export function FeedSection({
             margin: '0 0 6px',
           }}
         >
-          · Giỗ approaching
+          {t('· Giỗ approaching')}
         </div>
       ) : null}
       <ComposeBar
@@ -90,7 +91,10 @@ export function FeedSection({
             padding: '6px 0 10px',
           }}
         >
-          · {house.label} could not be reached — its memories are missing here
+          ·{' '}
+          {t('{family} could not be reached — its memories are missing here', {
+            family: house.label,
+          })}
         </div>
       ))}
 
@@ -106,7 +110,7 @@ export function FeedSection({
             padding: '18px 0',
           }}
         >
-          The feed is resting — it could not be reached. Try again in a moment.
+          {t('The feed is resting — it could not be reached. Try again in a moment.')}
         </div>
       ) : posts.length === 0 ? (
         <div
@@ -118,7 +122,7 @@ export function FeedSection({
             padding: '18px 0',
           }}
         >
-          Nothing here yet. Be the first to write something down.
+          {t('Nothing here yet. Be the first to write something down.')}
         </div>
       ) : (
         posts.map((post) => <MemoryCard key={`${post.houseId}:${post.id}`} post={post} />)
@@ -135,7 +139,7 @@ export function FeedSection({
             textDecoration: 'none',
           }}
         >
-          Read the rest of the week →
+          {t('Read the rest of the week →')}
         </Link>
       </div>
     </section>

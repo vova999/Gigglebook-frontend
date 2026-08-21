@@ -15,6 +15,7 @@ import { useUpdatePerson } from '@/hooks/use-people'
 import { EditSection } from './section'
 import type { Person } from '@/types/models'
 import type { Attribute, Url } from '@/lib/schemas'
+import { t } from '@/lib/i18n'
 
 export function ExtrasSection({ person, refreshing }: { person: Person; refreshing?: boolean }) {
   const updatePerson = useUpdatePerson()
@@ -46,7 +47,7 @@ export function ExtrasSection({ person, refreshing }: { person: Person; refreshi
       })
       setDirty(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save.')
+      setError(err instanceof Error ? err.message : t('Could not save.'))
     }
   }
 
@@ -54,8 +55,8 @@ export function ExtrasSection({ person, refreshing }: { person: Person; refreshi
 
   return (
     <EditSection
-      title="Facts & links"
-      description="Occupation, cause of death, a website — anything with a name and a value."
+      title={t('Facts & links')}
+      description={t('Occupation, cause of death, a website — anything with a name and a value.')}
     >
       <AttributeEditor
         value={attributes}
@@ -86,7 +87,7 @@ export function ExtrasSection({ person, refreshing }: { person: Person; refreshi
       <div className="flex justify-end border-t pt-4">
         <Button type="button" onClick={save} disabled={busy || refreshing || !dirty}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          {busy ? 'Saving…' : 'Save facts & links'}
+          {busy ? t('Saving…') : t('Save facts & links')}
         </Button>
       </div>
     </EditSection>

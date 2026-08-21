@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { mediaApi } from '@/lib/api/media'
 import type { Media } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all media objects
@@ -36,10 +37,10 @@ export function useUploadMedia() {
       mediaApi.uploadMedia(file, metadata),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] })
-      toast.success('Media uploaded successfully')
+      toast.success(t('Media uploaded successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to upload media')
+      toast.error(error.message || t('Failed to upload media'))
     },
   })
 }
@@ -56,10 +57,10 @@ export function useUpdateMedia() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['media'] })
       queryClient.invalidateQueries({ queryKey: ['media', variables.handle] })
-      toast.success('Media updated successfully')
+      toast.success(t('Media updated successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update media')
+      toast.error(error.message || t('Failed to update media'))
     },
   })
 }
@@ -74,10 +75,10 @@ export function useDeleteMedia() {
     mutationFn: (handle: string) => mediaApi.deleteMedia(handle),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['media'] })
-      toast.success('Media deleted successfully')
+      toast.success(t('Media deleted successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete media')
+      toast.error(error.message || t('Failed to delete media'))
     },
   })
 }

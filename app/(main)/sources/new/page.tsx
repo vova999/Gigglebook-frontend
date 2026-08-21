@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useCreateSource } from '@/hooks/use-sources'
 import { SourceFormSchema, type SourceForm } from '@/lib/schemas/source'
 import { createdHandle } from '@/lib/api/gramps-write'
+import { t } from '@/lib/i18n'
 
 export default function NewSourcePage() {
   const router = useRouter()
@@ -57,11 +58,11 @@ export default function NewSourcePage() {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/sources">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Sources
+                {t('Back to Sources')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Create Source</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Create Source')}</h1>
         </div>
       </div>
 
@@ -69,62 +70,62 @@ export default function NewSourcePage() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Source Information</CardTitle>
+            <CardTitle>{t('Source Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Title */}
             <div className="space-y-2">
               <Label htmlFor="title">
-                Title <span className="text-destructive">*</span>
+                {t('Title')} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="title"
-                placeholder="Enter source title"
+                placeholder={t('Enter source title')}
                 {...register('title')}
                 aria-invalid={!!errors.title}
               />
               {errors.title && (
-                <p className="text-sm text-destructive">{errors.title.message}</p>
+                <p className="text-sm text-destructive">{t(errors.title.message ?? '')}</p>
               )}
             </div>
 
             {/* Author */}
             <div className="space-y-2">
-              <Label htmlFor="author">Author</Label>
+              <Label htmlFor="author">{t('Author')}</Label>
               <Input
                 id="author"
-                placeholder="Enter author name"
+                placeholder={t('Enter author name')}
                 {...register('author')}
               />
               {errors.author && (
-                <p className="text-sm text-destructive">{errors.author.message}</p>
+                <p className="text-sm text-destructive">{t(errors.author.message ?? '')}</p>
               )}
             </div>
 
             {/* Publication Info */}
             <div className="space-y-2">
-              <Label htmlFor="pubinfo">Publication Information</Label>
+              <Label htmlFor="pubinfo">{t('Publication Information')}</Label>
               <Textarea
                 id="pubinfo"
-                placeholder="Enter publication details (publisher, date, location, etc.)"
+                placeholder={t('Enter publication details (publisher, date, location, etc.)')}
                 rows={3}
                 {...register('pubinfo')}
               />
               {errors.pubinfo && (
-                <p className="text-sm text-destructive">{errors.pubinfo.message}</p>
+                <p className="text-sm text-destructive">{t(errors.pubinfo.message ?? '')}</p>
               )}
             </div>
 
             {/* Abbreviation */}
             <div className="space-y-2">
-              <Label htmlFor="abbrev">Abbreviation</Label>
+              <Label htmlFor="abbrev">{t('Abbreviation')}</Label>
               <Input
                 id="abbrev"
-                placeholder="Enter short abbreviation"
+                placeholder={t('Enter short abbreviation')}
                 {...register('abbrev')}
               />
               {errors.abbrev && (
-                <p className="text-sm text-destructive">{errors.abbrev.message}</p>
+                <p className="text-sm text-destructive">{t(errors.abbrev.message ?? '')}</p>
               )}
             </div>
 
@@ -139,7 +140,7 @@ export default function NewSourcePage() {
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -148,10 +149,10 @@ export default function NewSourcePage() {
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href="/sources">Cancel</Link>
+            <Link href="/sources">{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Source'}
+            {isSubmitting ? t('Creating...') : t('Create Source')}
           </Button>
         </div>
       </form>

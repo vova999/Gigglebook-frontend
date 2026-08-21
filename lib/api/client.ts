@@ -2,6 +2,7 @@ import { API_URL } from '@/lib/constants'
 import { getAccessToken, storeAuthTokens, logout } from '@/lib/auth/tokens'
 import { ensureFreshAccessToken, refreshAccessToken } from '@/lib/auth/refresh'
 import type { ApiResponse, ApiError, ApiRequestOptions } from '@/types/api'
+import { t } from '@/lib/i18n'
 
 /**
  * API Client for Gramps Web API
@@ -103,7 +104,7 @@ export class ApiClient {
 
               // If retry also fails with 401, return the error but don't logout
               if (retryResponse.status === 401) {
-                return { error: 'Unauthorized', code: 401 }
+                return { error: t('Unauthorized'), code: 401 }
               }
 
               // Handle other errors from retry
@@ -116,7 +117,7 @@ export class ApiClient {
             }
           }
           // Return unauthorized error without logging out
-          return { error: 'Unauthorized', code: 401 }
+          return { error: t('Unauthorized'), code: 401 }
         }
 
         const errorData = await response.json().catch(() => ({}))
@@ -151,14 +152,14 @@ export class ApiClient {
     } catch (error) {
       if (error instanceof Error) {
         if (error.name === 'AbortError') {
-          return { error: 'Request cancelled', code: 0 }
+          return { error: t('Request cancelled'), code: 0 }
         }
         if (error.message === 'Failed to fetch') {
-          return { error: 'Network error', code: 0 }
+          return { error: t('Network error'), code: 0 }
         }
         return { error: error.message, code: 0 }
       }
-      return { error: 'Unknown error occurred', code: 0 }
+      return { error: t('Unknown error occurred'), code: 0 }
     }
   }
 
@@ -236,30 +237,6 @@ export class ApiClient {
     }
 
     return response
-  }
-
-  /**
-   * Register new user
-   */
-  async register(
-    username: string,
-    password: string,
-    email: string,
-    fullName?: string
-  ): Promise<ApiResponse<AuthResponse> | ApiError> {
-    return this.request<AuthResponse>(
-      '/api/users/',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          username,
-          password,
-          email,
-          full_name: fullName,
-        }),
-      },
-      { skipAuth: true }
-    )
   }
 
   /**

@@ -19,8 +19,9 @@ import { usePermission } from '@/contexts/auth-context'
 import { useCitations } from '@/hooks/use-citations'
 import { useSource } from '@/hooks/use-sources'
 import type { Citation } from '@/types/models'
+import { t } from '@/lib/i18n'
 
-// Confidence level labels
+// Confidence level labels — English keys, translated where they are shown.
 const CONFIDENCE_LABELS: Record<number, string> = {
   0: 'Very Low',
   1: 'Low',
@@ -32,7 +33,7 @@ const CONFIDENCE_LABELS: Record<number, string> = {
 // Component to fetch and display source title
 function SourceTitle({ handle }: { handle: string }) {
   const { data: source } = useSource(handle)
-  if (!source) return <span className="text-muted-foreground">Loading...</span>
+  if (!source) return <span className="text-muted-foreground">{t('Loading...')}</span>
   return <span>{source.title || source.gramps_id}</span>
 }
 
@@ -64,7 +65,7 @@ export default function CitationsPage() {
   const columns: Column<Citation>[] = [
     {
       key: 'gramps_id',
-      title: 'ID',
+      title: t('ID'),
       render: (citation) => (
         <div className="flex items-center gap-2">
           <Quote className="h-4 w-4 text-muted-foreground" />
@@ -74,7 +75,7 @@ export default function CitationsPage() {
     },
     {
       key: 'source_handle',
-      title: 'Source',
+      title: t('Source'),
       render: (citation) => (
         <div className="max-w-md truncate">
           <SourceTitle handle={citation.source_handle} />
@@ -83,7 +84,7 @@ export default function CitationsPage() {
     },
     {
       key: 'page',
-      title: 'Page',
+      title: t('Page'),
       render: (citation) => (
         <span className="text-sm">
           {citation.page || <span className="text-muted-foreground">-</span>}
@@ -92,9 +93,9 @@ export default function CitationsPage() {
     },
     {
       key: 'confidence',
-      title: 'Confidence',
+      title: t('Confidence'),
       render: (citation) => {
-        const label = CONFIDENCE_LABELS[citation.confidence ?? 2] || 'Normal'
+        const label = t(CONFIDENCE_LABELS[citation.confidence ?? 2] || 'Normal')
         const variant =
           citation.confidence === 4
             ? 'default'
@@ -121,17 +122,18 @@ export default function CitationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Citations</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Citations')}</h1>
           <p className="text-muted-foreground">
-            {filteredCitations.length} {filteredCitations.length === 1 ? 'citation' : 'citations'}{' '}
-            in your collection
+            {filteredCitations.length === 1
+              ? t('1 citation in your collection')
+              : t('{n} citations in your collection', { n: filteredCitations.length })}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/citations/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Citation
+              {t('Add Citation')}
             </Link>
           </Button>
         )}
@@ -142,7 +144,7 @@ export default function CitationsPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by ID or page..."
+            placeholder={t('Search by ID or page...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -150,15 +152,15 @@ export default function CitationsPage() {
         </div>
         <Select value={filterConfidence} onValueChange={setFilterConfidence}>
           <SelectTrigger className="w-full sm:w-[200px]">
-            <SelectValue placeholder="Filter by confidence" />
+            <SelectValue placeholder={t('Filter by confidence')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Confidence Levels</SelectItem>
-            <SelectItem value="4">Very High</SelectItem>
-            <SelectItem value="3">High</SelectItem>
-            <SelectItem value="2">Normal</SelectItem>
-            <SelectItem value="1">Low</SelectItem>
-            <SelectItem value="0">Very Low</SelectItem>
+            <SelectItem value="all">{t('All Confidence Levels')}</SelectItem>
+            <SelectItem value="4">{t('Very High')}</SelectItem>
+            <SelectItem value="3">{t('High')}</SelectItem>
+            <SelectItem value="2">{t('Normal')}</SelectItem>
+            <SelectItem value="1">{t('Low')}</SelectItem>
+            <SelectItem value="0">{t('Very Low')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -168,7 +170,7 @@ export default function CitationsPage() {
         columns={columns}
         data={filteredCitations}
         isLoading={isLoading}
-        emptyMessage="No citations found. Add your first citation to get started!"
+        emptyMessage={t('No citations found. Add your first citation to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

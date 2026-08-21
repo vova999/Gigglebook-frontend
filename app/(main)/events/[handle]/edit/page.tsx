@@ -37,6 +37,7 @@ import {
 } from '@/lib/dates/remembrance'
 import { lunarMismatchHint } from '@/lib/dates/lunar'
 import type { Event } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 const editEventSchema = z.object({
   type: z.string().min(1, 'Event type is required'),
@@ -64,7 +65,7 @@ export default function EditEventPage({ params }: EditEventPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading event...</p>
+          <p className="text-muted-foreground">{t('Loading event...')}</p>
         </div>
       </div>
     )
@@ -74,12 +75,12 @@ export default function EditEventPage({ params }: EditEventPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Event not found</h2>
-          <p className="mb-4 text-muted-foreground">The event you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Event not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The event you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/events">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Events
+              {t('Back to Events')}
             </Link>
           </Button>
         </div>
@@ -177,26 +178,26 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/events/${handle}`}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Event
+              {t('Back to Event')}
             </Link>
           </Button>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Edit Event</h1>
-        <p className="text-muted-foreground">Update event information</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Edit Event')}</h1>
+        <p className="text-muted-foreground">{t('Update event information')}</p>
       </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Event Information</CardTitle>
-            <CardDescription>Update the details for this event.</CardDescription>
+            <CardTitle>{t('Event Information')}</CardTitle>
+            <CardDescription>{t('Update the details for this event.')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Event Type */}
             <div className="space-y-2">
               <Label htmlFor="type">
-                Event Type <span className="text-destructive">*</span>
+                {t('Event Type')} <span className="text-destructive">*</span>
               </Label>
               <Controller
                 control={control}
@@ -204,43 +205,45 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
                     <SelectTrigger id="type">
-                      <SelectValue placeholder="Select event type" />
+                      <SelectValue placeholder={t('Select event type')} />
                     </SelectTrigger>
                     <SelectContent>
                       {eventTypeOptions(event.type).map((type) => (
                         <SelectItem key={type} value={type}>
-                          {type}
+                          {t(type)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 )}
               />
-              {errors.type && <p className="text-sm text-destructive">{errors.type.message}</p>}
+              {errors.type && <p className="text-sm text-destructive">{t(errors.type.message ?? '')}</p>}
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">{t('Description')}</Label>
               <Input
                 id="description"
-                placeholder="Brief description of the event"
+                placeholder={t('Brief description of the event')}
                 {...register('description')}
               />
               {errors.description && (
-                <p className="text-sm text-destructive">{errors.description.message}</p>
+                <p className="text-sm text-destructive">{t(errors.description.message ?? '')}</p>
               )}
             </div>
 
             {/* Date */}
             <div className="space-y-2">
-              <Label>Date</Label>
+              <Label>{t('Date')}</Label>
               {complexDate ? (
                 <p className="flex items-start gap-2 text-sm text-muted-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    Recorded as &ldquo;{complexDate}&rdquo;. This form cannot hold ranges, spans or
-                    other calendars, so the date is left as it is.
+                    {t(
+                      'Recorded as “{date}”. This form cannot hold ranges, spans or other calendars, so the date is left as it is.',
+                      { date: complexDate }
+                    )}
                   </span>
                 </p>
               ) : (
@@ -271,10 +274,10 @@ function EditEventForm({ event, handle }: { event: Event; handle: string }) {
             {/* Actions */}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" asChild>
-                <Link href={`/events/${handle}`}>Cancel</Link>
+                <Link href={`/events/${handle}`}>{t('Cancel')}</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Updating...' : 'Update Event'}
+                {isSubmitting ? t('Updating...') : t('Update Event')}
               </Button>
             </div>
           </CardContent>

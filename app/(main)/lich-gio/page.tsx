@@ -13,11 +13,12 @@ import { useCrossHouseNav } from '@/hooks/use-houses'
 import { calendarTag, ordinal } from '@/lib/home/gio'
 import type { MergedGioEntry } from '@/lib/home/merged-gio'
 import { SectionMark } from '@/components/home/primitives'
+import { getLocale, LOCALE_TAGS, t } from '@/lib/i18n'
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
+/** "August 2026" · "tháng 8 năm 2026" — the month heading, per language. */
+function monthHeading(date: Date): string {
+  return date.toLocaleDateString(LOCALE_TAGS[getLocale()], { month: 'long', year: 'numeric' })
+}
 
 function groupByMonth(entries: MergedGioEntry[]): Map<string, MergedGioEntry[]> {
   const groups = new Map<string, MergedGioEntry[]>()
@@ -51,19 +52,19 @@ export default function LichGioPage() {
         className="vf-no-print"
         style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}
       >
-        <SectionMark>Lịch giỗ</SectionMark>
+        <SectionMark>{t('Lịch giỗ')}</SectionMark>
         <button
           type="button"
           className="vf-btn vf-btn-secondary"
           style={{ fontSize: 12, padding: '7px 12px' }}
           onClick={() => window.print()}
         >
-          Print this list
+          {t('Print this list')}
         </button>
       </div>
 
       <h1 className="vf-display" style={{ fontSize: 38, margin: '8px 0 6px' }}>
-        The year of remembrance.
+        {t('The year of remembrance.')}
       </h1>
       <p
         style={{
@@ -74,8 +75,8 @@ export default function LichGioPage() {
           margin: '0 0 28px',
         }}
       >
-        Every giỗ in the twelve months ahead
-        {multiHouse ? ', across all of your families' : ''} — lunar dates, kept on solar paper.
+        {t('Every giỗ in the twelve months ahead')}
+        {multiHouse ? t(', across all of your families') : ''} {t('— lunar dates, kept on solar paper.')}
       </p>
 
       {isLoading && entries.length === 0 ? (
@@ -86,7 +87,7 @@ export default function LichGioPage() {
             color: 'var(--vf-fg-3)',
           }}
         >
-          Reading the record…
+          {t('Reading the record…')}
         </div>
       ) : null}
 
@@ -106,7 +107,7 @@ export default function LichGioPage() {
                 marginBottom: 4,
               }}
             >
-              {MONTH_NAMES[first.getMonth()]} {first.getFullYear()}
+              {monthHeading(first)}
             </div>
             {monthEntries.map((entry) => (
               <Link
@@ -178,7 +179,7 @@ export default function LichGioPage() {
                     color: 'var(--vf-fg-4)',
                   }}
                 >
-                  {entry.daysUntil === 0 ? 'today' : `in ${entry.daysUntil}d`}
+                  {entry.daysUntil === 0 ? t('today') : t('in {n}d', { n: entry.daysUntil })}
                 </span>
               </Link>
             ))}
@@ -194,7 +195,7 @@ export default function LichGioPage() {
             color: 'var(--vf-fg-3)',
           }}
         >
-          No dated remembrances in the record yet — death dates in the gia phả appear here.
+          {t('No dated remembrances in the record yet — death dates in the gia phả appear here.')}
         </div>
       ) : null}
 
@@ -210,9 +211,11 @@ export default function LichGioPage() {
             padding: '12px 0',
           }}
         >
-          {house.label} could not be reached — its giỗ are missing from this list.{' '}
+          {t('{family} could not be reached — its giỗ are missing from this list.', {
+            family: house.label,
+          })}{' '}
           <Link href="/login?add=1" style={{ color: 'var(--lacquer-600)' }}>
-            Sign in again
+            {t('Sign in again')}
           </Link>
         </div>
       ))}

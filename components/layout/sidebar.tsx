@@ -2,6 +2,7 @@
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { MainMenu } from './main-menu'
+import { t } from '@/lib/i18n'
 
 interface SidebarProps {
   open?: boolean
@@ -15,7 +16,7 @@ export function Sidebar({ open, onOpenChange }: SidebarProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="w-[280px] p-0 md:hidden">
         <SheetHeader className="border-b px-4 py-3">
-          <SheetTitle className="text-left font-heading">Menu</SheetTitle>
+          <SheetTitle className="text-left font-heading">{t('Menu')}</SheetTitle>
         </SheetHeader>
         <div className="h-full overflow-y-auto">
           <MainMenu onItemClick={() => onOpenChange?.(false)} />

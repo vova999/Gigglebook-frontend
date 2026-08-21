@@ -14,6 +14,8 @@
  * again.
  */
 
+import { t } from '@/lib/i18n'
+
 export const FEMALE = 0
 export const MALE = 1
 export const UNKNOWN = 2
@@ -28,6 +30,8 @@ export function toGenderCode(value?: number): GenderCode {
     : UNKNOWN
 }
 
+// English keys — `genderLabel()` translates, and GENDER_OPTIONS' labels go
+// through `t()` where they are rendered.
 export const GENDER_LABEL: Record<number, string> = {
   [FEMALE]: 'Female',
   [MALE]: 'Male',
@@ -44,5 +48,5 @@ export const GENDER_OPTIONS = [
 ] as const
 
 export function genderLabel(gender?: number): string {
-  return GENDER_LABEL[gender ?? UNKNOWN] ?? 'Unknown'
+  return t(GENDER_LABEL[gender ?? UNKNOWN] ?? 'Unknown')
 }

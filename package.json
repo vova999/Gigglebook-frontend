@@ -4,7 +4,11 @@
   "description": "Gramps Web - Modern Next.js frontend for genealogical research",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "scripts/dev.sh",
+    "dev:next": "next dev --port 3000",
+    "stack:up": "scripts/dev.sh services",
+    "stack:down": "scripts/dev.sh stop",
+    "stack:status": "scripts/dev.sh status",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

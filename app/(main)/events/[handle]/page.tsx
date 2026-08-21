@@ -28,6 +28,7 @@ import { CitationsManager } from '@/components/entity/citations-manager'
 import { NotesManager } from '@/components/entity/notes-manager'
 import { MediaManager } from '@/components/entity/media-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
+import { t } from '@/lib/i18n'
 
 interface EventPageProps {
   params: Promise<{ handle: string }>
@@ -52,7 +53,7 @@ export default function EventPage({ params }: EventPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading event...</p>
+          <p className="text-muted-foreground">{t('Loading event...')}</p>
         </div>
       </div>
     )
@@ -62,12 +63,12 @@ export default function EventPage({ params }: EventPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Event not found</h2>
-          <p className="mb-4 text-muted-foreground">The event you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Event not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The event you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/events">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Events
+              {t('Back to Events')}
             </Link>
           </Button>
         </div>
@@ -88,12 +89,12 @@ export default function EventPage({ params }: EventPageProps) {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/events">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+                {t('Back')}
               </Link>
             </Button>
           </div>
           <h1 className="text-3xl font-bold tracking-tight">
-            {event.description || `${typeLabel} Event`}
+            {event.description || t('{type} Event', { type: typeLabel })}
           </h1>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="font-mono">
@@ -110,7 +111,7 @@ export default function EventPage({ params }: EventPageProps) {
             <Button asChild>
               <Link href={`/events/${handle}/edit`}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit
+                {t('Edit')}
               </Link>
             </Button>
           )}
@@ -119,19 +120,19 @@ export default function EventPage({ params }: EventPageProps) {
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t('Delete')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Event?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('Delete Event?')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete this event. This action cannot be undone.
+                    {t('This will permanently delete this event. This action cannot be undone.')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                  <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('Delete')}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -149,16 +150,16 @@ export default function EventPage({ params }: EventPageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
-                Event Details
+                {t('Event Details')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Type</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Type')}</dt>
                 <dd className="text-base">{typeLabel}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Date</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Date')}</dt>
                 <dd className="text-base">{formatEventDate(event)}</dd>
                 {lunarReading && (
                   <dd className="text-sm text-muted-foreground">
@@ -173,7 +174,7 @@ export default function EventPage({ params }: EventPageProps) {
               </div>
               {event.description && (
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Description</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">{t('Description')}</dt>
                   <dd className="text-base">{event.description}</dd>
                 </div>
               )}
@@ -185,7 +186,7 @@ export default function EventPage({ params }: EventPageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MapPin className="h-5 w-5" />
-                Place
+                {t('Place')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -195,11 +196,11 @@ export default function EventPage({ params }: EventPageProps) {
                     href={`/places/${event.place}`}
                     className="text-sm text-primary hover:underline"
                   >
-                    View place details
+                    {t('View place details')}
                   </Link>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No place recorded</p>
+                <p className="text-sm text-muted-foreground">{t('No place recorded')}</p>
               )}
             </CardContent>
           </Card>

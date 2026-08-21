@@ -38,14 +38,51 @@ Overall Progress: ████████████░░░░░░░░ 6
 ## 🚀 Quick Start
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server
-npm run dev
-
-# Open browser to http://localhost:3000
+cp .env.example .env    # first time only — fill in the secrets
+npm run dev             # starts everything, then opens on :3000
 ```
+
+`npm run dev` runs [`scripts/dev.sh`](scripts/dev.sh), which starts the whole
+application in the right order: Docker Desktop if the daemon is down, the
+backend containers, a wait until both actually answer, and finally the Next.js
+dev server with hot reload.
+
+**Development runs a split stack** — backends in Docker, frontend on the host:
+
+| | Where | Port |
+|---|---|---|
+| Frontend (hot reload) | host, `next dev` | 3000 |
+| Gramps Web API | container | 5555 |
+| vietfam-social | container | 8001 |
+| Postgres · Redis · celery | containers | internal |
+
+```bash
+npm run dev            # everything (the one you want)
+npm run stack:up       # backends only — for tests, curl, or dev:next
+npm run dev:next       # bare `next dev`, assumes backends are already up
+npm run stack:status   # what's up, what's answering
+npm run stack:down     # stop the stack (volumes untouched)
+```
+
+### If the app loads but shows no data
+
+Nine times out of ten the Docker daemon is down, so the UI renders empty with
+no error at all — the frontend builds fine, it just has no API to call. Run
+`npm run stack:status`; `npm run dev` fixes it on its own.
+
+Two things worth knowing about port 3000:
+
+- The compose `frontend` service publishes :3000 too, and carries
+  `restart: always` — so it reappears every time Docker Desktop starts.
+  `npm run dev` stops it before binding; nothing else does.
+- That container is a **baked build with no source mounts**. If :3000 ever
+  serves UI that ignores your edits, you're looking at the container, not your
+  code.
+
+Never run `npm run build` while the dev server is live — they share `.next`,
+and the dev server then serves 503s for its own chunks until you
+`rm -rf .next`.
 
 ## 📋 Development Plan
 
@@ -153,9 +190,13 @@ gramps-web-next/
 ## 🛠️ Available Scripts
 
 ```bash
-# Development
-npm run dev              # Start dev server (port 3000)
-npm run build           # Build for production
+# Development  (see Quick Start — `dev` starts the backends too)
+npm run dev              # Full stack: Docker services + dev server (port 3000)
+npm run dev:next         # Frontend only, when backends are already up
+npm run stack:up         # Backend containers only
+npm run stack:status     # Stack health at a glance
+npm run stack:down       # Stop the stack
+npm run build           # Build for production (stop the dev server first)
 npm start              # Start production server
 npm run typecheck      # Check TypeScript types
 npm run lint           # Lint code

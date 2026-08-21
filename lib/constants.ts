@@ -31,7 +31,6 @@ export const STORAGE_KEYS = {
 export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
-  REGISTER: '/register',
   PEOPLE: '/people',
   FAMILIES: '/families',
   PLACES: '/places',
@@ -49,6 +48,7 @@ export const ROUTES = {
   SEARCH: '/search',
   TASKS: '/tasks',
   EXPORT: '/export',
+  PROFILE: '/profile',
   SETTINGS: '/settings',
 } as const
 

@@ -15,6 +15,7 @@ import { apiClient } from '@/lib/api/client'
 import { mediaApi } from '@/lib/api/media'
 import { SectionMark } from '@/components/home/primitives'
 import type { Media } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 const PAGE_SIZE = 60
 
@@ -28,7 +29,7 @@ async function fetchMediaPage(page: number): Promise<MediaPage> {
     `/api/media/?keys=handle,mime,desc,gramps_id&page=${page}&pagesize=${PAGE_SIZE}&sort=-change`
   )
   if (!('data' in response) || !response.data) {
-    throw new Error(('error' in response && response.error) || 'Failed to fetch media')
+    throw new Error(('error' in response && response.error) || t('Failed to fetch media'))
   }
   const totalCount =
     'totalCount' in response && typeof response.totalCount === 'number'
@@ -97,7 +98,7 @@ export default function MediaAlbumPage() {
     <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{ marginBottom: 8 }}>
-          <SectionMark>The family album</SectionMark>
+          <SectionMark>{t('The family album')}</SectionMark>
         </div>
         <div
           style={{
@@ -110,7 +111,7 @@ export default function MediaAlbumPage() {
           }}
         >
           <h1 className="vf-display" style={{ fontSize: 40, margin: 0 }}>
-            Photos
+            {t('Photos')}
           </h1>
           {totalCount > 0 ? (
             <span
@@ -122,7 +123,7 @@ export default function MediaAlbumPage() {
                 color: 'var(--vf-fg-4)',
               }}
             >
-              {totalCount} kept
+              {t('{n} kept', { n: totalCount })}
             </span>
           ) : null}
         </div>
@@ -156,7 +157,7 @@ export default function MediaAlbumPage() {
               color: 'var(--vf-fg-3)',
             }}
           >
-            The album could not be reached. Try again in a moment.
+            {t('The album could not be reached. Try again in a moment.')}
           </p>
         ) : items.length === 0 ? (
           <p
@@ -167,7 +168,7 @@ export default function MediaAlbumPage() {
               color: 'var(--vf-fg-3)',
             }}
           >
-            No photos in this family&apos;s record yet.
+            {t("No photos in this family's record yet.")}
           </p>
         ) : (
           <div
@@ -196,7 +197,7 @@ export default function MediaAlbumPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={mediaApi.getMediaThumbnailUrl(media.handle, 300)}
-                    alt={media.desc || 'Family photo'}
+                    alt={media.desc || t('Family photo')}
                     loading="lazy"
                     style={{
                       width: '100%',
@@ -230,7 +231,7 @@ export default function MediaAlbumPage() {
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
             >
-              ← Earlier
+              {t('← Earlier')}
             </button>
             <span
               style={{
@@ -249,7 +250,7 @@ export default function MediaAlbumPage() {
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Later →
+              {t('Later →')}
             </button>
           </div>
         ) : null}

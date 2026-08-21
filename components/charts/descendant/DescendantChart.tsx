@@ -23,6 +23,7 @@ import {
   slotW,
   slotH,
 } from '../pedigree/PedigreeCard'
+import { t } from '@/lib/i18n'
 
 const DEFAULT_DESCENDANT_GENERATIONS = 3
 
@@ -75,14 +76,14 @@ export function DescendantChart({
         const data = await getTreePeople(personId, 1, maxGen, 'en')
         if (cancelled) return
         if (!data || data.length === 0) {
-          setError('No data found for this person')
+          setError(t('No data found for this person'))
           setPeople([])
           return
         }
         setPeople(data)
       } catch (err) {
         console.error('Error loading descendant data:', err)
-        if (!cancelled) setError('Failed to load descendants')
+        if (!cancelled) setError(t('Failed to load descendants'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -225,7 +226,7 @@ export function DescendantChart({
         className="flex h-full items-center justify-center"
         style={{ color: 'var(--bronze-500)', fontFamily: 'var(--vf-font-mono)', fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase' }}
       >
-        <p>Following the line down…</p>
+        <p>{t('Following the line down…')}</p>
       </div>
     )
   }
@@ -233,7 +234,7 @@ export function DescendantChart({
   if (error || slots.length === 0) {
     return (
       <div className="flex h-full items-center justify-center" style={{ color: 'var(--lacquer-600)' }}>
-        <p>{error || 'No data'}</p>
+        <p>{error || t('No data')}</p>
       </div>
     )
   }

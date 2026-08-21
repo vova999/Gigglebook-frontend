@@ -15,6 +15,7 @@ import {
 } from '@/lib/tree/add-relative'
 import { GHOST, ringGeometry } from '@/lib/tree/ring-geometry'
 import { FEMALE, MALE } from '@/lib/people/gender'
+import { t } from '@/lib/i18n'
 
 /* =========================================================================
    MyHeritage-style family-tree presentation.
@@ -118,14 +119,14 @@ export function RelationshipGraph({
         const data = await getRelationshipPeople(personId, degrees, 'en')
         if (cancelled) return
         if (!data || data.length === 0) {
-          setError('No data found for this person')
+          setError(t('No data found for this person'))
           setPeople([])
           return
         }
         setPeople(data)
       } catch (err) {
         console.error('Error loading relationship data:', err)
-        if (!cancelled) setError('Failed to load family tree')
+        if (!cancelled) setError(t('Failed to load family tree'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -966,7 +967,7 @@ export function RelationshipGraph({
           textTransform: 'uppercase',
         }}
       >
-        <p>Gathering the family…</p>
+        <p>{t('Gathering the family…')}</p>
       </div>
     )
   }
@@ -1440,7 +1441,7 @@ function renderCard(
   // Name — given then surname, centred.
   const rawName = getPersonName(person, opts.nameFormat)
   const parts = rawName.split(', ')
-  const given = parts.length > 1 ? parts.slice(1).join(' ') : parts[0] || '(Unknown)'
+  const given = parts.length > 1 ? parts.slice(1).join(' ') : parts[0] || t('(Unknown)')
   const surname = parts.length > 1 ? parts[0] : ''
   const trunc = (s: string, n = 17) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
@@ -1486,7 +1487,7 @@ function renderCard(
       .append('g')
       .attr('class', 'ancestor-stub')
       .style('cursor', opts.onSetRoot && person.gramps_id ? 'pointer' : 'default')
-    stub.append('title').text('Show this person’s parents / family')
+    stub.append('title').text(t('Show this person’s parents / family'))
     const line = (d: string) =>
       stub
         .append('path')
@@ -1540,7 +1541,7 @@ function renderCard(
       .style('opacity', 0)
       .style('pointer-events', 'none')
       .style('cursor', 'pointer')
-    btn.append('title').text('Center the tree on this person')
+    btn.append('title').text(t('Center the tree on this person'))
     btn
       .append('circle')
       .attr('cx', bx)

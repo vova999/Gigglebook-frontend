@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils'
 import { usePlaces } from '@/hooks/use-places'
 import type { PlaceValue } from '@/lib/api/person-create'
 import { placeLabel, placeTitle, placeType } from '@/lib/api/places'
+import { t } from '@/lib/i18n'
 
 // Re-exported so existing importers keep working; the helper itself now lives
 // with the rest of the place accessors in lib/api/places.
@@ -60,7 +61,7 @@ export function PlaceField({
   value,
   onChange,
   disabled,
-  placeholder = 'Where?',
+  placeholder = t('Where?'),
   className,
   pendingNew,
 }: PlaceFieldProps) {
@@ -146,7 +147,7 @@ export function PlaceField({
           <span className="truncate">{shownLabel || placeholder}</span>
           {value?.kind === 'new' && (
             <span className="ml-2 shrink-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-accent-foreground">
-              new place
+              {t('new place')}
             </span>
           )}
           {shownLabel && !disabled ? (
@@ -165,20 +166,20 @@ export function PlaceField({
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Type a place name…"
+            placeholder={t('Type a place name…')}
             value={query}
             onValueChange={setQuery}
           />
           <CommandList>
             <CommandEmpty>
               {isLoading
-                ? 'Loading places…'
+                ? t('Loading places…')
                 : trimmedQuery
-                  ? 'Nothing in the tree by that name yet.'
-                  : 'No places recorded yet — type a name to add one.'}
+                  ? t('Nothing in the tree by that name yet.')
+                  : t('No places recorded yet — type a name to add one.')}
             </CommandEmpty>
             {pendingMatches.length > 0 && (
-              <CommandGroup heading="New in this form">
+              <CommandGroup heading={t('New in this form')}>
                 {pendingMatches.map((name) => (
                   <CommandItem
                     key={`__pending__${name}`}
@@ -195,14 +196,14 @@ export function PlaceField({
                     />
                     <span className="truncate">{name}</span>
                     <span className="ml-auto shrink-0 pl-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                      new place
+                      {t('new place')}
                     </span>
                   </CommandItem>
                 ))}
               </CommandGroup>
             )}
             {matches.length > 0 && (
-              <CommandGroup heading="In the tree">
+              <CommandGroup heading={t('In the tree')}>
                 {matches.map(({ place, label }) => (
                   <CommandItem
                     key={place.handle}
@@ -230,13 +231,13 @@ export function PlaceField({
               </CommandGroup>
             )}
             {trimmedQuery && !exactExists && !pendingExact && (
-              <CommandGroup heading="Not there yet?">
+              <CommandGroup heading={t('Not there yet?')}>
                 <CommandItem
                   value={`__new__${trimmedQuery}`}
                   onSelect={() => choose({ kind: 'new', name: trimmedQuery })}
                 >
                   <Plus className="mr-2 h-4 w-4" />
-                  Record “{trimmedQuery}” as a new place
+                  {t('Record “{name}” as a new place', { name: trimmedQuery })}
                 </CommandItem>
               </CommandGroup>
             )}

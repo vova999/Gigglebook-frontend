@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { usePlaces } from '@/hooks/use-places'
 import { placeLabel, placeType } from '@/lib/api/places'
+import { t } from '@/lib/i18n'
 
 export interface PlaceSelectorProps {
   value?: string // Place handle
@@ -34,8 +35,8 @@ export interface PlaceSelectorProps {
 export function PlaceSelector({
   value,
   onChange,
-  label = 'Select Place',
-  placeholder = 'Search places...',
+  label = t('Select Place'),
+  placeholder = t('Search places...'),
   disabled,
   className,
 }: PlaceSelectorProps) {
@@ -97,7 +98,7 @@ export function PlaceSelector({
               </div>
             ) : (
               <span className="text-muted-foreground">
-                {isLoading ? 'Loading...' : placeholder}
+                {isLoading ? t('Loading...') : placeholder}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -123,7 +124,7 @@ export function PlaceSelector({
               />
             </div>
             <CommandList>
-              <CommandEmpty>No places found.</CommandEmpty>
+              <CommandEmpty>{t('No places found.')}</CommandEmpty>
               <CommandGroup>
                 {filteredPlaces.map((place) => (
                   <CommandItem

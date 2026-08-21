@@ -6,7 +6,6 @@
 'use client'
 
 import * as React from 'react'
-import { format } from 'date-fns'
 import { Calendar as CalendarIcon, X } from 'lucide-react'
 import { DayPicker } from 'react-day-picker'
 import 'react-day-picker/dist/style.css'
@@ -19,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils'
 import { julianDay } from '@/lib/dates/fuzzy-date'
 import type { Date as GrampsDate } from '@/types/models'
+import { getLocale, LOCALE_TAGS, t } from '@/lib/i18n'
 
 export interface DatePickerProps {
   value?: GrampsDate
@@ -29,7 +29,8 @@ export interface DatePickerProps {
   className?: string
 }
 
-// Gramps date constants
+// Gramps date constants. English keys — `formatGrampsDate` translates them
+// as it composes the label.
 const DATE_MODIFIERS = {
   0: 'Regular',
   1: 'Before',
@@ -75,8 +76,12 @@ export function formatGrampsDate(date?: GrampsDate): string {
   // If text is provided, use it
   if (date.text) return date.text
 
-  const modifier = DATE_MODIFIERS[date.modifier as keyof typeof DATE_MODIFIERS] || ''
-  const quality = date.quality !== 0 ? ` (${DATE_QUALITY[date.quality as keyof typeof DATE_QUALITY]})` : ''
+  const modifierKey = DATE_MODIFIERS[date.modifier as keyof typeof DATE_MODIFIERS] || ''
+  const modifier = modifierKey ? t(modifierKey) : ''
+  const quality =
+    date.quality !== 0
+      ? ` (${t(DATE_QUALITY[date.quality as keyof typeof DATE_QUALITY])})`
+      : ''
 
   if (!date.dateval || date.dateval.length === 0) {
     return `${modifier}${quality}`.trim()
@@ -85,7 +90,13 @@ export function formatGrampsDate(date?: GrampsDate): string {
   const jsDate = datevalToDate(date.dateval)
   if (!jsDate) return ''
 
-  const dateStr = format(jsDate, 'MMM d, yyyy')
+  // The order and the month's name both change with the language, so this
+  // is Intl's job, not a fixed 'MMM d, yyyy' pattern.
+  const dateStr = jsDate.toLocaleDateString(LOCALE_TAGS[getLocale()], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 
   return `${modifier ? modifier + ' ' : ''}${dateStr}${quality}`
 }
@@ -94,7 +105,7 @@ export function DatePicker({
   value,
   onChange,
   label,
-  placeholder = 'Select date',
+  placeholder = t('Select date'),
   disabled,
   className,
 }: DatePickerProps) {
@@ -187,7 +198,7 @@ export function DatePicker({
               <div className="flex gap-2">
                 <div className="flex-1">
                   <Label htmlFor="modifier" className="text-xs">
-                    Modifier
+                    {t('Modifier')}
                   </Label>
                   <Select
                     value={modifier.toString()}
@@ -207,7 +218,7 @@ export function DatePicker({
                 </div>
                 <div className="flex-1">
                   <Label htmlFor="quality" className="text-xs">
-                    Quality
+                    {t('Quality')}
                   </Label>
                   <Select
                     value={quality.toString()}
@@ -229,12 +240,12 @@ export function DatePicker({
 
               <div>
                 <Label htmlFor="text-input" className="text-xs">
-                  Text Input (optional)
+                  {t('Text Input (optional)')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
                     id="text-input"
-                    placeholder="Enter date as text"
+                    placeholder={t('Enter date as text')}
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
                     className="h-8"
@@ -246,7 +257,7 @@ export function DatePicker({
                     onClick={handleTextInput}
                     disabled={!textInput.trim()}
                   >
-                    Use Text
+                    {t('Use Text')}
                   </Button>
                 </div>
               </div>
@@ -280,14 +291,14 @@ export interface DateQualitySelectorProps {
 
 export function DateQualitySelector({ value = 0, onChange, disabled }: DateQualitySelectorProps) {
   const qualities = [
-    { value: 0, label: 'Regular' },
-    { value: 1, label: 'Estimated' },
-    { value: 2, label: 'Calculated' },
+    { value: 0, label: t('Regular') },
+    { value: 1, label: t('Estimated') },
+    { value: 2, label: t('Calculated') },
   ]
 
   return (
     <div className="flex items-center gap-2">
-      <Label className="text-sm">Quality:</Label>
+      <Label className="text-sm">{t('Quality:')}</Label>
       <div className="flex gap-1">
         {qualities.map((quality) => (
           <button
@@ -327,17 +338,17 @@ export function DateModifierSelector({
   disabled,
 }: DateModifierSelectorProps) {
   const modifiers = [
-    { value: 0, label: 'Exact' },
-    { value: 1, label: 'Before' },
-    { value: 2, label: 'After' },
-    { value: 3, label: 'About' },
-    { value: 4, label: 'Range' },
-    { value: 5, label: 'Span' },
+    { value: 0, label: t('Exact') },
+    { value: 1, label: t('Before') },
+    { value: 2, label: t('After') },
+    { value: 3, label: t('About') },
+    { value: 4, label: t('Range') },
+    { value: 5, label: t('Span') },
   ]
 
   return (
     <div className="flex items-center gap-2">
-      <Label className="text-sm">Modifier:</Label>
+      <Label className="text-sm">{t('Modifier:')}</Label>
       <div className="flex flex-wrap gap-1">
         {modifiers.map((modifier) => (
           <button

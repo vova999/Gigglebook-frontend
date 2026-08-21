@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Plus, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
+import { vi as viDateFns } from 'date-fns/locale'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +16,7 @@ import { usePermission } from '@/contexts/auth-context'
 import type { Person } from '@/types/models'
 import { usePeople } from '@/hooks/use-people'
 import { extractYMD } from '@/lib/home/gramps-dates'
+import { getLocale, t } from '@/lib/i18n'
 
 export default function PeoplePage() {
   const router = useRouter()
@@ -203,7 +205,7 @@ export default function PeoplePage() {
     },
     {
       key: 'gramps_id',
-      title: 'Gramps ID',
+      title: t('Gramps ID'),
       render: (person) => (
         <span className="font-mono text-sm">{person.gramps_id}</span>
       ),
@@ -215,7 +217,7 @@ export default function PeoplePage() {
           className="flex items-center gap-1 hover:text-primary"
           onClick={() => handleSort('surname')}
         >
-          Surname
+          {t('Surname')}
           {sortColumn === 'surname' ? (
             sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
           ) : (
@@ -230,7 +232,7 @@ export default function PeoplePage() {
     },
     {
       key: 'given',
-      title: 'Given name',
+      title: t('Given name'),
       render: (person) => {
         const { given } = getPersonName(person)
         return <span>{given || '-'}</span>
@@ -243,7 +245,7 @@ export default function PeoplePage() {
           className="flex items-center gap-1 hover:text-primary"
           onClick={() => handleSort('birth')}
         >
-          Birth Date
+          {t('Birth Date')}
           {sortColumn === 'birth' ? (
             sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
           ) : (
@@ -267,7 +269,7 @@ export default function PeoplePage() {
           className="flex items-center gap-1 hover:text-primary"
           onClick={() => handleSort('death')}
         >
-          Death Date
+          {t('Death Date')}
           {sortColumn === 'death' ? (
             sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
           ) : (
@@ -291,7 +293,7 @@ export default function PeoplePage() {
           className="flex items-center gap-1 hover:text-primary"
           onClick={() => handleSort('change')}
         >
-          Last changed
+          {t('Last changed')}
           {sortColumn === 'change' ? (
             sortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
           ) : (
@@ -304,7 +306,12 @@ export default function PeoplePage() {
         const changeDate = new Date(person.change * 1000)
         return (
           <span className="text-sm text-muted-foreground">
-            {formatDistanceToNow(changeDate, { addSuffix: true })}
+            {formatDistanceToNow(changeDate, {
+              addSuffix: true,
+              // date-fns ships the Vietnamese forms; without this the column
+              // says "3 days ago" in an otherwise Vietnamese table.
+              locale: getLocale() === 'vi' ? viDateFns : undefined,
+            })}
           </span>
         )
       },
@@ -321,7 +328,7 @@ export default function PeoplePage() {
       <div className="space-y-6">
         <div className="rounded-md border border-destructive bg-destructive/10 p-4">
           <p className="text-sm text-destructive">
-            Failed to load people. Please check your connection and try again.
+            {t('Failed to load people. Please check your connection and try again.')}
           </p>
         </div>
       </div>
@@ -333,20 +340,22 @@ export default function PeoplePage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">People</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('People')}</h1>
           <p className="text-muted-foreground">
             {isLoading
-              ? 'Loading...'
+              ? t('Loading...')
               : totalCount
-              ? `${totalCount} ${totalCount === 1 ? 'person' : 'people'} in your family tree`
-              : 'No people in your family tree'}
+                ? totalCount === 1
+                  ? t('1 person in your family tree')
+                  : t('{n} people in your family tree', { n: totalCount })
+                : t('No people in your family tree')}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/people/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Person
+              {t('Add Person')}
             </Link>
           </Button>
         )}
@@ -362,7 +371,7 @@ export default function PeoplePage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by name or ID..."
+            placeholder={t('Search by name or ID...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -375,7 +384,7 @@ export default function PeoplePage() {
         columns={columns}
         data={filteredPeople}
         isLoading={isLoading}
-        emptyMessage="No people found. Add your first person to get started!"
+        emptyMessage={t('No people found. Add your first person to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

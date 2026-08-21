@@ -50,6 +50,7 @@ import {
   lunarIncompleteHint,
   lunarMonthLabel,
 } from '@/lib/dates/lunar'
+import { t } from '@/lib/i18n'
 
 export {
   emptyFuzzyDate,
@@ -105,7 +106,10 @@ function PreviewLine({ value }: { value: FuzzyDateValue }) {
     }
     return (
       <p className="text-xs text-muted-foreground">
-        {state.label} — will be recorded as “{recorded}”.
+        {t('{stated} — will be recorded as “{recorded}”.', {
+          stated: state.label,
+          recorded,
+        })}
       </p>
     )
   }
@@ -119,7 +123,8 @@ function PreviewLine({ value }: { value: FuzzyDateValue }) {
   )
   return (
     <p className="text-xs text-muted-foreground">
-      Will be recorded as “{recorded}”.{echo ? ` · ${echo}` : ''}
+      {t('Will be recorded as “{recorded}”.', { recorded })}
+      {echo ? ` · ${echo}` : ''}
     </p>
   )
 }
@@ -154,7 +159,7 @@ export function FuzzyDateField({
           onValueChange={(v) => onChange({ ...value, modifier: parseInt(v, 10) })}
           disabled={disabled}
         >
-          <SelectTrigger className="w-[92px]" aria-label="How exact is this date?">
+          <SelectTrigger className="w-[92px]" aria-label={t('How exact is this date?')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -169,7 +174,7 @@ export function FuzzyDateField({
         <Input
           id={`${idPrefix}-day`}
           inputMode="numeric"
-          placeholder="Day"
+          placeholder={t('Day')}
           className="w-[64px]"
           value={value.day}
           onChange={(e) => onChange({ ...value, day: e.target.value.replace(/\D/g, '') })}
@@ -191,11 +196,11 @@ export function FuzzyDateField({
           }}
           disabled={disabled}
         >
-          <SelectTrigger className={cn(lunar ? 'w-[156px]' : 'w-[120px]')} aria-label="Month">
-            <SelectValue placeholder="Month" />
+          <SelectTrigger className={cn(lunar ? 'w-[156px]' : 'w-[120px]')} aria-label={t('Month')}>
+            <SelectValue placeholder={t('Month')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">Month —</SelectItem>
+            <SelectItem value="none">{t('Month —')}</SelectItem>
             {Array.from({ length: 12 }, (_, index) => index + 1).flatMap((month) => [
               <SelectItem key={month} value={String(month)}>
                 {monthItemLabel(month, lunar, false)}
@@ -219,7 +224,7 @@ export function FuzzyDateField({
         <Input
           id={`${idPrefix}-year`}
           inputMode="numeric"
-          placeholder="Year"
+          placeholder={t('Year')}
           className="w-[80px]"
           value={value.year}
           onChange={(e) => onChange({ ...value, year: e.target.value.replace(/\D/g, '') })}
@@ -229,7 +234,7 @@ export function FuzzyDateField({
 
         <div
           role="group"
-          aria-label="Calendar"
+          aria-label={t('Calendar')}
           className="flex overflow-hidden rounded-md border text-xs font-medium"
         >
           {CALENDARS.map((kind) => (

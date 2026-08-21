@@ -17,17 +17,22 @@ import { usePresence } from '@/hooks/use-social'
 import { givenName, vietnameseDaypart } from '@/lib/home/greeting'
 import type { PresenceEntry } from '@/types/social'
 import { AliveDot } from './primitives'
+import { t } from '@/lib/i18n'
 
 function presenceLine(entries: PresenceEntry[]): string {
   const others = entries.filter((e) => !e.profile.isMe)
-  if (others.length === 0) return 'Quiet so far — no one else has been by today.'
+  if (others.length === 0) return t('Quiet so far — no one else has been by today.')
   const names = others.slice(0, 2).map((e) => e.profile.displayName)
   const rest = others.length - names.length
   if (rest > 0) {
-    return `${names.join(', ')} & ${rest} ${rest === 1 ? 'other' : 'others'} have been by today.`
+    // English needs the singular; Vietnamese does not, and translates both
+    // to the same sentence.
+    return rest === 1
+      ? t('{names} & 1 other have been by today.', { names: names.join(', ') })
+      : t('{names} & {n} others have been by today.', { names: names.join(', '), n: rest })
   }
-  if (names.length === 1) return `${names[0]} has been by today.`
-  return `${names[0]} and ${names[1]} have been by today.`
+  if (names.length === 1) return t('{name} has been by today.', { name: names[0] })
+  return t('{first} and {second} have been by today.', { first: names[0], second: names[1] })
 }
 
 export function HomeHeader() {
@@ -39,7 +44,7 @@ export function HomeHeader() {
       {/* No name yet (or only a machine id behind it) — greet without one
           rather than saying "Chào buổi sáng, You." */}
       <h1 className="vf-greeting">
-        Chào buổi {vietnameseDaypart()}
+        {t('Chào buổi')} {vietnameseDaypart()}
         {name ? (
           <>
             ,{' '}

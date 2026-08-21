@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { Url } from '@/lib/schemas'
+import { t } from '@/lib/i18n'
 
 export interface UrlEditorProps {
   value?: Url[]
@@ -22,7 +23,8 @@ export interface UrlEditorProps {
   className?: string
 }
 
-// Common URL types
+// Common URL types — stored in Gramps as written here, so the English
+// value stays and only its label is translated.
 const URL_TYPES = [
   'Web',
   'Email',
@@ -33,7 +35,7 @@ const URL_TYPES = [
 export function UrlEditor({
   value = [],
   onChange,
-  label = 'URLs',
+  label = t('URLs'),
   disabled,
   className,
 }: UrlEditorProps) {
@@ -63,12 +65,12 @@ export function UrlEditor({
         {label && <Label>{label}</Label>}
         <Button type="button" variant="outline" size="sm" onClick={handleAdd} disabled={disabled}>
           <Plus className="mr-2 h-4 w-4" />
-          Add URL
+          {t('Add URL')}
         </Button>
       </div>
 
       {value.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No URLs added.</p>
+        <p className="text-sm text-muted-foreground">{t('No URLs added.')}</p>
       ) : (
         <div className="space-y-2">
           {value.map((url, index) => (
@@ -78,7 +80,7 @@ export function UrlEditor({
                 <div className="grid gap-2 sm:grid-cols-4">
                   <div className="space-y-1">
                     <Label htmlFor={`url-type-${index}`} className="text-xs">
-                      Type
+                      {t('Type')}
                     </Label>
                     <Select
                       value={url.type}
@@ -91,7 +93,7 @@ export function UrlEditor({
                       <SelectContent>
                         {URL_TYPES.map((type) => (
                           <SelectItem key={type} value={type}>
-                            {type}
+                            {t(type)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -128,13 +130,13 @@ export function UrlEditor({
                 {/* Description */}
                 <div className="space-y-1">
                   <Label htmlFor={`url-desc-${index}`} className="text-xs">
-                    Description
+                    {t('Description')}
                   </Label>
                   <Input
                     id={`url-desc-${index}`}
                     value={url.desc || ''}
                     onChange={(e) => handleChange(index, 'desc', e.target.value)}
-                    placeholder="Optional description..."
+                    placeholder={t('Optional description...')}
                     disabled={disabled}
                   />
                 </div>
@@ -150,7 +152,7 @@ export function UrlEditor({
                     className="h-4 w-4 rounded border-gray-300"
                   />
                   <Label htmlFor={`url-private-${index}`} className="text-xs">
-                    Private
+                    {t('Private')}
                   </Label>
                 </div>
               </div>

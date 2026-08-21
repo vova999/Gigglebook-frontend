@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { useNote } from '@/hooks/use-notes'
 import { getNoteIcon } from '@/lib/api/notes'
+import { t } from '@/lib/i18n'
 
 export interface NotesManagerProps {
   notes: string[] // Array of note handles
@@ -47,7 +48,7 @@ function NoteItem({
       <div className="flex items-center justify-between rounded-lg border p-3">
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
+          <span className="text-sm text-muted-foreground">{t('Loading...')}</span>
         </div>
       </div>
     )
@@ -69,7 +70,7 @@ function NoteItem({
             <ExternalLink className="h-3 w-3" />
             {note.type && (
               <Badge variant="secondary" className="text-xs">
-                {note.type}
+                {t(note.type)}
               </Badge>
             )}
           </div>
@@ -100,7 +101,7 @@ export function NotesManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Notes
+            {t('Notes')}
             {notes.length > 0 && <Badge variant="secondary">{notes.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -108,7 +109,7 @@ export function NotesManager({
               <Button size="sm" variant="outline" asChild>
                 <Link href="/notes/new">
                   <Plus className="mr-2 h-4 w-4" />
-                  Create Note
+                  {t('Create Note')}
                 </Link>
               </Button>
             </div>
@@ -128,7 +129,7 @@ export function NotesManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No notes attached</p>
+          <p className="text-sm text-muted-foreground">{t('No notes attached')}</p>
         )}
       </CardContent>
     </Card>

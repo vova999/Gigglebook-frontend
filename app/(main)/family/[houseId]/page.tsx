@@ -24,8 +24,10 @@ import { renameHouse, setActiveHouse } from '@/lib/auth/sessions'
 import { SectionMark } from '@/components/home/primitives'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
 import { IdentityHub } from '@/components/family/identity-hub'
+import { MembersCard } from '@/components/family/members-card'
 import { InviteDialog } from '@/components/layout/invite-dialog'
 import { Input } from '@/components/ui/input'
+import { t } from '@/lib/i18n'
 
 export default function FamilyPage() {
   const params = useParams<{ houseId: string }>()
@@ -40,7 +42,7 @@ export default function FamilyPage() {
     const name = editingName?.trim()
     if (house && name && name !== house.label) {
       renameHouse(house.id, name)
-      toast.success('Family renamed')
+      toast.success(t('Family renamed'))
     }
     setEditingName(null)
   }
@@ -50,7 +52,7 @@ export default function FamilyPage() {
       <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
         <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
           <h1 className="vf-display" style={{ fontSize: 32, margin: '0 0 12px' }}>
-            Not one of your families
+            {t('Not one of your families')}
           </h1>
           <p
             style={{
@@ -60,15 +62,14 @@ export default function FamilyPage() {
               color: 'var(--vf-fg-3)',
             }}
           >
-            This family space isn&apos;t signed in on this device. Join it with an invite
-            link, or add it from the family menu.
+            {t("This family space isn't signed in on this device. Join it with an invite link, or add it from the family menu.")}
           </p>
           <Link
             href="/home"
             className="vf-btn vf-btn-secondary"
             style={{ fontSize: 13, textDecoration: 'none' }}
           >
-            ← Back home
+            {t('← Back home')}
           </Link>
         </div>
       </div>
@@ -81,7 +82,7 @@ export default function FamilyPage() {
     <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
       <div style={{ maxWidth: 680, margin: '0 auto' }}>
         <div style={{ marginBottom: 8 }}>
-          <SectionMark>Family space</SectionMark>
+          <SectionMark>{t('Family space')}</SectionMark>
         </div>
 
         <div
@@ -112,7 +113,7 @@ export default function FamilyPage() {
                 style={{ fontSize: 12 }}
                 onClick={saveName}
               >
-                Save
+                {t('Save')}
               </button>
             </div>
           ) : (
@@ -123,8 +124,8 @@ export default function FamilyPage() {
               {house.label}
               <button
                 type="button"
-                aria-label="Rename this family"
-                title="Rename — how it appears on this device"
+                aria-label={t('Rename this family')}
+                title={t('Rename — how it appears on this device')}
                 onClick={() => setEditingName(house.label)}
                 style={{
                   border: 'none',
@@ -150,7 +151,7 @@ export default function FamilyPage() {
                 setInviteOpen(true)
               }}
             >
-              Invite to {house.label}
+              {t('Invite to {family}', { family: house.label })}
             </button>
             {isActive ? (
               <span
@@ -162,7 +163,7 @@ export default function FamilyPage() {
                   color: 'var(--jade-700)',
                 }}
               >
-                · you&apos;re browsing this one
+                {t("· you're browsing this one")}
               </span>
             ) : (
               <button
@@ -171,10 +172,10 @@ export default function FamilyPage() {
                 style={{ fontSize: 12 }}
                 onClick={() => {
                   setActiveHouse(house.id)
-                  toast.success(`Now browsing ${house.label}`)
+                  toast.success(t('Now browsing {family}', { family: house.label }))
                 }}
               >
-                Browse this family&apos;s tree
+                {t("Browse this family's tree")}
               </button>
             )}
           </div>
@@ -187,10 +188,13 @@ export default function FamilyPage() {
         {/* Step 2 of the journey: who are you here? */}
         <IdentityHub isActiveHouse={isActive} />
 
+        {/* Who else is here — and the keeper's correction levers. */}
+        <MembersCard isActiveHouse={isActive} houseId={house.id} />
+
         <ComposeBar
           givenName={myName ? givenName(myName) : undefined}
           targetHouseId={house.id}
-          prompt={`Share a memory with ${house.label}…`}
+          prompt={t('Share a memory with {family}…', { family: house.label })}
         />
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -203,7 +207,7 @@ export default function FamilyPage() {
                 color: 'var(--vf-fg-3)',
               }}
             >
-              Gathering this family&apos;s memories…
+              {t("Gathering this family's memories…")}
             </div>
           ) : isError ? (
             <div
@@ -214,7 +218,9 @@ export default function FamilyPage() {
                 color: 'var(--vf-fg-3)',
               }}
             >
-              {house.label} could not be reached. Its memories will return when it can.
+              {t('{family} could not be reached. Its memories will return when it can.', {
+                family: house.label,
+              })}
             </div>
           ) : posts.length === 0 ? (
             <div
@@ -225,7 +231,7 @@ export default function FamilyPage() {
                 color: 'var(--vf-fg-3)',
               }}
             >
-              Nothing here yet. Be the first to write something down.
+              {t('Nothing here yet. Be the first to write something down.')}
             </div>
           ) : (
             posts.map((post) => (

@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { useMedia } from '@/hooks/use-media'
 import { mediaApi, isMediaImage, getMediaTypeIcon } from '@/lib/api/media'
+import { t } from '@/lib/i18n'
 
 export interface MediaSelectorProps {
   value?: string // Media handle
@@ -37,8 +38,8 @@ export interface MediaSelectorProps {
 export function MediaSelector({
   value,
   onChange,
-  label = 'Select Media',
-  placeholder = 'Search media...',
+  label = t('Select Media'),
+  placeholder = t('Search media...'),
   disabled,
   className,
   excludeHandles = [],
@@ -108,7 +109,7 @@ export function MediaSelector({
               </div>
             ) : (
               <span className="text-muted-foreground">
-                {isLoading ? 'Loading...' : placeholder}
+                {isLoading ? t('Loading...') : placeholder}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -141,17 +142,17 @@ export function MediaSelector({
                   className="h-8 shrink-0"
                 >
                   <Upload className="mr-1 h-3 w-3" />
-                  Upload
+                  {t('Upload')}
                 </Button>
               )}
             </div>
             <CommandList>
               {isLoading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  Loading media...
+                  {t('Loading media...')}
                 </div>
               ) : (
-                <CommandEmpty>No media found.</CommandEmpty>
+                <CommandEmpty>{t('No media found.')}</CommandEmpty>
               )}
               <CommandGroup>
                 {filteredMedia.map((item) => {
@@ -177,7 +178,7 @@ export function MediaSelector({
                         {thumbnailUrl ? (
                           <img
                             src={thumbnailUrl}
-                            alt={item.desc || 'Media thumbnail'}
+                            alt={item.desc || t('Media thumbnail')}
                             className="h-12 w-12 rounded object-cover"
                             loading="lazy"
                           />

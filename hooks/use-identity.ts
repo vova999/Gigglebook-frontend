@@ -19,6 +19,7 @@ import {
 } from '@/lib/api/social/identity-claims'
 import { useMySocialProfile } from '@/hooks/use-social'
 import type { SocialProfile } from '@/types/social'
+import { t } from '@/lib/i18n'
 
 /** The family roster; `claimOf(handle)` answers "who is this person record?". */
 export function useRoster() {
@@ -53,11 +54,11 @@ export function useClaimPerson() {
     mutationFn: (personHandle: string | null) => claimPerson(personHandle),
     onSuccess: (_data, personHandle) => {
       invalidate()
-      toast.success(personHandle ? 'This is you now.' : 'Claim released.')
+      toast.success(personHandle ? t('This is you now.') : t('Claim released.'))
     },
     onError: (error: Error) => {
       // The named-holder rejection surfaces as-is: "already claimed by X".
-      toast.error(error.message || 'Could not claim this record')
+      toast.error(error.message || t('Could not claim this record'))
     },
   })
 }
@@ -68,10 +69,10 @@ export function useReleaseClaim() {
     mutationFn: (profileId: string) => releaseClaim(profileId),
     onSuccess: () => {
       invalidate()
-      toast.success('Claim released.')
+      toast.success(t('Claim released.'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not release the claim')
+      toast.error(error.message || t('Could not release the claim'))
     },
   })
 }
@@ -82,10 +83,10 @@ export function useRequestPlacement() {
   return useMutation({
     mutationFn: (input: PlacementInput) => requestPlacement(input),
     onSuccess: () => {
-      toast.success('Sent to the keeper of this tree.')
+      toast.success(t('Sent to the keeper of this tree.'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not send the request')
+      toast.error(error.message || t('Could not send the request'))
     },
   })
 }
@@ -109,7 +110,7 @@ export function useResolvePlacement() {
       queryClient.invalidateQueries({ queryKey: ['social', 'placements'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not update the request')
+      toast.error(error.message || t('Could not update the request'))
     },
   })
 }

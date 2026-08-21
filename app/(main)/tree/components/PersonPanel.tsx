@@ -14,6 +14,7 @@ import {
 } from '@/components/charts/utils/tree-builder'
 import type { PersonNode } from '@/components/charts/base/types'
 import { usePeople } from '@/hooks/use-people'
+import { t } from '@/lib/i18n'
 
 interface PersonPanelProps {
   grampsId: string
@@ -85,7 +86,8 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
   const death = person ? getDeathDate(person) : undefined
   const alive = !death
   const portrait = person ? getPersonImageUrl(person, 240) : undefined
-  const genderLabel = person?.gender === 1 ? 'Male' : person?.gender === 0 ? 'Female' : 'Unknown'
+  const genderLabel =
+    person?.gender === 1 ? t('Male') : person?.gender === 0 ? t('Female') : t('Unknown')
 
   // Immediate family
   const parents: FamilyMember[] = []
@@ -135,7 +137,7 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
       {/* collapse handle */}
       <button
         onClick={() => setOpen((o) => !o)}
-        title={open ? 'Collapse' : 'Expand'}
+        title={open ? t('Collapse') : t('Expand')}
         style={{
           position: 'absolute',
           right: -32,
@@ -160,7 +162,7 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
       {/* close */}
       <button
         onClick={onClose}
-        title="Close"
+        title={t('Close')}
         style={{
           position: 'absolute',
           right: 16,
@@ -182,10 +184,10 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
 
       {loading ? (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--bronze-500)', fontFamily: 'var(--vf-font-mono)', fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-          Loading…
+          {t('Loading…')}
         </div>
       ) : !person ? (
-        <div style={{ padding: 40, textAlign: 'center', color: 'var(--lacquer-600)' }}>Person not found.</div>
+        <div style={{ padding: 40, textAlign: 'center', color: 'var(--lacquer-600)' }}>{t('Person not found.')}</div>
       ) : (
         <div>
           {/* Header */}
@@ -225,11 +227,11 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
             </div>
 
             <h2 style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 27, color: 'var(--vf-fg-1)', textAlign: 'center', margin: '0 0 6px', lineHeight: 1.15 }}>
-              {display || '(Unknown)'}
+              {display || t('(Unknown)')}
             </h2>
             <div style={{ textAlign: 'center', fontFamily: 'var(--vf-font-mono)', fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--bronze-500)', marginBottom: 14 }}>
               {person.gramps_id} · {genderLabel}
-              {isRoot && ' · Root'}
+              {isRoot && t(' · Root')}
             </div>
 
             <div style={{ fontSize: 13.5, color: 'var(--vf-fg-2)', lineHeight: 1.7, marginBottom: 16, textAlign: 'center' }}>
@@ -251,7 +253,7 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
                   )}
                 </div>
               )}
-              {!birth && !death && <div style={{ fontStyle: 'italic', color: 'var(--vf-fg-4)' }}>No dates recorded</div>}
+              {!birth && !death && <div style={{ fontStyle: 'italic', color: 'var(--vf-fg-4)' }}>{t('No dates recorded')}</div>}
             </div>
 
             {/* Actions */}
@@ -260,10 +262,10 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
                   IDs, and linking one where the other belongs is what made
                   Profile and Edit land on "Person not found". */}
               <Link href={`/people/${person.handle ?? person.gramps_id}`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
-                <User size={14} /> Profile
+                <User size={14} /> {t('Profile')}
               </Link>
               <Link href={`/people/${person.handle ?? person.gramps_id}/edit`} className="vf-btn vf-btn-secondary" style={{ fontSize: 12, justifyContent: 'center', padding: '9px 6px' }}>
-                <Edit3 size={14} /> Edit
+                <Edit3 size={14} /> {t('Edit')}
               </Link>
               <button
                 className="vf-btn vf-btn-primary"
@@ -271,22 +273,26 @@ export function PersonPanel({ grampsId, isRoot, onClose, onSetRoot, onSelectPers
                 onClick={() => onSetRoot(person.gramps_id)}
                 style={{ fontSize: 12, justifyContent: 'center', gridColumn: '1 / -1', opacity: isRoot ? 0.5 : 1, cursor: isRoot ? 'default' : 'pointer' }}
               >
-                <Crown size={14} /> {isRoot ? 'This is the root person' : 'Set as root person'}
+                <Crown size={14} /> {isRoot ? t('This is the root person') : t('Set as root person')}
               </button>
             </div>
           </div>
 
           {/* Facts */}
-          <PanelSection title="Facts" count={[birth, death].filter(Boolean).length}>
-            {birth && <Fact year={birth} label="Birth" detail={`Born ${birth}`} />}
-            {death && <Fact year={death} label="Death" detail={`Died ${death}`} />}
-            {!birth && !death && <Empty>No facts recorded yet.</Empty>}
+          <PanelSection title={t('Facts')} count={[birth, death].filter(Boolean).length}>
+            {birth && (
+              <Fact year={birth} label={t('Birth')} detail={t('Born {date}', { date: birth })} />
+            )}
+            {death && (
+              <Fact year={death} label={t('Death')} detail={t('Died {date}', { date: death })} />
+            )}
+            {!birth && !death && <Empty>{t('No facts recorded yet.')}</Empty>}
           </PanelSection>
 
           {/* Immediate family */}
-          <PanelSection title="Immediate Family" count={parents.length + partners.length + children.length}>
+          <PanelSection title={t('Immediate Family')} count={parents.length + partners.length + children.length}>
             {[...parents, ...partners, ...children].length === 0 ? (
-              <Empty>No relatives in the record.</Empty>
+              <Empty>{t('No relatives in the record.')}</Empty>
             ) : (
               [...parents, ...partners, ...children].map((m, i) => (
                 <button

@@ -28,6 +28,7 @@ import {
   withPlaceName,
 } from '@/lib/api/places'
 import type { Place } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 const editPlaceSchema = z.object({
   // Not required. Gramps allows a place with no PlaceName — imported trees are
@@ -55,7 +56,7 @@ export default function EditPlacePage({ params }: EditPlacePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading place...</p>
+          <p className="text-muted-foreground">{t('Loading place...')}</p>
         </div>
       </div>
     )
@@ -65,12 +66,12 @@ export default function EditPlacePage({ params }: EditPlacePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Place not found</h2>
-          <p className="mb-4 text-muted-foreground">The place you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Place not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The place you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/places">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Places
+              {t('Back to Places')}
             </Link>
           </Button>
         </div>
@@ -142,39 +143,42 @@ function EditPlaceForm({ place, handle }: { place: Place; handle: string }) {
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/places/${handle}`}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Place
+              {t('Back to Place')}
             </Link>
           </Button>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Edit Place</h1>
-        <p className="text-muted-foreground">Update place information</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Edit Place')}</h1>
+        <p className="text-muted-foreground">{t('Update place information')}</p>
       </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Place Information</CardTitle>
-            <CardDescription>Update the details for this place.</CardDescription>
+            <CardTitle>{t('Place Information')}</CardTitle>
+            <CardDescription>{t('Update the details for this place.')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Name */}
             <div className="space-y-2">
-              <Label htmlFor="name">Place Name</Label>
-              <Input id="name" placeholder="e.g., New York, USA" {...register('name')} />
-              {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+              <Label htmlFor="name">{t('Place Name')}</Label>
+              <Input id="name" placeholder={t('e.g., New York, USA')} {...register('name')} />
+              {errors.name && <p className="text-sm text-destructive">{t(errors.name.message ?? '')}</p>}
               {!placeNameValue(place) && (
                 <p className="text-xs text-muted-foreground">
                   {place.title
-                    ? `This place has no name recorded — it shows as “${place.title}”, its full title. Naming it here records one; leaving it empty changes nothing.`
-                    : 'This place has no name recorded. Naming it here records one; leaving it empty changes nothing.'}
+                    ? t(
+                        'This place has no name recorded — it shows as “{title}”, its full title. Naming it here records one; leaving it empty changes nothing.',
+                        { title: place.title }
+                      )
+                    : t('This place has no name recorded. Naming it here records one; leaving it empty changes nothing.')}
                 </p>
               )}
             </div>
 
             {/* Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Place Type</Label>
+              <Label htmlFor="type">{t('Place Type')}</Label>
               {/* `Controller`, not `watch` + `setValue`: the fields around this
                   one are uncontrolled, so `reset()` writes their DOM value
                   through a ref and they repopulate without a re-render. A
@@ -188,12 +192,12 @@ function EditPlaceForm({ place, handle }: { place: Place; handle: string }) {
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
                     <SelectTrigger id="type">
-                      <SelectValue placeholder="Select place type" />
+                      <SelectValue placeholder={t('Select place type')} />
                     </SelectTrigger>
                     <SelectContent>
                       {placeTypeOptions(readPlaceType(place)).map((type) => (
                         <SelectItem key={type} value={type}>
-                          {type}
+                          {t(type)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -204,40 +208,40 @@ function EditPlaceForm({ place, handle }: { place: Place; handle: string }) {
 
             {/* Code */}
             <div className="space-y-2">
-              <Label htmlFor="code">Code (optional)</Label>
-              <Input id="code" placeholder="e.g., ZIP code, postal code" {...register('code')} />
+              <Label htmlFor="code">{t('Code (optional)')}</Label>
+              <Input id="code" placeholder={t('e.g., ZIP code, postal code')} {...register('code')} />
               <p className="text-xs text-muted-foreground">
-                Optional identifier like postal code or area code
+                {t('Optional identifier like postal code or area code')}
               </p>
             </div>
 
             {/* Coordinates */}
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="lat">Latitude</Label>
+                <Label htmlFor="lat">{t('Latitude')}</Label>
                 <Input
                   id="lat"
                   type="number"
                   step="any"
-                  placeholder="e.g., 40.7128"
+                  placeholder={t('e.g., 40.7128')}
                   {...register('lat')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Decimal degrees format, between -90 and 90
+                  {t('Decimal degrees format, between -90 and 90')}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="long">Longitude</Label>
+                <Label htmlFor="long">{t('Longitude')}</Label>
                 <Input
                   id="long"
                   type="number"
                   step="any"
-                  placeholder="e.g., -74.0060"
+                  placeholder={t('e.g., -74.0060')}
                   {...register('long')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Decimal degrees format, between -180 and 180
+                  {t('Decimal degrees format, between -180 and 180')}
                 </p>
               </div>
             </div>
@@ -245,10 +249,10 @@ function EditPlaceForm({ place, handle }: { place: Place; handle: string }) {
             {/* Actions */}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" asChild>
-                <Link href={`/places/${handle}`}>Cancel</Link>
+                <Link href={`/places/${handle}`}>{t('Cancel')}</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Updating...' : 'Update Place'}
+                {isSubmitting ? t('Updating...') : t('Update Place')}
               </Button>
             </div>
           </CardContent>

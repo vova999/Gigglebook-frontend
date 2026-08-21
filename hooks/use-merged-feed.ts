@@ -39,6 +39,7 @@ import { applyReactionToggle } from '@/lib/api/social/reactions'
 import type { ToggleReactionVars } from '@/hooks/use-social'
 import type { Portrait } from '@/lib/people/portrait'
 import type { UnreachableHouse } from '@/hooks/use-merged-gio'
+import { t } from '@/lib/i18n'
 
 const feedKey = (houseId: string, filter: FeedFilter) => ['merged-feed', houseId, filter]
 
@@ -137,7 +138,7 @@ export function useHouseReply() {
       queryClient.invalidateQueries({ queryKey: ['social', 'feed'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not send the reply')
+      toast.error(error.message || t('Could not send the reply'))
     },
   })
 }
@@ -185,10 +186,10 @@ export function useHousePost() {
       queryClient.invalidateQueries({ queryKey: ['merged-feed', houseId] })
       queryClient.invalidateQueries({ queryKey: ['social', 'feed'] })
       queryClient.invalidateQueries({ queryKey: ['social', 'memories'] })
-      toast.success('Written down.')
+      toast.success(t('Written down.'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not save the post')
+      toast.error(error.message || t('Could not save the post'))
     },
   })
 }
@@ -216,7 +217,7 @@ export function useHouseNames(houseId?: string): (handle: string) => string {
   return useMemo(() => {
     if (!isForeign) return activeNames
     const map = new Map((query.data ?? []).map((p) => [p.handle, p.name]))
-    return (handle: string) => map.get(handle) ?? 'Someone in the family'
+    return (handle: string) => map.get(handle) ?? t('Someone in the family')
   }, [isForeign, activeNames, query.data])
 }
 

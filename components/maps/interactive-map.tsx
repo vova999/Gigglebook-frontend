@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { MapPin, Plus, Minus, Maximize2 } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 export interface MapPlace {
   id: string
@@ -139,7 +140,7 @@ export function InteractiveMap({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <MapPin className="h-5 w-5" />
-            Interactive Map
+            {t('Interactive Map')}
           </CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleZoomIn}>
@@ -158,7 +159,9 @@ export function InteractiveMap({
         <div ref={mapContainer} className="h-[500px] w-full rounded-lg" />
         {places.length > 0 && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Showing {places.length} {places.length === 1 ? 'location' : 'locations'}
+            {places.length === 1
+              ? t('Showing 1 location')
+              : t('Showing {n} locations', { n: places.length })}
           </p>
         )}
       </CardContent>

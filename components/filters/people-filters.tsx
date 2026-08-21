@@ -25,6 +25,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { t } from '@/lib/i18n'
 
 export interface FilterValue {
   birthYearMin?: number
@@ -80,7 +81,7 @@ export function PeopleFilters({
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm">
               <Filter className="mr-2 h-4 w-4" />
-              Filters
+              {t('Filters')}
               {activeFilterCount > 0 && (
                 <Badge className="ml-2" variant="secondary">
                   {activeFilterCount}
@@ -91,9 +92,9 @@ export function PeopleFilters({
           <PopoverContent className="w-96" align="start">
             <div className="space-y-4">
               <div>
-                <h4 className="font-medium leading-none">Filters</h4>
+                <h4 className="font-medium leading-none">{t('Filters')}</h4>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Narrow down the list of people
+                  {t('Narrow down the list of people')}
                 </p>
               </div>
 
@@ -103,13 +104,13 @@ export function PeopleFilters({
                   <AccordionTrigger>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
-                      Birth year
+                      {t('Birth year')}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label htmlFor="birth-min" className="text-xs">From</Label>
+                        <Label htmlFor="birth-min" className="text-xs">{t('From')}</Label>
                         <Input
                           id="birth-min"
                           type="number"
@@ -122,7 +123,7 @@ export function PeopleFilters({
                         />
                       </div>
                       <div>
-                        <Label htmlFor="birth-max" className="text-xs">To</Label>
+                        <Label htmlFor="birth-max" className="text-xs">{t('To')}</Label>
                         <Input
                           id="birth-max"
                           type="number"
@@ -143,13 +144,13 @@ export function PeopleFilters({
                   <AccordionTrigger>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
-                      Death year
+                      {t('Death year')}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label htmlFor="death-min" className="text-xs">From</Label>
+                        <Label htmlFor="death-min" className="text-xs">{t('From')}</Label>
                         <Input
                           id="death-min"
                           type="number"
@@ -162,7 +163,7 @@ export function PeopleFilters({
                         />
                       </div>
                       <div>
-                        <Label htmlFor="death-max" className="text-xs">To</Label>
+                        <Label htmlFor="death-max" className="text-xs">{t('To')}</Label>
                         <Input
                           id="death-max"
                           type="number"
@@ -183,13 +184,13 @@ export function PeopleFilters({
                   <AccordionTrigger>
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4" />
-                      Properties
+                      {t('Properties')}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="space-y-3">
                       <div>
-                        <Label htmlFor="gender" className="text-xs">Gender</Label>
+                        <Label htmlFor="gender" className="text-xs">{t('Gender')}</Label>
                         <Select
                           value={tempFilters.gender || ''}
                           onValueChange={(value) => setTempFilters({
@@ -198,14 +199,14 @@ export function PeopleFilters({
                           })}
                         >
                           <SelectTrigger id="gender">
-                            <SelectValue placeholder="Any gender" />
+                            <SelectValue placeholder={t('Any gender')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Any gender</SelectItem>
+                            <SelectItem value="">{t('Any gender')}</SelectItem>
                             {/* Gramps codes — 0 is female, 2 is unknown. */}
                             {GENDER_OPTIONS.map((option) => (
                               <SelectItem key={option.value} value={String(option.value)}>
-                                {option.label}
+                                {t(option.label)}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -220,7 +221,7 @@ export function PeopleFilters({
                   <AccordionTrigger>
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4" />
-                      Associations
+                      {t('Associations')}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
@@ -234,7 +235,7 @@ export function PeopleFilters({
                             hasEvents: e.target.checked || undefined
                           })}
                         />
-                        <span className="text-sm">Has events</span>
+                        <span className="text-sm">{t('Has events')}</span>
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -245,7 +246,7 @@ export function PeopleFilters({
                             hasMedia: e.target.checked || undefined
                           })}
                         />
-                        <span className="text-sm">Has media</span>
+                        <span className="text-sm">{t('Has media')}</span>
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -256,7 +257,7 @@ export function PeopleFilters({
                             hasNotes: e.target.checked || undefined
                           })}
                         />
-                        <span className="text-sm">Has notes</span>
+                        <span className="text-sm">{t('Has notes')}</span>
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -267,7 +268,7 @@ export function PeopleFilters({
                             hasCitations: e.target.checked || undefined
                           })}
                         />
-                        <span className="text-sm">Has citations</span>
+                        <span className="text-sm">{t('Has citations')}</span>
                       </label>
                     </div>
                   </AccordionContent>
@@ -278,12 +279,12 @@ export function PeopleFilters({
                   <AccordionTrigger>
                     <div className="flex items-center gap-2">
                       <Tag className="h-4 w-4" />
-                      Tags
+                      {t('Tags')}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="text-sm text-muted-foreground">
-                      Tag filtering will be available when tags are loaded
+                      {t('Tag filtering will be available when tags are loaded')}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
@@ -295,10 +296,10 @@ export function PeopleFilters({
                   size="sm"
                   onClick={handleReset}
                 >
-                  Reset
+                  {t('Reset')}
                 </Button>
                 <Button size="sm" onClick={handleApply}>
-                  Apply Filters
+                  {t('Apply Filters')}
                 </Button>
               </div>
             </div>
@@ -307,7 +308,7 @@ export function PeopleFilters({
 
         {totalCount !== undefined && (
           <span className="text-sm text-muted-foreground">
-            {totalCount} results
+            {t('{n} results', { n: totalCount })}
           </span>
         )}
       </div>
@@ -317,7 +318,7 @@ export function PeopleFilters({
         <div className="flex flex-wrap gap-2">
           {filters.birthYearMin && (
             <Badge variant="secondary" className="gap-1">
-              Birth from {filters.birthYearMin}
+              {t('Birth from')} {filters.birthYearMin}
               <button onClick={() => removeFilter('birthYearMin')}>
                 <X className="h-3 w-3" />
               </button>
@@ -325,7 +326,7 @@ export function PeopleFilters({
           )}
           {filters.birthYearMax && (
             <Badge variant="secondary" className="gap-1">
-              Birth to {filters.birthYearMax}
+              {t('Birth to')} {filters.birthYearMax}
               <button onClick={() => removeFilter('birthYearMax')}>
                 <X className="h-3 w-3" />
               </button>
@@ -333,7 +334,7 @@ export function PeopleFilters({
           )}
           {filters.deathYearMin && (
             <Badge variant="secondary" className="gap-1">
-              Death from {filters.deathYearMin}
+              {t('Death from')} {filters.deathYearMin}
               <button onClick={() => removeFilter('deathYearMin')}>
                 <X className="h-3 w-3" />
               </button>
@@ -341,7 +342,7 @@ export function PeopleFilters({
           )}
           {filters.deathYearMax && (
             <Badge variant="secondary" className="gap-1">
-              Death to {filters.deathYearMax}
+              {t('Death to')} {filters.deathYearMax}
               <button onClick={() => removeFilter('deathYearMax')}>
                 <X className="h-3 w-3" />
               </button>
@@ -349,7 +350,7 @@ export function PeopleFilters({
           )}
           {filters.gender && (
             <Badge variant="secondary" className="gap-1">
-              Gender: {genderLabel(Number(filters.gender))}
+              {t('Gender:')} {genderLabel(Number(filters.gender))}
               <button onClick={() => removeFilter('gender')}>
                 <X className="h-3 w-3" />
               </button>
@@ -357,7 +358,7 @@ export function PeopleFilters({
           )}
           {filters.hasEvents && (
             <Badge variant="secondary" className="gap-1">
-              Has events
+              {t('Has events')}
               <button onClick={() => removeFilter('hasEvents')}>
                 <X className="h-3 w-3" />
               </button>
@@ -365,7 +366,7 @@ export function PeopleFilters({
           )}
           {filters.hasMedia && (
             <Badge variant="secondary" className="gap-1">
-              Has media
+              {t('Has media')}
               <button onClick={() => removeFilter('hasMedia')}>
                 <X className="h-3 w-3" />
               </button>
@@ -373,7 +374,7 @@ export function PeopleFilters({
           )}
           {filters.hasNotes && (
             <Badge variant="secondary" className="gap-1">
-              Has notes
+              {t('Has notes')}
               <button onClick={() => removeFilter('hasNotes')}>
                 <X className="h-3 w-3" />
               </button>
@@ -381,7 +382,7 @@ export function PeopleFilters({
           )}
           {filters.hasCitations && (
             <Badge variant="secondary" className="gap-1">
-              Has citations
+              {t('Has citations')}
               <button onClick={() => removeFilter('hasCitations')}>
                 <X className="h-3 w-3" />
               </button>

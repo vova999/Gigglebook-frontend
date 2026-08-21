@@ -30,6 +30,7 @@ import { withNoteHandles } from '@/lib/people/edit-lists'
 import { useUpdatePerson } from '@/hooks/use-people'
 import { EditSection } from './section'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 interface NoteRow {
   handle?: string
@@ -64,9 +65,9 @@ function NoteCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading note…</p>
+            <p className="text-sm text-muted-foreground">{t('Loading note…')}</p>
           ) : error ? (
-            <p className="text-sm text-destructive">Could not load this note.</p>
+            <p className="text-sm text-destructive">{t('Could not load this note.')}</p>
           ) : (
             <>
               {typeof note?.type === 'string' && note.type && (
@@ -75,7 +76,7 @@ function NoteCard({
                 </Badge>
               )}
               <p className="whitespace-pre-wrap text-sm">
-                {noteString(note).slice(0, 400) || <em>Empty note</em>}
+                {noteString(note).slice(0, 400) || <em>{t('Empty note')}</em>}
                 {noteString(note).length > 400 && '…'}
               </p>
             </>
@@ -88,7 +89,7 @@ function NoteCard({
             size="sm"
             onClick={() => onEdit(handle)}
             disabled={disabled || isLoading || !!error}
-            aria-label="Edit note"
+            aria-label={t('Edit note')}
           >
             <Pencil className="h-4 w-4" />
           </Button>
@@ -98,7 +99,7 @@ function NoteCard({
             size="sm"
             onClick={() => onDetach(handle)}
             disabled={disabled}
-            aria-label="Remove from this person"
+            aria-label={t('Remove from this person')}
           >
             <X className="h-4 w-4" />
           </Button>
@@ -133,7 +134,7 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
       setEditingStyled(Array.isArray(note.text?.tags) && note.text.tags.length > 0)
       setEditing({ handle, text: noteString(note) })
     } catch {
-      setError('Could not load that note for editing.')
+      setError(t('Could not load that note for editing.'))
     }
   }
 
@@ -171,11 +172,11 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
           'update the note'
         )
         queryClient.invalidateQueries({ queryKey: ['note', editing.handle] })
-        toast.success('Note saved')
+        toast.success(t('Note saved'))
       }
       setEditing(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the note.')
+      setError(err instanceof Error ? err.message : t('Could not save the note.'))
     } finally {
       setBusy(false)
     }
@@ -194,7 +195,7 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
         ),
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove the note.')
+      setError(err instanceof Error ? err.message : t('Could not remove the note.'))
     } finally {
       setBusy(false)
     }
@@ -204,11 +205,11 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
 
   return (
     <EditSection
-      title="Notes"
-      description="Whatever the family knows — work, where they lived, how they're remembered."
+      title={t('Notes')}
+      description={t("Whatever the family knows — work, where they lived, how they're remembered.")}
     >
       {handles.length === 0 && (
-        <p className="text-sm text-muted-foreground">No notes yet.</p>
+        <p className="text-sm text-muted-foreground">{t('No notes yet.')}</p>
       )}
       {handles.map((handle) => (
         <NoteCard
@@ -230,32 +231,32 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
       <div className="flex justify-end border-t pt-4">
         <Button type="button" variant="outline" onClick={openCompose} disabled={disabled}>
           <Plus className="mr-2 h-4 w-4" />
-          Add a note
+          {t('Add a note')}
         </Button>
       </div>
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && !busy && setEditing(null)}>
         <DialogContent className="sm:max-w-[520px]">
           <DialogHeader>
-            <DialogTitle>{editing?.handle ? 'Edit note' : 'Add a note'}</DialogTitle>
+            <DialogTitle>{editing?.handle ? t('Edit note') : t('Add a note')}</DialogTitle>
             <DialogDescription>
               {editing?.handle
                 ? editingStyled
-                  ? 'This note carries text styling from Gramps desktop — saving here will keep the words and drop the styling.'
-                  : 'The note is shared wherever it is attached; this edits it everywhere.'
-                : 'Recorded as a Person Note on their page.'}
+                  ? t('This note carries text styling from Gramps desktop — saving here will keep the words and drop the styling.')
+                  : t('The note is shared wherever it is attached; this edits it everywhere.')
+                : t('Recorded as a Person Note on their page.')}
             </DialogDescription>
           </DialogHeader>
           <Textarea
             value={editing?.text ?? ''}
             onChange={(e) => setEditing((prev) => (prev ? { ...prev, text: e.target.value } : prev))}
             rows={6}
-            placeholder="She ran the market stall in Hội An for forty years…"
+            placeholder={t('She ran the market stall in Hội An for forty years…')}
             disabled={busy}
           />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setEditing(null)} disabled={busy}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               type="button"
@@ -263,7 +264,7 @@ export function NotesSection({ person, refreshing }: { person: Person; refreshin
               disabled={busy || !editing?.text.trim()}
             >
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {busy ? 'Saving…' : 'Save note'}
+              {busy ? t('Saving…') : t('Save note')}
             </Button>
           </DialogFooter>
         </DialogContent>

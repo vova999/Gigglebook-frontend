@@ -14,6 +14,7 @@ import { observanceOf } from '@/lib/dates/remembrance'
 import { personPortrait, type Portrait } from '@/lib/people/portrait'
 import type { DeathRecord, GioCandidate } from '@/lib/home/gio'
 import type { Person } from '@/types/models'
+import { isUnnamed } from '@/lib/people/person-name'
 
 /** A giỗ candidate tagged with the house it belongs to. */
 export interface MergedGioEntry extends GioCandidate {
@@ -79,7 +80,7 @@ export async function fetchHousePeopleNames(house: HouseSession): Promise<HouseP
       name: getPersonName(p),
       portrait: personPortrait(p),
     }))
-    .filter((p) => p.name && p.name !== 'Unknown')
+    .filter((p) => !isUnnamed(p.name))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 

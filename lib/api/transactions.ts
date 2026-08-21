@@ -6,6 +6,8 @@
  * (people, families, events, places, notes, media, tags).
  */
 
+import { t } from '@/lib/i18n'
+
 export interface TransactionRecord {
   _class?: string
   type: 'add' | 'update' | 'delete'
@@ -14,9 +16,16 @@ export interface TransactionRecord {
   new?: Record<string, unknown> | null
 }
 
+/**
+ * `what` is the action in English ("read the note") — both the sentence and
+ * the action are dictionary keys, so the whole message ends up in whatever
+ * language the reader is in rather than half-translated.
+ */
 export function unwrap<T>(response: { data?: T } | { error?: string }, what: string): T {
   if ('data' in response && response.data !== undefined) return response.data
-  throw new Error(('error' in response && response.error) || `Failed to ${what}`)
+  throw new Error(
+    ('error' in response && response.error) || t('Failed to {action}', { action: t(what) })
+  )
 }
 
 /**

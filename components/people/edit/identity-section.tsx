@@ -20,6 +20,7 @@ import { useUpdatePerson } from '@/hooks/use-people'
 import { EditSection } from './section'
 import type { Person } from '@/types/models'
 import type { z } from 'zod'
+import { t } from '@/lib/i18n'
 
 type IdentityFormData = z.infer<typeof UpdatePersonSchema>
 
@@ -64,51 +65,51 @@ export function IdentitySection({
   const busy = updatePerson.isPending
 
   return (
-    <EditSection title="Who they are" description="Names, gender and privacy.">
+    <EditSection title={t('Who they are')} description={t('Names, gender and privacy.')}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="name_surname">
-              Surname <span className="text-destructive">*</span>
+              {t('Surname')} <span className="text-destructive">*</span>
             </Label>
-            <Input id="name_surname" placeholder="Nguyễn" disabled={busy} {...register('name_surname')} />
+            <Input id="name_surname" placeholder={t('Nguyễn')} disabled={busy} {...register('name_surname')} />
             {errors.name_surname && (
-              <p className="text-sm text-destructive">{errors.name_surname.message}</p>
+              <p className="text-sm text-destructive">{t(errors.name_surname.message ?? '')}</p>
             )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="name_given">
-              Given name <span className="text-destructive">*</span>
+              {t('Given name')} <span className="text-destructive">*</span>
             </Label>
-            <Input id="name_given" placeholder="Ngọc Tú" disabled={busy} {...register('name_given')} />
+            <Input id="name_given" placeholder={t('Ngọc Tú')} disabled={busy} {...register('name_given')} />
             {errors.name_given && (
-              <p className="text-sm text-destructive">{errors.name_given.message}</p>
+              <p className="text-sm text-destructive">{t(errors.name_given.message ?? '')}</p>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="name_nick">Nickname</Label>
-            <Input id="name_nick" placeholder="Bé Tư" disabled={busy} {...register('name_nick')} />
+            <Label htmlFor="name_nick">{t('Nickname')}</Label>
+            <Input id="name_nick" placeholder={t('Bé Tư')} disabled={busy} {...register('name_nick')} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="name_call">Called by</Label>
+            <Label htmlFor="name_call">{t('Called by')}</Label>
             <Input
               id="name_call"
-              placeholder="If it differs from the given name"
+              placeholder={t('If it differs from the given name')}
               disabled={busy}
               {...register('name_call')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="name_title">Title</Label>
-            <Input id="name_title" placeholder="Dr., Ông, Bà…" disabled={busy} {...register('name_title')} />
+            <Label htmlFor="name_title">{t('Title')}</Label>
+            <Input id="name_title" placeholder={t('Dr., Ông, Bà…')} disabled={busy} {...register('name_title')} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="name_prefix">Surname prefix</Label>
-            <Input id="name_prefix" placeholder="van, de, đặng…" disabled={busy} {...register('name_prefix')} />
+            <Label htmlFor="name_prefix">{t('Surname prefix')}</Label>
+            <Input id="name_prefix" placeholder={t('van, de, đặng…')} disabled={busy} {...register('name_prefix')} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="name_suffix">Suffix</Label>
-            <Input id="name_suffix" placeholder="Jr., III…" disabled={busy} {...register('name_suffix')} />
+            <Label htmlFor="name_suffix">{t('Suffix')}</Label>
+            <Input id="name_suffix" placeholder={t('Jr., III…')} disabled={busy} {...register('name_suffix')} />
           </div>
           {/* GenderSelector renders its own label */}
           <div className="space-y-2">
@@ -133,19 +134,19 @@ export function IdentitySection({
                   onCheckedChange={(checked) => field.onChange(checked === true)}
                   disabled={busy}
                 />
-                Mark this record private
+                {t('Mark this record private')}
               </label>
             )}
           />
           <p className="pl-6 text-xs text-muted-foreground">
-            Hidden from guest viewers; family members with edit rights still see it.
+            {t('Hidden from guest viewers; family members with edit rights still see it.')}
           </p>
         </div>
 
         <div className="flex justify-end border-t pt-4">
           <Button type="submit" disabled={busy || refreshing || !isDirty}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            {busy ? 'Saving…' : 'Save names & privacy'}
+            {busy ? t('Saving…') : t('Save names & privacy')}
           </Button>
         </div>
       </form>

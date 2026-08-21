@@ -30,6 +30,8 @@ import { useCrossHouseNav } from '@/hooks/use-houses'
 import { useHousePortraitUrl } from '@/hooks/use-house-portrait'
 import { GradientAvatar, MiniPortrait, SectionMark } from './primitives'
 import { ComposeDialog } from './compose-dialog'
+import { peopleLabel } from '@/lib/home/social-labels'
+import { t } from '@/lib/i18n'
 
 interface AltarView {
   isToday: boolean
@@ -50,9 +52,9 @@ interface AltarView {
 }
 
 function inDaysLabel(days: number): string {
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Tomorrow'
-  return `In ${days} days`
+  if (days === 0) return t('Today')
+  if (days === 1) return t('Tomorrow')
+  return t('In {days} days', { days })
 }
 
 function isSameLocalDay(iso: string, now: Date): boolean {
@@ -70,20 +72,32 @@ function buildView(candidate: GioCandidate): AltarView {
   return {
     isToday,
     portraitName: candidate.name,
-    portraitKin: 'in remembrance',
+    portraitKin: t('in remembrance'),
     portraitYears: `–${candidate.deathY}`,
     // The lunar date ("15/8 ÂL") when we have one; an honest "solar"
     // marker on the rare fallback path.
     topRight: `· ${inDaysLabel(candidate.daysUntil)} · ${dateLabel} · ${calendarTag(candidate)} ·`,
-    eyebrow: `Giỗ · ${candidate.name} · ${ordinal(candidate.nth)} remembrance`,
-    headlinePre: isToday ? 'Hôm nay là ngày giỗ của ' : 'On ',
+    eyebrow: t('Giỗ · {name} · {nth} remembrance', {
+      name: candidate.name,
+      nth: ordinal(candidate.nth),
+    }),
+    // The headline is split so the name (or the date) can carry the
+    // emphasis; each piece is its own phrase, and Vietnamese keeps the
+    // same three-part shape.
+    headlinePre: isToday ? t('Hôm nay là ngày giỗ của ') : t('On '),
     headlineEm: isToday ? candidate.name : dateLabel,
-    headlinePost: isToday ? '.' : ', your family lights incense in remembrance.',
+    headlinePost: isToday ? '.' : t(', your family lights incense in remembrance.'),
     narrative: isToday
-      ? `The ${ordinal(candidate.nth)} remembrance of ${candidate.name}. Wherever you are, light a nén hương and sit with them for a moment.`
-      : `The ${ordinal(candidate.nth)} remembrance of ${candidate.name} is near. If you have a memory of them, this is a good week to put it down.`,
-    primaryLabel: 'Add a memory',
-    secondaryLabel: 'Visit their page',
+      ? t(
+          'The {nth} remembrance of {name}. Wherever you are, light a nén hương and sit with them for a moment.',
+          { nth: ordinal(candidate.nth), name: candidate.name }
+        )
+      : t(
+          'The {nth} remembrance of {name} is near. If you have a memory of them, this is a good week to put it down.',
+          { nth: ordinal(candidate.nth), name: candidate.name }
+        ),
+    primaryLabel: t('Add a memory'),
+    secondaryLabel: t('Visit their page'),
     secondaryHref: `/people/${candidate.personHandle}`,
     offeringsHandle: candidate.personHandle,
     offeringsYear: candidate.nextDate.getFullYear(),
@@ -173,7 +187,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
         }}
       >
         <SectionMark color={view.isToday ? 'var(--lacquer-600)' : undefined}>
-          {view.isToday ? 'Ngày giỗ · today' : 'Remembrance approaching'}
+          {view.isToday ? t('Ngày giỗ · today') : t('Remembrance approaching')}
         </SectionMark>
         <span
           style={{
@@ -260,7 +274,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                   textTransform: 'uppercase',
                 }}
               >
-                · Lit incense today
+                {t('· Lit incense today')}
               </span>
               <div style={{ display: 'flex', alignItems: 'center' }}>
                 {(incense.data?.profiles ?? []).map((profile, index) => (
@@ -281,11 +295,17 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                     marginLeft: incense.data?.profiles?.length ? 10 : 0,
                     fontSize: 12,
                     color: 'var(--vf-fg-3)',
-                    fontFamily: incense.data?.label ? undefined : 'var(--vf-font-display)',
-                    fontStyle: incense.data?.label ? undefined : 'italic',
+                    fontFamily: incense.data?.profiles?.length ? undefined : 'var(--vf-font-display)',
+                    fontStyle: incense.data?.profiles?.length ? undefined : 'italic',
                   }}
                 >
-                  {incense.isLoading ? '…' : incense.data?.label || 'be the first to light one'}
+                  {incense.isLoading
+                    ? '…'
+                    : peopleLabel(
+                        incense.data?.profiles,
+                        incense.data?.moreCount,
+                        t('be the first to light one')
+                      )}
                 </span>
               </div>
             </div>
@@ -311,7 +331,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                   textTransform: 'uppercase',
                 }}
               >
-                · From today's giỗ
+                {t("· From today's giỗ")}
               </span>
               <div style={{ display: 'flex', gap: 6 }}>
                 {gioPhotos.slice(0, 6).map((post) => (
@@ -328,7 +348,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={post.photo!.src}
-                      alt={post.photo?.caption ?? 'From the giỗ'}
+                      alt={post.photo?.caption ?? t('From the giỗ')}
                       style={{
                         width: 56,
                         height: 56,
@@ -363,7 +383,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                 textTransform: 'uppercase',
               }}
             >
-              · In remembrance
+              {t('· In remembrance')}
             </span>
             {/* Real faces, or none. A row of decorative circles reads as a
                 family already gathered, which is a promise the record has
@@ -387,13 +407,17 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                   marginLeft: attendees.data?.profiles?.length ? 10 : 0,
                   fontSize: 12,
                   color: 'var(--vf-fg-3)',
-                  fontFamily: attendees.data?.label ? undefined : 'var(--vf-font-display)',
-                  fontStyle: attendees.data?.label ? undefined : 'italic',
+                  fontFamily: attendees.data?.profiles?.length ? undefined : 'var(--vf-font-display)',
+                  fontStyle: attendees.data?.profiles?.length ? undefined : 'italic',
                 }}
               >
                 {attendees.isLoading
                   ? '…'
-                  : attendees.data?.label || 'nobody has said yet'}
+                  : peopleLabel(
+                      attendees.data?.profiles,
+                      attendees.data?.moreCount,
+                      t('nobody has said yet')
+                    )}
               </span>
             </div>
           </div>
@@ -415,7 +439,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                   })
                 }
               >
-                {incense.data?.mine ? 'Đã thắp hương' : 'Thắp một nén hương'}
+                {incense.data?.mine ? t('Đã thắp hương') : t('Thắp một nén hương')}
               </button>
             ) : null}
             <button
@@ -444,7 +468,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
               className="vf-btn vf-btn-ghost"
               style={{ fontSize: 13, padding: '10px 12px' }}
             >
-              What to bring →
+              {t('What to bring →')}
             </a>
           </div>
 
@@ -469,7 +493,7 @@ export function AltarCard({ candidate }: { candidate: GioCandidate | MergedGioEn
                     marginBottom: 4,
                   }}
                 >
-                  {offering.state === 'open' ? '· you · open' : `· ${offering.whoLabel}`}
+                  {offering.state === 'open' ? t('· you · open') : `· ${offering.whoLabel}`}
                 </div>
                 <div
                   style={{
@@ -546,7 +570,7 @@ function QuietAltar({
         }}
       />
 
-      <SectionMark>Remembrance</SectionMark>
+      <SectionMark>{t('Remembrance')}</SectionMark>
       <h2
         style={{
           fontFamily: 'var(--vf-font-display)',
@@ -559,11 +583,10 @@ function QuietAltar({
           maxWidth: 520,
         }}
       >
-        No giỗ is near — <em style={{ color: 'var(--bronze-700)' }}>an ordinary week</em>.
+        {t('No giỗ is near —')} <em style={{ color: 'var(--bronze-700)' }}>{t('an ordinary week')}</em>.
       </h2>
       <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--vf-fg-2)', margin: '0 0 18px', maxWidth: 460 }}>
-        Remembrances appear here on their own, counted from the death dates in your record. Until
-        one is near, the good week to write something down is any week.
+        {t('Remembrances appear here on their own, counted from the death dates in your record. Until one is near, the good week to write something down is any week.')}
       </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button
@@ -572,14 +595,14 @@ function QuietAltar({
           style={{ fontSize: 13, padding: '10px 14px' }}
           onClick={() => setComposeOpen(true)}
         >
-          Share a memory
+          {t('Share a memory')}
         </button>
         <Link
           href="/lich-gio"
           className="vf-btn vf-btn-secondary"
           style={{ fontSize: 13, padding: '10px 14px' }}
         >
-          Open the remembrance calendar
+          {t('Open the remembrance calendar')}
         </Link>
       </div>
 

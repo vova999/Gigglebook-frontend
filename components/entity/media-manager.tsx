@@ -22,6 +22,7 @@ import {
 import { MediaSelector } from '@/components/forms/media-selector'
 import { useMediaObject } from '@/hooks/use-media'
 import { mediaApi, isMediaImage } from '@/lib/api/media'
+import { t } from '@/lib/i18n'
 
 export interface MediaManagerProps {
   media: string[] // Array of media handles
@@ -48,7 +49,7 @@ function MediaItem({
       <div className="flex items-center justify-between rounded-lg border p-3">
         <div className="flex items-center gap-2">
           <ImageIcon className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
+          <span className="text-sm text-muted-foreground">{t('Loading...')}</span>
         </div>
       </div>
     )
@@ -63,7 +64,7 @@ function MediaItem({
         {thumbnailUrl ? (
           <img
             src={thumbnailUrl}
-            alt={mediaItem.desc || 'Media'}
+            alt={mediaItem.desc || t('Media')}
             className="h-16 w-16 rounded object-cover"
             loading="lazy"
           />
@@ -128,7 +129,7 @@ export function MediaManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <ImageIcon className="h-5 w-5" />
-            Media
+            {t('Media')}
             {media.length > 0 && <Badge variant="secondary">{media.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -136,14 +137,14 @@ export function MediaManager({
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="mr-2 h-4 w-4" />
-                  Add Media
+                  {t('Add Media')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Add Media</DialogTitle>
+                  <DialogTitle>{t('Add Media')}</DialogTitle>
                   <DialogDescription>
-                    Select a media item to attach to this entity
+                    {t('Select a media item to attach to this entity')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
@@ -156,10 +157,10 @@ export function MediaManager({
                   />
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={() => setOpen(false)}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button onClick={handleAdd} disabled={!selectedMedia}>
-                      Add Media
+                      {t('Add Media')}
                     </Button>
                   </div>
                 </div>
@@ -181,7 +182,7 @@ export function MediaManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No media attached</p>
+          <p className="text-sm text-muted-foreground">{t('No media attached')}</p>
         )}
       </CardContent>
     </Card>

@@ -25,6 +25,7 @@ import { ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { getActiveHouse, touchHouse, type HouseSession } from '@/lib/auth/sessions'
 import { getSocialApi } from '@/lib/api/social'
 import { absolutize } from './client'
+import { t } from '@/lib/i18n'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
 
@@ -45,7 +46,7 @@ export async function houseSocialFetch<T>(
 ): Promise<T> {
   const token = await ensureFreshHouseToken(house)
   if (!token) {
-    throw new Error(`House ${house.label}: session expired`)
+    throw new Error(t('{family}: session expired', { family: house.label }))
   }
   const headers: Record<string, string> = {
     ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),

@@ -13,6 +13,7 @@ import {
   type ReactionKind,
   type ReactionSummary,
 } from '@/types/social'
+import { t } from '@/lib/i18n'
 
 export function ReactionRow({
   reactions: reactionsProp,
@@ -101,7 +102,7 @@ export function ReactionRow({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="React"
+          aria-label={t('React')}
           style={{
             background: 'none',
             border: 'none',
@@ -111,7 +112,7 @@ export function ReactionRow({
             color: 'var(--vf-fg-3)',
           }}
         >
-          {reactions.length ? '+' : '· react'}
+          {reactions.length ? '+' : t('· react')}
         </button>
       )}
     </div>

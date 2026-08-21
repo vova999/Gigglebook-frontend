@@ -28,6 +28,7 @@ import {
 import { PersonPortrait } from './person-portrait'
 import { PersonPhotos } from './person-photos'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export function PortraitButton({
   person,
@@ -54,23 +55,22 @@ export function PortraitButton({
           type="button"
           className="group relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           style={{ width: size, height: size }}
-          title={count > 0 ? 'Change photo' : 'Add a photo'}
+          title={count > 0 ? t('Change photo') : t('Add a photo')}
         >
           <PersonPortrait person={person} size={size} />
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             <Camera className="h-5 w-5" />
             <span className="text-[10px] font-medium leading-none">
-              {count > 0 ? 'Change' : 'Add'}
+              {count > 0 ? t('Change') : t('Add')}
             </span>
           </span>
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Photos</DialogTitle>
+          <DialogTitle>{t('Photos')}</DialogTitle>
           <DialogDescription>
-            The first photo is their portrait — the one shown here, in the family list and on
-            their tree card.
+            {t('The first photo is their portrait — the one shown here, in the family list and on their tree card.')}
           </DialogDescription>
         </DialogHeader>
         <PersonPhotos person={person} refreshing={refreshing} />

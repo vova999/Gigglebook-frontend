@@ -192,14 +192,25 @@ export function deriveGioCandidates(
   return candidates.sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name))
 }
 
-/** Ordinal label: 1st, 2nd, 3rd, 28th… */
-export function ordinal(n: number): string {
-  const rem10 = n % 10
-  const rem100 = n % 100
-  if (rem10 === 1 && rem100 !== 11) return `${n}st`
-  if (rem10 === 2 && rem100 !== 12) return `${n}nd`
-  if (rem10 === 3 && rem100 !== 13) return `${n}rd`
-  return `${n}th`
+/**
+ * Ordinal label: 1st, 2nd, 3rd, 28th… — or "thứ 28", which is how a
+ * Vietnamese sentence counts a giỗ. The suffix rules are English-only
+ * grammar, so they belong behind the locale like every other word here.
+ */
+const ORDINAL: Record<Locale, (n: number) => string> = {
+  en: (n) => {
+    const rem10 = n % 10
+    const rem100 = n % 100
+    if (rem10 === 1 && rem100 !== 11) return `${n}st`
+    if (rem10 === 2 && rem100 !== 12) return `${n}nd`
+    if (rem10 === 3 && rem100 !== 13) return `${n}rd`
+    return `${n}th`
+  },
+  vi: (n) => `thứ ${n}`,
+}
+
+export function ordinal(n: number, locale: Locale = getLocale()): string {
+  return pick(ORDINAL, locale)(n)
 }
 
 const MONTH_SHORT = [

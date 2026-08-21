@@ -21,8 +21,9 @@ import { SourceSelector } from '@/components/forms/source-selector'
 import { useCreateCitation } from '@/hooks/use-citations'
 import { CitationFormSchema, type CitationForm } from '@/lib/schemas/citation'
 import { createdHandle } from '@/lib/api/gramps-write'
+import { t } from '@/lib/i18n'
 
-// Confidence level labels
+// Confidence level labels — English keys, translated where they are shown.
 const CONFIDENCE_LABELS: Record<number, string> = {
   0: 'Very Low',
   1: 'Low',
@@ -75,11 +76,11 @@ export default function NewCitationPage() {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/citations">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Citations
+                {t('Back to Citations')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Create Citation</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Create Citation')}</h1>
         </div>
       </div>
 
@@ -87,7 +88,7 @@ export default function NewCitationPage() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Citation Information</CardTitle>
+            <CardTitle>{t('Citation Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Source */}
@@ -99,51 +100,51 @@ export default function NewCitationPage() {
                   <SourceSelector
                     value={field.value}
                     onChange={field.onChange}
-                    label="Source"
-                    placeholder="Select a source..."
+                    label={t('Source')}
+                    placeholder={t('Select a source...')}
                   />
                 )}
               />
               {errors.source_handle && (
-                <p className="text-sm text-destructive">{errors.source_handle.message}</p>
+                <p className="text-sm text-destructive">{t(errors.source_handle.message ?? '')}</p>
               )}
             </div>
 
             {/* Page */}
             <div className="space-y-2">
-              <Label htmlFor="page">Page / Location</Label>
+              <Label htmlFor="page">{t('Page / Location')}</Label>
               <Input
                 id="page"
-                placeholder="e.g., p. 42, vol. 3, or Record 123"
+                placeholder={t('e.g., p. 42, vol. 3, or Record 123')}
                 {...register('page')}
               />
               {errors.page && (
-                <p className="text-sm text-destructive">{errors.page.message}</p>
+                <p className="text-sm text-destructive">{t(errors.page.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Specify where in the source this citation refers to
+                {t('Specify where in the source this citation refers to')}
               </p>
             </div>
 
             {/* Date */}
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">{t('Date')}</Label>
               <Input
                 id="date"
-                placeholder="e.g., 1850-01-15"
+                placeholder={t('e.g., 1850-01-15')}
                 {...register('date')}
               />
               {errors.date && (
-                <p className="text-sm text-destructive">{errors.date.message}</p>
+                <p className="text-sm text-destructive">{t(errors.date.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Optional date associated with this citation
+                {t('Optional date associated with this citation')}
               </p>
             </div>
 
             {/* Confidence */}
             <div className="space-y-2">
-              <Label htmlFor="confidence">Confidence Level</Label>
+              <Label htmlFor="confidence">{t('Confidence Level')}</Label>
               <Select
                 value={confidence.toString()}
                 onValueChange={(value) => setValue('confidence', parseInt(value))}
@@ -154,16 +155,16 @@ export default function NewCitationPage() {
                 <SelectContent>
                   {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
-                      {label}
+                      {t(label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               {errors.confidence && (
-                <p className="text-sm text-destructive">{errors.confidence.message}</p>
+                <p className="text-sm text-destructive">{t(errors.confidence.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                How confident you are in this citation's accuracy
+                {t("How confident you are in this citation's accuracy")}
               </p>
             </div>
 
@@ -178,7 +179,7 @@ export default function NewCitationPage() {
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -187,10 +188,10 @@ export default function NewCitationPage() {
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href="/citations">Cancel</Link>
+            <Link href="/citations">{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Citation'}
+            {isSubmitting ? t('Creating...') : t('Create Citation')}
           </Button>
         </div>
       </form>

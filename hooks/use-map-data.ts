@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api/client'
 import { placeLabel, placeType } from '@/lib/api/places'
 import type { Place } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 // ── raw API shapes (keys-limited) ───────────────────────────────────────────
 
@@ -104,7 +105,7 @@ export interface MapData {
 async function fetchAll<T>(path: string): Promise<T[]> {
   const response = await apiClient.get<T[]>(path)
   if ('data' in response && Array.isArray(response.data)) return response.data
-  throw new Error(('error' in response && response.error) || 'Failed to load map data')
+  throw new Error(('error' in response && response.error) || t('Failed to load map data'))
 }
 
 const STALE = 5 * 60_000
@@ -122,7 +123,7 @@ function personName(person: RawPerson): string {
   const name = [person.profile?.name_given, person.profile?.name_surname]
     .filter(Boolean)
     .join(' ')
-  return name || person.gramps_id || 'Unknown'
+  return name || person.gramps_id || t('Unknown')
 }
 
 function parseCoords(place: RawPlace): [number, number] | null {
@@ -297,7 +298,7 @@ export function useMapData(): MapData {
       return {
         handle: place.handle,
         grampsId: place.gramps_id ?? '',
-        name: placeLabel(place as unknown as Place) || 'Unnamed place',
+        name: placeLabel(place as unknown as Place) || t('Unnamed place'),
         placeType: placeType(place as unknown as Place),
         coords: parseCoords(place),
         hierarchy: hierarchyOf(place),

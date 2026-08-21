@@ -24,6 +24,7 @@ describe('scopeOf', () => {
   it('treats account-level pages as having no family context', () => {
     expect(scopeOf('/login')).toBe('account')
     expect(scopeOf('/settings/user')).toBe('account')
+    expect(scopeOf('/profile')).toBe('account')
     expect(scopeOf('/invite/abc')).toBe('account')
     expect(scopeOf('/reset/code')).toBe('account')
     expect(scopeOf('/family/h1')).toBe('account') // names its own family

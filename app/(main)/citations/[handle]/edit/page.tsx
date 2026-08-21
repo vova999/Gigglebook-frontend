@@ -24,12 +24,13 @@ import { citationDate, citationDateText } from '@/lib/api/citations'
 import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { CitationFormSchema, type CitationForm } from '@/lib/schemas/citation'
 import type { Citation } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 interface EditCitationPageProps {
   params: Promise<{ handle: string }>
 }
 
-// Confidence level labels
+// Confidence level labels — English keys, translated where they are shown.
 const CONFIDENCE_LABELS: Record<number, string> = {
   0: 'Very Low',
   1: 'Low',
@@ -46,7 +47,7 @@ export default function EditCitationPage({ params }: EditCitationPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading citation...</p>
+          <p className="text-muted-foreground">{t('Loading citation...')}</p>
         </div>
       </div>
     )
@@ -56,14 +57,14 @@ export default function EditCitationPage({ params }: EditCitationPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Citation not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Citation not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            The citation you're trying to edit doesn't exist.
+            {t("The citation you're trying to edit doesn't exist.")}
           </p>
           <Button asChild>
             <Link href="/citations">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Citations
+              {t('Back to Citations')}
             </Link>
           </Button>
         </div>
@@ -133,11 +134,11 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
             <Button variant="ghost" size="sm" asChild>
               <Link href={`/citations/${handle}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Citation
+                {t('Back to Citation')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Citation</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Edit Citation')}</h1>
           <p className="text-muted-foreground">{citation.gramps_id}</p>
         </div>
       </div>
@@ -146,7 +147,7 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Citation Information</CardTitle>
+            <CardTitle>{t('Citation Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Source */}
@@ -158,51 +159,51 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
                   <SourceSelector
                     value={field.value}
                     onChange={field.onChange}
-                    label="Source"
-                    placeholder="Select a source..."
+                    label={t('Source')}
+                    placeholder={t('Select a source...')}
                   />
                 )}
               />
               {errors.source_handle && (
-                <p className="text-sm text-destructive">{errors.source_handle.message}</p>
+                <p className="text-sm text-destructive">{t(errors.source_handle.message ?? '')}</p>
               )}
             </div>
 
             {/* Page */}
             <div className="space-y-2">
-              <Label htmlFor="page">Page / Location</Label>
+              <Label htmlFor="page">{t('Page / Location')}</Label>
               <Input
                 id="page"
-                placeholder="e.g., p. 42, vol. 3, or Record 123"
+                placeholder={t('e.g., p. 42, vol. 3, or Record 123')}
                 {...register('page')}
               />
               {errors.page && (
-                <p className="text-sm text-destructive">{errors.page.message}</p>
+                <p className="text-sm text-destructive">{t(errors.page.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Specify where in the source this citation refers to
+                {t('Specify where in the source this citation refers to')}
               </p>
             </div>
 
             {/* Date */}
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">{t('Date')}</Label>
               <Input
                 id="date"
-                placeholder="e.g., 1850-01-15"
+                placeholder={t('e.g., 1850-01-15')}
                 {...register('date')}
               />
               {errors.date && (
-                <p className="text-sm text-destructive">{errors.date.message}</p>
+                <p className="text-sm text-destructive">{t(errors.date.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Optional date associated with this citation
+                {t('Optional date associated with this citation')}
               </p>
             </div>
 
             {/* Confidence */}
             <div className="space-y-2">
-              <Label htmlFor="confidence">Confidence Level</Label>
+              <Label htmlFor="confidence">{t('Confidence Level')}</Label>
               {/* `Controller`, not `watch` + `setValue`: a controlled Select is
                   driven by the value React hands it, so it needs the field
                   registered rather than read. */}
@@ -220,7 +221,7 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
                     <SelectContent>
                       {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
                         <SelectItem key={value} value={value}>
-                          {label}
+                          {t(label)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -228,10 +229,10 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
                 )}
               />
               {errors.confidence && (
-                <p className="text-sm text-destructive">{errors.confidence.message}</p>
+                <p className="text-sm text-destructive">{t(errors.confidence.message ?? '')}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                How confident you are in this citation's accuracy
+                {t("How confident you are in this citation's accuracy")}
               </p>
             </div>
 
@@ -246,7 +247,7 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -255,10 +256,10 @@ function EditCitationForm({ citation, handle }: { citation: Citation; handle: st
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href={`/citations/${handle}`}>Cancel</Link>
+            <Link href={`/citations/${handle}`}>{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>

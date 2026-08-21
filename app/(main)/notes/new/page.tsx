@@ -21,6 +21,7 @@ import { useCreateNote } from '@/hooks/use-notes'
 import { NoteFormSchema, type NoteForm, NoteTypeSchema } from '@/lib/schemas/note'
 import { getNoteIcon } from '@/lib/api/notes'
 import { createdHandle } from '@/lib/api/gramps-write'
+import { t } from '@/lib/i18n'
 
 const NOTE_TYPES = NoteTypeSchema.options
 
@@ -77,11 +78,11 @@ export default function NewNotePage() {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/notes">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Notes
+                {t('Back to Notes')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Create Note</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Create Note')}</h1>
         </div>
       </div>
 
@@ -89,12 +90,12 @@ export default function NewNotePage() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Note Information</CardTitle>
+            <CardTitle>{t('Note Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Type</Label>
+              <Label htmlFor="type">{t('Type')}</Label>
               <Select value={noteType} onValueChange={(value) => setValue('type', value)}>
                 <SelectTrigger id="type">
                   <SelectValue />
@@ -111,42 +112,42 @@ export default function NewNotePage() {
                 </SelectContent>
               </Select>
               {errors.type && (
-                <p className="text-sm text-destructive">{errors.type.message}</p>
+                <p className="text-sm text-destructive">{t(errors.type.message ?? '')}</p>
               )}
             </div>
 
             {/* Format */}
             <div className="space-y-2">
-              <Label htmlFor="format">Format</Label>
+              <Label htmlFor="format">{t('Format')}</Label>
               <Select value={noteFormat} onValueChange={(value) => setValue('format', value as any)}>
                 <SelectTrigger id="format">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="plain">Plain Text</SelectItem>
-                  <SelectItem value="styled">Styled Text (Gramps)</SelectItem>
+                  <SelectItem value="plain">{t('Plain Text')}</SelectItem>
+                  <SelectItem value="styled">{t('Styled Text (Gramps)')}</SelectItem>
                 </SelectContent>
               </Select>
               {errors.format && (
-                <p className="text-sm text-destructive">{errors.format.message}</p>
+                <p className="text-sm text-destructive">{t(errors.format.message ?? '')}</p>
               )}
             </div>
 
             {/* Text */}
             <div className="space-y-2">
               <Label htmlFor="text">
-                Note Text <span className="text-destructive">*</span>
+                {t('Note Text')} <span className="text-destructive">*</span>
               </Label>
               <Textarea
                 id="text"
-                placeholder="Enter your note text..."
+                placeholder={t('Enter your note text...')}
                 rows={12}
                 {...register('text')}
                 aria-invalid={!!errors.text}
                 className="font-mono"
               />
               {errors.text && (
-                <p className="text-sm text-destructive">{errors.text.message}</p>
+                <p className="text-sm text-destructive">{t(errors.text.message ?? '')}</p>
               )}
             </div>
 
@@ -161,7 +162,7 @@ export default function NewNotePage() {
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -170,10 +171,10 @@ export default function NewNotePage() {
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href="/notes">Cancel</Link>
+            <Link href="/notes">{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Note'}
+            {isSubmitting ? t('Creating...') : t('Create Note')}
           </Button>
         </div>
       </form>

@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { t } from '@/lib/i18n'
 
 export interface TagsManagerProps {
   tags: string[] // Array of tag names
@@ -59,7 +60,7 @@ export function TagsManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Tag className="h-5 w-5" />
-            Tags
+            {t('Tags')}
             {tags.length > 0 && <Badge variant="secondary">{tags.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -67,17 +68,17 @@ export function TagsManager({
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="mr-2 h-4 w-4" />
-                  Add Tag
+                  {t('Add Tag')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Add Tag</DialogTitle>
-                  <DialogDescription>Enter a tag name to add to this entity</DialogDescription>
+                  <DialogTitle>{t('Add Tag')}</DialogTitle>
+                  <DialogDescription>{t('Enter a tag name to add to this entity')}</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                   <Input
-                    placeholder="Enter tag name..."
+                    placeholder={t('Enter tag name...')}
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
                     onKeyPress={handleKeyPress}
@@ -85,10 +86,10 @@ export function TagsManager({
                   />
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={() => setOpen(false)}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button onClick={handleAdd} disabled={!newTag.trim()}>
-                      Add Tag
+                      {t('Add Tag')}
                     </Button>
                   </div>
                 </div>
@@ -116,7 +117,7 @@ export function TagsManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No tags assigned</p>
+          <p className="text-sm text-muted-foreground">{t('No tags assigned')}</p>
         )}
       </CardContent>
     </Card>

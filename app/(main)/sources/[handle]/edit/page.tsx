@@ -16,6 +16,7 @@ import { useSource, useUpdateSource } from '@/hooks/use-sources'
 import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { SourceFormSchema, type SourceForm } from '@/lib/schemas/source'
 import type { Source } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 interface EditSourcePageProps {
   params: Promise<{ handle: string }>
@@ -29,7 +30,7 @@ export default function EditSourcePage({ params }: EditSourcePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading source...</p>
+          <p className="text-muted-foreground">{t('Loading source...')}</p>
         </div>
       </div>
     )
@@ -39,14 +40,14 @@ export default function EditSourcePage({ params }: EditSourcePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Source not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Source not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            The source you're trying to edit doesn't exist.
+            {t("The source you're trying to edit doesn't exist.")}
           </p>
           <Button asChild>
             <Link href="/sources">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Sources
+              {t('Back to Sources')}
             </Link>
           </Button>
         </div>
@@ -110,11 +111,11 @@ function EditSourceForm({ source, handle }: { source: Source; handle: string }) 
             <Button variant="ghost" size="sm" asChild>
               <Link href={`/sources/${handle}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Source
+                {t('Back to Source')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Source</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Edit Source')}</h1>
           <p className="text-muted-foreground">{source.gramps_id}</p>
         </div>
       </div>
@@ -123,62 +124,62 @@ function EditSourceForm({ source, handle }: { source: Source; handle: string }) 
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Source Information</CardTitle>
+            <CardTitle>{t('Source Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Title */}
             <div className="space-y-2">
               <Label htmlFor="title">
-                Title <span className="text-destructive">*</span>
+                {t('Title')} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="title"
-                placeholder="Enter source title"
+                placeholder={t('Enter source title')}
                 {...register('title')}
                 aria-invalid={!!errors.title}
               />
               {errors.title && (
-                <p className="text-sm text-destructive">{errors.title.message}</p>
+                <p className="text-sm text-destructive">{t(errors.title.message ?? '')}</p>
               )}
             </div>
 
             {/* Author */}
             <div className="space-y-2">
-              <Label htmlFor="author">Author</Label>
+              <Label htmlFor="author">{t('Author')}</Label>
               <Input
                 id="author"
-                placeholder="Enter author name"
+                placeholder={t('Enter author name')}
                 {...register('author')}
               />
               {errors.author && (
-                <p className="text-sm text-destructive">{errors.author.message}</p>
+                <p className="text-sm text-destructive">{t(errors.author.message ?? '')}</p>
               )}
             </div>
 
             {/* Publication Info */}
             <div className="space-y-2">
-              <Label htmlFor="pubinfo">Publication Information</Label>
+              <Label htmlFor="pubinfo">{t('Publication Information')}</Label>
               <Textarea
                 id="pubinfo"
-                placeholder="Enter publication details (publisher, date, location, etc.)"
+                placeholder={t('Enter publication details (publisher, date, location, etc.)')}
                 rows={3}
                 {...register('pubinfo')}
               />
               {errors.pubinfo && (
-                <p className="text-sm text-destructive">{errors.pubinfo.message}</p>
+                <p className="text-sm text-destructive">{t(errors.pubinfo.message ?? '')}</p>
               )}
             </div>
 
             {/* Abbreviation */}
             <div className="space-y-2">
-              <Label htmlFor="abbrev">Abbreviation</Label>
+              <Label htmlFor="abbrev">{t('Abbreviation')}</Label>
               <Input
                 id="abbrev"
-                placeholder="Enter short abbreviation"
+                placeholder={t('Enter short abbreviation')}
                 {...register('abbrev')}
               />
               {errors.abbrev && (
-                <p className="text-sm text-destructive">{errors.abbrev.message}</p>
+                <p className="text-sm text-destructive">{t(errors.abbrev.message ?? '')}</p>
               )}
             </div>
 
@@ -193,7 +194,7 @@ function EditSourceForm({ source, handle }: { source: Source; handle: string }) 
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -202,10 +203,10 @@ function EditSourceForm({ source, handle }: { source: Source; handle: string }) 
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href={`/sources/${handle}`}>Cancel</Link>
+            <Link href={`/sources/${handle}`}>{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>

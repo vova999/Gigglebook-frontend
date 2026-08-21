@@ -24,7 +24,7 @@ export type FamilyScope = 'merged' | 'scoped' | 'account'
 const MERGED = new Set(['/home', '/feed', '/lich-gio'])
 
 /** Account-level pages: no family context at all. */
-const ACCOUNT = new Set(['/login', '/register', '/settings', '/invite', '/reset', '/family'])
+const ACCOUNT = new Set(['/login', '/profile', '/settings', '/invite', '/reset', '/family'])
 
 /** First path segment, tolerant of query strings and hashes. */
 function sectionOf(pathname: string): string {
@@ -39,7 +39,12 @@ export function scopeOf(pathname: string): FamilyScope {
   return 'scoped'
 }
 
-/** Human label for the section a scoped page belongs to. */
+/**
+ * Human label for the section a scoped page belongs to, in English — it is
+ * the translation KEY, and the header that renders it calls `t()` (see
+ * components/layout/family-scope.tsx). Returning translated text here would
+ * bake in whatever language was current when the module first ran.
+ */
 export function sectionLabel(pathname: string): string {
   const section = sectionOf(pathname)
   const LABELS: Record<string, string> = {

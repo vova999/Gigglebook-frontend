@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { useEvents } from '@/hooks/use-events'
 import type { Event } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export interface EventSelectorProps {
   value?: string // Event handle
@@ -35,8 +36,8 @@ export interface EventSelectorProps {
 export function EventSelector({
   value,
   onChange,
-  label = 'Select Event',
-  placeholder = 'Search events...',
+  label = t('Select Event'),
+  placeholder = t('Search events...'),
   disabled,
   className,
   excludeHandles = [],
@@ -110,7 +111,7 @@ export function EventSelector({
               </div>
             ) : (
               <span className="text-muted-foreground">
-                {isLoading ? 'Loading...' : placeholder}
+                {isLoading ? t('Loading...') : placeholder}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -138,10 +139,10 @@ export function EventSelector({
             <CommandList>
               {isLoading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  Loading events...
+                  {t('Loading events...')}
                 </div>
               ) : (
-                <CommandEmpty>No events found.</CommandEmpty>
+                <CommandEmpty>{t('No events found.')}</CommandEmpty>
               )}
               <CommandGroup>
                 {filteredEvents.map((event) => (
@@ -161,7 +162,7 @@ export function EventSelector({
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                         <div>
-                          <div className="font-medium">{event.type}</div>
+                          <div className="font-medium">{t(event.type)}</div>
                           <div className="text-xs text-muted-foreground">
                             {event.gramps_id}
                             {event.description && ` • ${event.description}`}

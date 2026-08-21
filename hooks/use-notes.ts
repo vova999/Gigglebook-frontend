@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getNotes, getNote, createNote, updateNote, deleteNote } from '@/lib/api/notes'
 import type { Note } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all notes
@@ -47,13 +48,13 @@ export function useCreateNote() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['notes'] })
-        toast.success('Note created successfully')
+        toast.success(t('Note created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create note')
+        toast.error(result.error || t('Failed to create note'))
       }
     },
     onError: () => {
-      toast.error('Failed to create note')
+      toast.error(t('Failed to create note'))
     },
   })
 }
@@ -71,13 +72,13 @@ export function useUpdateNote() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['notes'] })
         queryClient.invalidateQueries({ queryKey: ['notes', variables.handle] })
-        toast.success('Note updated successfully')
+        toast.success(t('Note updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update note')
+        toast.error(result.error || t('Failed to update note'))
       }
     },
     onError: () => {
-      toast.error('Failed to update note')
+      toast.error(t('Failed to update note'))
     },
   })
 }
@@ -93,13 +94,13 @@ export function useDeleteNote() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['notes'] })
-        toast.success('Note deleted successfully')
+        toast.success(t('Note deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete note')
+        toast.error(result.error || t('Failed to delete note'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete note')
+      toast.error(t('Failed to delete note'))
     },
   })
 }

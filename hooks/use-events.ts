@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/events'
 import type { Event } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all events
@@ -53,13 +54,13 @@ export function useCreateEvent() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['events'] })
-        toast.success('Event created successfully')
+        toast.success(t('Event created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create event')
+        toast.error(result.error || t('Failed to create event'))
       }
     },
     onError: () => {
-      toast.error('Failed to create event')
+      toast.error(t('Failed to create event'))
     },
   })
 }
@@ -77,13 +78,13 @@ export function useUpdateEvent() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['events'] })
         queryClient.invalidateQueries({ queryKey: ['events', variables.handle] })
-        toast.success('Event updated successfully')
+        toast.success(t('Event updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update event')
+        toast.error(result.error || t('Failed to update event'))
       }
     },
     onError: () => {
-      toast.error('Failed to update event')
+      toast.error(t('Failed to update event'))
     },
   })
 }
@@ -99,13 +100,13 @@ export function useDeleteEvent() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['events'] })
-        toast.success('Event deleted successfully')
+        toast.success(t('Event deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete event')
+        toast.error(result.error || t('Failed to delete event'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete event')
+      toast.error(t('Failed to delete event'))
     },
   })
 }

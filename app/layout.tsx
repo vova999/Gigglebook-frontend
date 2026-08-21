@@ -5,7 +5,10 @@ import { Providers } from './providers'
 import { ThemeScript } from '@/components/layout/theme-script'
 
 const inter = Inter({
-  subsets: ['latin'],
+  // 'vietnamese' is not optional now that the UI speaks it: without that
+  // subset the browser falls back to another face for ế, ộ, ữ and a
+  // Vietnamese sentence renders in two different fonts at once.
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-inter',
   display: 'swap',
 })

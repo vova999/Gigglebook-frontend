@@ -10,6 +10,7 @@
 import '@/app/vietfam.css'
 import { useMapData } from '@/hooks/use-map-data'
 import { FamilyMap } from '@/components/maps/family-map'
+import { t } from '@/lib/i18n'
 
 export default function MapPage() {
   const { isLoading, isError, places, totals } = useMapData()
@@ -29,7 +30,7 @@ export default function MapPage() {
             color: 'var(--vf-fg-3)',
           }}
         >
-          The atlas could not be read. Check your connection and try again.
+          {t('The atlas could not be read. Check your connection and try again.')}
         </div>
       ) : (
         <FamilyMap places={places} loading={isLoading} totals={totals} />

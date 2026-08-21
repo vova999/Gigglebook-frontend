@@ -22,6 +22,7 @@ import {
 import { CitationSelector } from '@/components/forms/citation-selector'
 import { useCitation } from '@/hooks/use-citations'
 import { useSource } from '@/hooks/use-sources'
+import { t } from '@/lib/i18n'
 
 export interface CitationsManagerProps {
   citations: string[] // Array of citation handles
@@ -51,7 +52,7 @@ function CitationItem({
       <div className="flex items-center justify-between rounded-lg border p-3">
         <div className="flex items-center gap-2">
           <Quote className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Loading...</span>
+          <span className="text-sm text-muted-foreground">{t('Loading...')}</span>
         </div>
       </div>
     )
@@ -80,7 +81,9 @@ function CitationItem({
             </Link>
           )}
           {citation.page && (
-            <p className="mt-1 text-xs text-muted-foreground">Page: {citation.page}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('Page: {page}', { page: citation.page })}
+            </p>
           )}
         </div>
       </div>
@@ -117,7 +120,7 @@ export function CitationsManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Quote className="h-5 w-5" />
-            Citations
+            {t('Citations')}
             {citations.length > 0 && <Badge variant="secondary">{citations.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -125,14 +128,14 @@ export function CitationsManager({
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="mr-2 h-4 w-4" />
-                  Add Citation
+                  {t('Add Citation')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Add Citation</DialogTitle>
+                  <DialogTitle>{t('Add Citation')}</DialogTitle>
                   <DialogDescription>
-                    Select a citation to attach to this entity
+                    {t('Select a citation to attach to this entity')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
@@ -143,10 +146,10 @@ export function CitationsManager({
                   />
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={() => setOpen(false)}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button onClick={handleAdd} disabled={!selectedCitation}>
-                      Add Citation
+                      {t('Add Citation')}
                     </Button>
                   </div>
                 </div>
@@ -170,7 +173,7 @@ export function CitationsManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No citations attached</p>
+          <p className="text-sm text-muted-foreground">{t('No citations attached')}</p>
         )}
       </CardContent>
     </Card>

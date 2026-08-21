@@ -6,7 +6,8 @@ import { BaseChartProps, PersonNode } from '../base/types'
 import { ROOT_RING } from '../base/palette'
 import { getTreePeople } from '@/lib/api/tree'
 import { getPersonName, getPersonImageUrl } from '../utils/tree-builder'
-import { relativeLabel } from '@/lib/tree/add-relative'
+import { relativeKin, relativeLabel } from '@/lib/tree/add-relative'
+import { t } from '@/lib/i18n'
 
 // Default number of ancestor generations (rings) the fan renders beyond the root.
 const DEFAULT_FAN_GENERATIONS = 4
@@ -62,8 +63,8 @@ const yearOf = (d?: { date?: string; year?: number }): string | undefined =>
 // Show exactly the dates we have — never infer a state from missing data.
 const datesLine = (birth?: string, death?: string): string => {
   if (birth && death) return `${birth} – ${death}`
-  if (death) return `Died ${death}`
-  if (birth) return `Born ${birth}`
+  if (death) return t('Died {date}', { date: death })
+  if (birth) return t('Born {date}', { date: birth })
   return ''
 }
 
@@ -112,13 +113,13 @@ export function FanChart({
       try {
         const data = await getTreePeople(personId, maxGen, 1, 'en')
         if (data.length === 0) {
-          if (!cancelled) setError('No data found for this person')
+          if (!cancelled) setError(t('No data found for this person'))
           return
         }
         if (!cancelled) setPeople(data)
       } catch (err) {
         console.error('Error loading fan chart data:', err)
-        if (!cancelled) setError('Failed to load fan chart')
+        if (!cancelled) setError(t('Failed to load fan chart'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -241,7 +242,7 @@ export function FanChart({
         className="flex h-full items-center justify-center"
         style={{ color: 'var(--bronze-500)', fontFamily: 'var(--vf-font-mono)', fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase' }}
       >
-        <p>Drawing the generations…</p>
+        <p>{t('Drawing the generations…')}</p>
       </div>
     )
   }
@@ -249,7 +250,7 @@ export function FanChart({
   if (error || !root) {
     return (
       <div className="flex h-full items-center justify-center" style={{ color: 'var(--lacquer-600)' }}>
-        <p>{error || 'No data'}</p>
+        <p>{error || t('No data')}</p>
       </div>
     )
   }
@@ -320,7 +321,9 @@ export function FanChart({
                     strokeWidth={1}
                   >
                     <title>
-                      {addable ? relativeLabel(seg.role) : `No ${seg.role} recorded`}
+                      {addable
+                        ? relativeLabel(seg.role)
+                        : t('No {kin} recorded', { kin: relativeKin(seg.role) })}
                     </title>
                   </path>
                   <text
@@ -511,7 +514,7 @@ export function FanChart({
               letterSpacing="0.16em"
               fill="#9c7a3e"
             >
-              GIA PHẢ · HELD IN REMEMBRANCE · MMXXVI
+              {t('GIA PHẢ · HELD IN REMEMBRANCE · MMXXVI')}
             </text>
           </g>
         </g>

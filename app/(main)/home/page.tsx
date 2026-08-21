@@ -1,9 +1,13 @@
 'use client'
 
 /**
- * Living Home — two zones, one feed.
+ * Living Home — three zones, one feed.
  *
  *  · The Living (main column): greeting + presence, then the family feed.
+ *  · Your families (top of the right rail): one doorway per family space —
+ *    its own page, with its members, your place in its tree, and its
+ *    memories alone. The feed below merges them; this is how you step into
+ *    just one.
  *  · Remembrance (right rail): the approaching giỗ as the anchor, "ahead",
  *    and "on this day" — all past-tense, gathered in one place.
  *
@@ -19,8 +23,10 @@ import { HomeHeader } from '@/components/home/home-header'
 import { ClaimPrompt } from '@/components/home/claim-prompt'
 import { AltarCard } from '@/components/home/altar-card'
 import { FeedSection } from '@/components/home/feed-section'
+import { RailFamilies } from '@/components/home/rail-families'
 import { RailGioAhead } from '@/components/home/rail-gio-ahead'
 import { RailOnThisDay } from '@/components/home/rail-on-this-day'
+import { t } from '@/lib/i18n'
 
 export default function HomePage() {
   const myName = useMyName()
@@ -36,9 +42,13 @@ export default function HomePage() {
       ? {
           about: { handle: soonest.personHandle, name: soonest.name },
           targetHouseId: soonest.houseId,
-          prompt: `Giỗ của ${soonest.name} is in ${soonest.daysUntil} ${
-            soonest.daysUntil === 1 ? 'day' : 'days'
-          } — share a memory of them`,
+          prompt:
+            soonest.daysUntil === 1
+              ? t('Giỗ của {name} is in 1 day — share a memory of them', { name: soonest.name })
+              : t('Giỗ của {name} is in {n} days — share a memory of them', {
+                  name: soonest.name,
+                  n: soonest.daysUntil,
+                }),
         }
       : undefined
 
@@ -53,9 +63,10 @@ export default function HomePage() {
           <FeedSection givenName={myName ? givenName(myName) : undefined} gioPrompt={gioPrompt} />
         </main>
 
-        {/* Remembrance */}
+        {/* Your families, then Remembrance */}
         <aside className="vf-home-rail">
-          <div className="vf-rail-zone-label">· Remembrance</div>
+          <RailFamilies />
+          <div className="vf-rail-zone-label">{t('· Remembrance')}</div>
           <RailOnThisDay />
           <RailGioAhead />
         </aside>
@@ -82,7 +93,7 @@ export default function HomePage() {
             textTransform: 'uppercase',
           }}
         >
-          VietFam · Held in remembrance · MMXXVI · Your record, exportable always
+          {t('VietFam · Held in remembrance · MMXXVI · Your record, exportable always')}
         </span>
         <span
           style={{
@@ -93,7 +104,7 @@ export default function HomePage() {
             textTransform: 'uppercase',
           }}
         >
-          Privacy · Open data · TV · EN
+          {t('Privacy · Open data · TV · EN')}
         </span>
       </footer>
     </div>

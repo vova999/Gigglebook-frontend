@@ -19,6 +19,7 @@ import { usePermission } from '@/contexts/auth-context'
 import { useEvents } from '@/hooks/use-events'
 import { formatEventDate, getEventTypeInfo, EVENT_TYPES } from '@/lib/api/events'
 import type { Event } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export default function EventsPage() {
   const router = useRouter()
@@ -51,14 +52,14 @@ export default function EventsPage() {
   const columns: Column<Event>[] = [
     {
       key: 'gramps_id',
-      title: 'ID',
+      title: t('ID'),
       render: (event) => (
         <span className="font-mono text-sm text-muted-foreground">{event.gramps_id}</span>
       ),
     },
     {
       key: 'type',
-      title: 'Type',
+      title: t('Type'),
       render: (event) => {
         const { label, icon } = getEventTypeInfo(event.type)
         return (
@@ -71,21 +72,21 @@ export default function EventsPage() {
     },
     {
       key: 'date',
-      title: 'Date',
+      title: t('Date'),
       render: (event) => <span className="text-sm">{formatEventDate(event)}</span>,
     },
     {
       key: 'description',
-      title: 'Description',
+      title: t('Description'),
       render: (event) => (
         <span className="text-sm text-muted-foreground">{event.description || '-'}</span>
       ),
     },
     {
       key: 'place',
-      title: 'Place',
+      title: t('Place'),
       render: (event) => (
-        <span className="text-sm text-muted-foreground">{event.place ? 'Yes' : '-'}</span>
+        <span className="text-sm text-muted-foreground">{event.place ? t('Yes') : '-'}</span>
       ),
     },
   ]
@@ -99,17 +100,18 @@ export default function EventsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Events</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Events')}</h1>
           <p className="text-muted-foreground">
-            {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'} in your
-            family tree
+            {filteredEvents.length === 1
+              ? t('1 event in your family tree')
+              : t('{n} events in your family tree', { n: filteredEvents.length })}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/events/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Event
+              {t('Add Event')}
             </Link>
           </Button>
         )}
@@ -121,7 +123,7 @@ export default function EventsPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by ID, type, or description..."
+            placeholder={t('Search by ID, type, or description...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -132,13 +134,13 @@ export default function EventsPage() {
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-[180px]">
             <Calendar className="mr-2 h-4 w-4" />
-            <SelectValue placeholder="All types" />
+            <SelectValue placeholder={t('All types')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
+            <SelectItem value="all">{t('All types')}</SelectItem>
             {EVENT_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
-                {type}
+                {t(type)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -150,7 +152,7 @@ export default function EventsPage() {
         columns={columns}
         data={filteredEvents}
         isLoading={isLoading}
-        emptyMessage="No events found. Add your first event to get started!"
+        emptyMessage={t('No events found. Add your first event to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import { t } from '@/lib/i18n'
 import { grampsUpdatePayload } from './gramps-write'
 import type { Place, PlaceName } from '@/types/models'
 import type { ApiResponse, ApiError } from '@/types/api'
@@ -243,19 +244,22 @@ export function hasCoordinates(place: Place): boolean {
  * Get place type with icon
  */
 export function getPlaceTypeInfo(type: string): { label: string; icon: string } {
-  const typeMap: Record<string, { label: string; icon: string }> = {
-    City: { label: 'City', icon: '🏙️' },
-    County: { label: 'County', icon: '🗺️' },
-    State: { label: 'State', icon: '🗾' },
-    Country: { label: 'Country', icon: '🌍' },
-    Region: { label: 'Region', icon: '🗺️' },
-    Building: { label: 'Building', icon: '🏢' },
-    Cemetery: { label: 'Cemetery', icon: '⚰️' },
-    Hospital: { label: 'Hospital', icon: '🏥' },
-    Church: { label: 'Church', icon: '⛪' },
-    School: { label: 'School', icon: '🏫' },
-    Park: { label: 'Park', icon: '🌳' },
-    Unknown: { label: 'Unknown', icon: '📍' },
+  const icons: Record<string, string> = {
+    City: '🏙️',
+    County: '🗺️',
+    State: '🗾',
+    Country: '🌍',
+    Region: '🗺️',
+    Building: '🏢',
+    Cemetery: '⚰️',
+    Hospital: '🏥',
+    Church: '⛪',
+    School: '🏫',
+    Park: '🌳',
+    Unknown: '📍',
   }
-  return typeMap[type] || { label: type, icon: '📍' }
+  // The type string is what Gramps stores; the label is what a reader sees,
+  // so it goes through the dictionary. A custom type nobody has translated
+  // comes back exactly as the tree spells it.
+  return { label: t(type), icon: icons[type] || '📍' }
 }

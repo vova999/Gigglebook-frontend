@@ -1,12 +1,19 @@
 'use client'
 
 /**
- * "Your families" — the house switcher section of the avatar menu.
+ * The house switcher's menu — opened by the page-header selector
+ * (FamilyScopeBar) on every page that renders one family.
  *
  * One person, several houses (nhà nội, nhà ngoại, the spouse's sides).
  * Switching is a hard context switch into that family's space. Badges on
  * non-active houses are unread counts fetched with that house's own token —
- * metadata only; content never crosses the boundary.
+ * metadata only; content never crosses the boundary. The newspaper icon
+ * beside each row opens that family's page WITHOUT switching.
+ *
+ * This is the only switcher in the app. It is not in the app bar or the
+ * avatar menu: from a merged page (Home, the feed) a switch changes nothing
+ * you can see, which is exactly the hidden global mode lib/family-scope.ts
+ * rules out.
  */
 
 import { Check, Newspaper, Plus } from 'lucide-react'
@@ -15,6 +22,7 @@ import { useRouter } from 'next/navigation'
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import { useHouses, useHouseUnread } from '@/hooks/use-houses'
 import type { HouseSession } from '@/lib/auth/sessions'
+import { t } from '@/lib/i18n'
 
 function HouseRow({
   house,
@@ -55,8 +63,8 @@ function HouseRow({
         {/* The family's own page — visiting doesn't switch the context. */}
         <button
           type="button"
-          aria-label={`Open ${house.label}'s page`}
-          title="Family page"
+          aria-label={t("Open {name}'s page", { name: house.label })}
+          title={t('Family page')}
           onClick={(e) => {
             e.stopPropagation()
             router.push(`/family/${house.id}`)
@@ -71,7 +79,7 @@ function HouseRow({
   )
 }
 
-export function FamilySwitcher() {
+export function FamilySwitcher({ label }: { label?: string }) {
   const { houses, activeId, switchHouse } = useHouses()
 
   return (
@@ -79,7 +87,7 @@ export function FamilySwitcher() {
       <DropdownMenuLabel
         className="font-normal text-[10px] uppercase tracking-widest text-muted-foreground"
       >
-        Your families
+        {label ?? t('Your families')}
       </DropdownMenuLabel>
       {houses.map((house) => (
         <HouseRow
@@ -93,7 +101,7 @@ export function FamilySwitcher() {
         {/* The account home: restore a family, paste an invite, or found one. */}
         <Link href="/login">
           <Plus className="mr-2 h-4 w-4" />
-          Add a family…
+          {t('Add a family…')}
         </Link>
       </DropdownMenuItem>
     </>

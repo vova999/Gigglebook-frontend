@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { usePermission } from '@/contexts/auth-context'
 import { useClaimPerson, useMyClaim, useReleaseClaim, useRoster } from '@/hooks/use-identity'
 import { isIdentityAvailable } from '@/lib/api/social/identity-claims'
+import { t } from '@/lib/i18n'
 
 export function IdentityClaim({
   personHandle,
@@ -41,7 +42,7 @@ export function IdentityClaim({
       <div className="flex items-center gap-3 text-sm">
         <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--jade-700, #2a6b4f)' }}>
           <BadgeCheck className="h-4 w-4" />
-          This is you
+          {t('This is you')}
         </span>
         <button
           type="button"
@@ -49,7 +50,7 @@ export function IdentityClaim({
           onClick={() => claim.mutate(null)}
           disabled={claim.isPending}
         >
-          not you? release
+          {t('not you? release')}
         </button>
       </div>
     )
@@ -60,17 +61,18 @@ export function IdentityClaim({
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <UserCheck className="h-4 w-4" />
-          This is <strong className="font-medium text-foreground">{holder.displayName}</strong> here
+          {t('This is')} <strong className="font-medium text-foreground">{holder.displayName}</strong>{' '}
+          {t('here')}
         </span>
         {canManage ? (
           <button
             type="button"
             className="text-xs underline-offset-4 hover:underline"
-            title="Keeper's lever: release a stale or mistaken claim"
+            title={t("Keeper's lever: release a stale or mistaken claim")}
             onClick={() => release.mutate(holder.id)}
             disabled={release.isPending}
           >
-            release claim
+            {t('release claim')}
           </button>
         ) : null}
       </div>
@@ -90,7 +92,7 @@ export function IdentityClaim({
   return (
     <div className="flex items-center gap-2">
       <Button size="sm" variant="outline" onClick={onClaim} disabled={claim.isPending}>
-        {confirming ? 'This record is marked deceased — claim anyway?' : 'This is me'}
+        {confirming ? t('This record is marked deceased — claim anyway?') : t('This is me')}
       </Button>
       {confirming ? (
         <button
@@ -98,11 +100,11 @@ export function IdentityClaim({
           className="text-xs text-muted-foreground underline-offset-4 hover:underline"
           onClick={() => setConfirming(false)}
         >
-          never mind
+          {t('never mind')}
         </button>
       ) : myProfile && myPersonHandle ? (
         <span className="text-xs text-muted-foreground">
-          (claiming moves your identity here)
+          {t('(claiming moves your identity here)')}
         </span>
       ) : null}
     </div>

@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/repositories'
 import type { Repository } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all repositories
@@ -53,13 +54,13 @@ export function useCreateRepository() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['repositories'] })
-        toast.success('Repository created successfully')
+        toast.success(t('Repository created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create repository')
+        toast.error(result.error || t('Failed to create repository'))
       }
     },
     onError: () => {
-      toast.error('Failed to create repository')
+      toast.error(t('Failed to create repository'))
     },
   })
 }
@@ -77,13 +78,13 @@ export function useUpdateRepository() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['repositories'] })
         queryClient.invalidateQueries({ queryKey: ['repositories', variables.handle] })
-        toast.success('Repository updated successfully')
+        toast.success(t('Repository updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update repository')
+        toast.error(result.error || t('Failed to update repository'))
       }
     },
     onError: () => {
-      toast.error('Failed to update repository')
+      toast.error(t('Failed to update repository'))
     },
   })
 }
@@ -99,13 +100,13 @@ export function useDeleteRepository() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['repositories'] })
-        toast.success('Repository deleted successfully')
+        toast.success(t('Repository deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete repository')
+        toast.error(result.error || t('Failed to delete repository'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete repository')
+      toast.error(t('Failed to delete repository'))
     },
   })
 }

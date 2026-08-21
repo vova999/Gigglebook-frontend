@@ -50,6 +50,7 @@ import { PlaceField } from '@/components/forms/place-field'
 import { createDetailedPerson, type PlaceValue } from '@/lib/api/person-create'
 import { UNKNOWN, toGenderCode } from '@/lib/people/gender'
 import { searchPage, type SearchHit } from '@/lib/api/search'
+import { t } from '@/lib/i18n'
 
 /**
  * Near-matches for the name being typed, straight from the search index.
@@ -86,14 +87,14 @@ function useSimilarPeople(name: string) {
 const hitName = (hit: SearchHit): string => {
   const profile = hit.object.profile
   const name = [profile?.name_surname, profile?.name_given].filter(Boolean).join(' ')
-  return name || hit.object.gramps_id || 'Unnamed person'
+  return name || hit.object.gramps_id || t('Unnamed person')
 }
 
 const hitLifespan = (hit: SearchHit): string => {
   const born = hit.object.profile?.birth?.date
   const died = hit.object.profile?.death?.date
   if (!born && !died) return ''
-  return `${born || '?'} – ${died || ''}`.trim().replace(/–$/, '– living or unknown')
+  return `${born || '?'} – ${died || ''}`.trim().replace(/–$/, `– ${t('living or unknown')}`)
 }
 
 const hitParents = (hit: SearchHit): string => {
@@ -101,7 +102,7 @@ const hitParents = (hit: SearchHit): string => {
   const parents = [profile?.father, profile?.mother]
     .map((p) => [p?.name_surname, p?.name_given].filter(Boolean).join(' '))
     .filter(Boolean)
-  return parents.length ? `child of ${parents.join(' & ')}` : ''
+  return parents.length ? t('child of {parents}', { parents: parents.join(' & ') }) : ''
 }
 
 /** "Is this them?" — shown only while there are hits worth comparing. */
@@ -109,9 +110,9 @@ function SimilarPeople({ hits }: { hits: SearchHit[] }) {
   if (hits.length === 0) return null
   return (
     <div className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
-      <p className="text-sm font-medium text-amber-900 dark:text-amber-100">Already in the tree?</p>
+      <p className="text-sm font-medium text-amber-900 dark:text-amber-100">{t('Already in the tree?')}</p>
       <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">
-        Similar names found — open one in a new tab to compare before adding a twin.
+        {t('Similar names found — open one in a new tab to compare before adding a twin.')}
       </p>
       <ul className="mt-2 space-y-1">
         {hits.map((hit) => {
@@ -192,7 +193,7 @@ export default function NewPersonPage() {
   const save = async (addAnother: boolean) => {
     if (saving) return
     if (!given.trim() && !surname.trim()) {
-      setError('Please give them a name.')
+      setError(t('Please give them a name.'))
       return
     }
     setSaving(true)
@@ -216,9 +217,9 @@ export default function NewPersonPage() {
 
       const displayName = [surname.trim(), given.trim()].filter(Boolean).join(' ')
       if (addAnother) {
-        toast.success(`${displayName} is in the tree`, {
+        toast.success(t('{name} is in the tree', { name: displayName }), {
           action: {
-            label: 'Open profile',
+            label: t('Open profile'),
             onClick: () => router.push(`/people/${created.handle}`),
           },
         })
@@ -238,11 +239,11 @@ export default function NewPersonPage() {
         setSaving(false)
         givenInput.current?.focus()
       } else {
-        toast.success(`${displayName} is in the tree`)
+        toast.success(t('{name} is in the tree', { name: displayName }))
         router.push(`/people/${created.handle}`)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add this person.')
+      setError(err instanceof Error ? err.message : t('Could not add this person.'))
       setSaving(false)
     }
   }
@@ -253,12 +254,12 @@ export default function NewPersonPage() {
         <Button variant="ghost" size="sm" asChild>
           <Link href="/people">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to People
+            {t('Back to People')}
           </Link>
         </Button>
-        <h1 className="text-3xl font-bold tracking-tight">Add a person</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Add a person')}</h1>
         <p className="text-muted-foreground">
-          A name is enough to start — everything else can come now or later.
+          {t('A name is enough to start — everything else can come now or later.')}
         </p>
       </div>
 
@@ -270,16 +271,16 @@ export default function NewPersonPage() {
       >
         <Card>
           <CardHeader>
-            <CardTitle>Who are they?</CardTitle>
-            <CardDescription>Name and gender — the rest is optional.</CardDescription>
+            <CardTitle>{t('Who are they?')}</CardTitle>
+            <CardDescription>{t('Name and gender — the rest is optional.')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="surname">Surname</Label>
+                <Label htmlFor="surname">{t('Surname')}</Label>
                 <Input
                   id="surname"
-                  placeholder="Nguyễn"
+                  placeholder={t('Nguyễn')}
                   value={surname}
                   onChange={(e) => setSurname(e.target.value)}
                   disabled={saving}
@@ -287,11 +288,11 @@ export default function NewPersonPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="given">Given name</Label>
+                <Label htmlFor="given">{t('Given name')}</Label>
                 <Input
                   id="given"
                   ref={givenInput}
-                  placeholder="Ngọc Tú"
+                  placeholder={t('Ngọc Tú')}
                   value={given}
                   onChange={(e) => setGiven(e.target.value)}
                   disabled={saving}
@@ -314,11 +315,11 @@ export default function NewPersonPage() {
                   onClick={() => setShowDetails(true)}
                   disabled={saving}
                 >
-                  Add more now — other names, birth, passing, a first note
+                  {t('Add more now — other names, birth, passing, a first note')}
                   <ChevronDown className="h-4 w-4 opacity-60" />
                 </Button>
                 <p className="px-1 text-xs text-muted-foreground">
-                  Or skip it — all of this can be added later from their profile.
+                  {t('Or skip it — all of this can be added later from their profile.')}
                 </p>
               </div>
             ) : (
@@ -331,51 +332,51 @@ export default function NewPersonPage() {
                     onClick={() => setShowDetails(false)}
                     disabled={saving}
                   >
-                    Hide details (what you typed is kept)
+                    {t('Hide details (what you typed is kept)')}
                     <ChevronUp className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
 
                 <DetailSection
-                  title="Names they also go by"
-                  hint="The names the family actually uses, and any formal trimmings."
+                  title={t('Names they also go by')}
+                  hint={t('The names the family actually uses, and any formal trimmings.')}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="nickname">Nickname</Label>
+                      <Label htmlFor="nickname">{t('Nickname')}</Label>
                       <Input
                         id="nickname"
-                        placeholder="Bé Tư"
+                        placeholder={t('Bé Tư')}
                         value={nickname}
                         onChange={(e) => setNickname(e.target.value)}
                         disabled={saving}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="call-name">Called by</Label>
+                      <Label htmlFor="call-name">{t('Called by')}</Label>
                       <Input
                         id="call-name"
-                        placeholder="If it differs from the given name"
+                        placeholder={t('If it differs from the given name')}
                         value={callName}
                         onChange={(e) => setCallName(e.target.value)}
                         disabled={saving}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="title">Title</Label>
+                      <Label htmlFor="title">{t('Title')}</Label>
                       <Input
                         id="title"
-                        placeholder="Dr., Ông, Bà…"
+                        placeholder={t('Dr., Ông, Bà…')}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         disabled={saving}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="suffix">Suffix</Label>
+                      <Label htmlFor="suffix">{t('Suffix')}</Label>
                       <Input
                         id="suffix"
-                        placeholder="Jr., III…"
+                        placeholder={t('Jr., III…')}
                         value={suffix}
                         onChange={(e) => setSuffix(e.target.value)}
                         disabled={saving}
@@ -384,7 +385,7 @@ export default function NewPersonPage() {
                   </div>
                 </DetailSection>
 
-                <DetailSection title="Birth">
+                <DetailSection title={t('Birth')}>
                   <FuzzyDateField
                     idPrefix="birth"
                     value={birthDate}
@@ -395,7 +396,7 @@ export default function NewPersonPage() {
                     value={birthPlace}
                     onChange={setBirthPlace}
                     disabled={saving}
-                    placeholder="Where were they born?"
+                    placeholder={t('Where were they born?')}
                     // A new place named in the death field ("died in Hanoi")
                     // is offered here for reuse before anything is saved.
                     pendingNew={
@@ -404,14 +405,14 @@ export default function NewPersonPage() {
                   />
                 </DetailSection>
 
-                <DetailSection title="Passing">
+                <DetailSection title={t('Passing')}>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={deceased}
                       onCheckedChange={(checked) => setDeceased(checked === true)}
                       disabled={saving}
                     />
-                    They have passed away
+                    {t('They have passed away')}
                   </label>
                   {deceased && (
                     <div className="space-y-3 pl-6">
@@ -425,7 +426,7 @@ export default function NewPersonPage() {
                         value={deathPlace}
                         onChange={setDeathPlace}
                         disabled={saving}
-                        placeholder="Where did they pass away?"
+                        placeholder={t('Where did they pass away?')}
                         pendingNew={birthPlace?.kind === 'new' ? [birthPlace.name] : undefined}
                       />
                     </div>
@@ -433,29 +434,29 @@ export default function NewPersonPage() {
                 </DetailSection>
 
                 <DetailSection
-                  title="First note"
-                  hint="Whatever the family knows — work, where they lived, how they're remembered."
+                  title={t('First note')}
+                  hint={t("Whatever the family knows — work, where they lived, how they're remembered.")}
                 >
                   <Textarea
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     disabled={saving}
                     rows={3}
-                    placeholder="She ran the market stall in Hội An for forty years…"
+                    placeholder={t('She ran the market stall in Hội An for forty years…')}
                   />
                 </DetailSection>
 
-                <DetailSection title="Privacy">
+                <DetailSection title={t('Privacy')}>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={privateRecord}
                       onCheckedChange={(checked) => setPrivateRecord(checked === true)}
                       disabled={saving}
                     />
-                    Mark this record private
+                    {t('Mark this record private')}
                   </label>
                   <p className="pl-6 text-xs text-muted-foreground">
-                    Hidden from guest viewers; family members with edit rights still see it.
+                    {t('Hidden from guest viewers; family members with edit rights still see it.')}
                   </p>
                 </DetailSection>
               </>
@@ -470,7 +471,7 @@ export default function NewPersonPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
               <Button type="button" variant="ghost" asChild disabled={saving}>
-                <Link href="/people">Cancel</Link>
+                <Link href="/people">{t('Cancel')}</Link>
               </Button>
               <div className="flex gap-2">
                 <Button
@@ -479,7 +480,7 @@ export default function NewPersonPage() {
                   onClick={() => save(true)}
                   disabled={saving}
                 >
-                  Create & add another
+                  {t('Create & add another')}
                 </Button>
                 <Button type="submit" disabled={saving}>
                   {saving ? (
@@ -487,7 +488,7 @@ export default function NewPersonPage() {
                   ) : (
                     <UserPlus className="mr-2 h-4 w-4" />
                   )}
-                  {saving ? 'Creating…' : 'Create person'}
+                  {saving ? t('Creating…') : t('Create person')}
                 </Button>
               </div>
             </div>

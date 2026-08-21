@@ -20,6 +20,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { useSources } from '@/hooks/use-sources'
+import { t } from '@/lib/i18n'
 
 export interface SourceSelectorProps {
   value?: string // Source handle
@@ -34,8 +35,8 @@ export interface SourceSelectorProps {
 export function SourceSelector({
   value,
   onChange,
-  label = 'Select Source',
-  placeholder = 'Search sources...',
+  label = t('Select Source'),
+  placeholder = t('Search sources...'),
   disabled,
   className,
   excludeHandles = [],
@@ -99,7 +100,7 @@ export function SourceSelector({
               </div>
             ) : (
               <span className="text-muted-foreground">
-                {isLoading ? 'Loading...' : placeholder}
+                {isLoading ? t('Loading...') : placeholder}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -127,10 +128,10 @@ export function SourceSelector({
             <CommandList>
               {isLoading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  Loading sources...
+                  {t('Loading sources...')}
                 </div>
               ) : (
-                <CommandEmpty>No sources found.</CommandEmpty>
+                <CommandEmpty>{t('No sources found.')}</CommandEmpty>
               )}
               <CommandGroup>
                 {filteredSources.map((source) => (

@@ -20,7 +20,9 @@ import { TreeSettingsDialog, getTreeSettings, DEFAULT_TREE_SETTINGS } from './co
 import { PersonPanel } from './components/PersonPanel'
 import { AddRelativeDialog, type AddRelativeRequest } from '@/components/tree/add-relative-dialog'
 import { usePermission } from '@/contexts/auth-context'
+import { FamilyScopeBar } from '@/components/layout/family-scope'
 import type { BaseChartProps, TreeSettings } from '@/components/charts/base/types'
+import { t } from '@/lib/i18n'
 
 type TreeView = 'family' | 'ancestor' | 'descendant' | 'fan'
 
@@ -47,7 +49,9 @@ export default function TreePage() {
 
   // Creating a Family rewrites the people it links, so Gramps requires BOTH
   // permissions — asking for only one would offer a "+" that 403s on submit.
-  const canAddPeople = usePermission('canAdd') && usePermission('canEdit')
+  const canAdd = usePermission('canAdd')
+  const canEdit = usePermission('canEdit')
+  const canAddPeople = canAdd && canEdit
 
   // localStorage is browser-only — hydrate saved settings after mount.
   useEffect(() => {
@@ -180,8 +184,11 @@ export default function TreePage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
           <span style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 19, color: 'var(--vf-fg-1)', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
-            The family tree
+            {t('The family tree')}
           </span>
+          {/* Which family's tree — the canvas is full-bleed, so the selector
+              every scoped page carries sits in this title row instead. */}
+          <FamilyScopeBar inline />
           <span
             style={{
               marginLeft: 4,
@@ -195,21 +202,21 @@ export default function TreePage() {
               whiteSpace: 'nowrap',
             }}
           >
-            {totalCount || '—'} people
+            {t('{n} people', { n: totalCount || '—' })}
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* View switcher */}
           <div style={{ display: 'flex', gap: 2, background: 'var(--vf-bg-subtle)', padding: 3, borderRadius: 10 }}>
-            <ViewBtn active={view === 'family'} onClick={() => switchView('family')} icon={<Network size={14} />} label="Family" />
-            <ViewBtn active={view === 'ancestor'} onClick={() => switchView('ancestor')} icon={<ListTree size={14} />} label="Ancestors" />
-            <ViewBtn active={view === 'descendant'} onClick={() => switchView('descendant')} icon={<GitFork size={14} />} label="Descendants" />
-            <ViewBtn active={view === 'fan'} onClick={() => switchView('fan')} icon={<CircleDot size={14} />} label="Fan" />
+            <ViewBtn active={view === 'family'} onClick={() => switchView('family')} icon={<Network size={14} />} label={t('Family')} />
+            <ViewBtn active={view === 'ancestor'} onClick={() => switchView('ancestor')} icon={<ListTree size={14} />} label={t('Ancestors')} />
+            <ViewBtn active={view === 'descendant'} onClick={() => switchView('descendant')} icon={<GitFork size={14} />} label={t('Descendants')} />
+            <ViewBtn active={view === 'fan'} onClick={() => switchView('fan')} icon={<CircleDot size={14} />} label={t('Fan')} />
           </div>
 
           <button className="vf-btn vf-btn-ghost" style={{ fontSize: 12, padding: '7px 12px' }} onClick={() => setSettingsOpen(true)}>
-            <Settings size={14} /> Settings
+            <Settings size={14} /> {t('Settings')}
           </button>
         </div>
       </header>
@@ -227,7 +234,7 @@ export default function TreePage() {
         }}
       >
         <span className="vf-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Crown size={13} style={{ color: 'var(--lacquer-500)' }} /> Root person
+          <Crown size={13} style={{ color: 'var(--lacquer-500)' }} /> {t('Root person')}
         </span>
         <div style={{ minWidth: 260 }}>
           <PersonSelector
@@ -235,7 +242,7 @@ export default function TreePage() {
             onChange={handleSetRoot}
             useGrampsId
             label=""
-            placeholder="Search for a root person…"
+            placeholder={t('Search for a root person…')}
             className="vf-root-selector"
           />
         </div>
@@ -251,22 +258,22 @@ export default function TreePage() {
           disabled={!home.grampsId}
           title={
             home.source === 'claim'
-              ? 'Back to your own place in the tree'
+              ? t('Back to your own place in the tree')
               : home.grampsId
-                ? 'Reset to your home person'
-                : 'Claim your place in the tree and it becomes your centre'
+                ? t('Reset to your home person')
+                : t('Claim your place in the tree and it becomes your centre')
           }
         >
-          <Home size={14} /> {home.source === 'claim' ? 'Me' : 'Home'}
+          <Home size={14} /> {home.source === 'claim' ? t('Me') : t('Home')}
         </button>
         <span style={{ marginLeft: 'auto', fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 13, color: 'var(--vf-fg-3)' }}>
           {view === 'family'
-            ? 'Relationships around the root person'
+            ? t('Relationships around the root person')
             : view === 'ancestor'
-              ? 'Direct ancestors of the root person'
+              ? t('Direct ancestors of the root person')
               : view === 'descendant'
-                ? 'Descendants of the root person'
-                : 'Ancestor fan from the root person'}
+                ? t('Descendants of the root person')
+                : t('Ancestor fan from the root person')}
         </span>
       </div>
 
@@ -356,9 +363,9 @@ export default function TreePage() {
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span className="vf-alive" style={{ width: 8, height: 8 }} /> Living
+              <span className="vf-alive" style={{ width: 8, height: 8 }} /> {t('Living')}
             </span>
-            <span style={{ fontFamily: 'var(--vf-font-mono)', letterSpacing: '0.08em' }}>Pan · drag · Zoom · scroll</span>
+            <span style={{ fontFamily: 'var(--vf-font-mono)', letterSpacing: '0.08em' }}>{t('Pan · drag · Zoom · scroll')}</span>
           </div>
         )}
 
@@ -438,7 +445,7 @@ function Resolving() {
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <span style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 15, color: 'var(--vf-fg-3)' }}>
-        Finding your place in the tree…
+        {t('Finding your place in the tree…')}
       </span>
     </div>
   )
@@ -448,26 +455,26 @@ function EmptyState({ onPick, familyId }: { onPick: (grampsId?: string) => void;
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', maxWidth: 420, padding: 24 }}>
-        <div className="vf-eyebrow" style={{ marginBottom: 12 }}>· Begin the tree</div>
+        <div className="vf-eyebrow" style={{ marginBottom: 12 }}>{t('· Begin the tree')}</div>
         <h2 style={{ fontFamily: 'var(--vf-font-display)', fontWeight: 500, fontSize: 34, lineHeight: 1.1, color: 'var(--vf-fg-1)', margin: '0 0 10px' }}>
-          Choose a <em style={{ color: 'var(--lacquer-600)' }}>root person</em> to begin.
+          {t('Choose a')} <em style={{ color: 'var(--lacquer-600)' }}>{t('root person')}</em> {t('to begin.')}
         </h2>
         <p style={{ fontSize: 14, color: 'var(--vf-fg-3)', margin: '0 0 20px' }}>
-          The tree grows outward from whoever you place at its centre. You can change them at any time.
+          {t('The tree grows outward from whoever you place at its centre. You can change them at any time.')}
         </p>
         <div style={{ display: 'inline-block', minWidth: 280, textAlign: 'left' }}>
-          <PersonSelector onChange={onPick} useGrampsId label="" placeholder="Search for a person…" />
+          <PersonSelector onChange={onPick} useGrampsId label="" placeholder={t('Search for a person…')} />
         </div>
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {/* Reaching this screen means nobody has told us who you are here.
               Claiming your record makes the tree open on you from now on. */}
           {familyId && (
             <Link href={`/family/${familyId}`} style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 14, color: 'var(--lacquer-600)' }}>
-              Are you in this tree? Find yourself →
+              {t('Are you in this tree? Find yourself →')}
             </Link>
           )}
           <Link href="/people" style={{ fontFamily: 'var(--vf-font-display)', fontStyle: 'italic', fontSize: 14, color: 'var(--vf-fg-3)' }}>
-            Or browse all people →
+            {t('Or browse all people →')}
           </Link>
         </div>
       </div>

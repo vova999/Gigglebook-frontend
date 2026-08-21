@@ -12,13 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useDeletePerson } from '@/hooks/use-people'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export function DangerZone({ person }: { person: Person }) {
   const router = useRouter()
   const deletePerson = useDeletePerson()
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this person? This action cannot be undone.')) {
+    if (!confirm(t('Are you sure you want to delete this person? This action cannot be undone.'))) {
       return
     }
     try {
@@ -33,15 +34,15 @@ export function DangerZone({ person }: { person: Person }) {
   return (
     <Card className="border-destructive/40">
       <CardHeader>
-        <CardTitle className="text-destructive">Danger zone</CardTitle>
+        <CardTitle className="text-destructive">{t('Danger zone')}</CardTitle>
         <CardDescription>
-          Removes this person from the tree. Their events stay behind as unlinked records.
+          {t('Removes this person from the tree. Their events stay behind as unlinked records.')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deletePerson.isPending}>
           <Trash2 className="mr-2 h-4 w-4" />
-          {deletePerson.isPending ? 'Deleting…' : 'Delete this person'}
+          {deletePerson.isPending ? t('Deleting…') : t('Delete this person')}
         </Button>
       </CardContent>
     </Card>

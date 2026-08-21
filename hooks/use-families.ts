@@ -3,6 +3,7 @@ import { familiesApi } from '@/lib/api/families'
 import type { Family } from '@/types/models'
 import { useQueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all families
@@ -35,10 +36,10 @@ export function useCreateFamily() {
     mutationFn: (data: Partial<Family>) => familiesApi.createFamily(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['families'] })
-      toast.success('Family created successfully')
+      toast.success(t('Family created successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to create family')
+      toast.error(error.message || t('Failed to create family'))
     },
   })
 }
@@ -55,10 +56,10 @@ export function useUpdateFamily() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['families'] })
       queryClient.invalidateQueries({ queryKey: ['family', variables.handle] })
-      toast.success('Family updated successfully')
+      toast.success(t('Family updated successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update family')
+      toast.error(error.message || t('Failed to update family'))
     },
   })
 }
@@ -73,10 +74,10 @@ export function useDeleteFamily() {
     mutationFn: (handle: string) => familiesApi.deleteFamily(handle),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['families'] })
-      toast.success('Family deleted successfully')
+      toast.success(t('Family deleted successfully'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete family')
+      toast.error(error.message || t('Failed to delete family'))
     },
   })
 }
@@ -93,10 +94,10 @@ export function useAddChildToFamily() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['families'] })
       queryClient.invalidateQueries({ queryKey: ['family', variables.handle] })
-      toast.success('Child added to family')
+      toast.success(t('Child added to family'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to add child')
+      toast.error(error.message || t('Failed to add child'))
     },
   })
 }

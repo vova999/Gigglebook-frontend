@@ -21,6 +21,8 @@ import { deriveGioCandidates, type DeathRecord, type GioCandidate } from '@/lib/
 import { deriveQuietTodos, type QuietTodo } from '@/lib/home/quiet-todo'
 import { personPortrait, type Portrait } from '@/lib/people/portrait'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
+import { isUnnamed } from '@/lib/people/person-name'
 
 /**
  * One cached fetch of the whole (family-sized) people list.
@@ -52,7 +54,7 @@ export function useTaggablePeople(): { people: TaggablePerson[]; isLoading: bool
     return list
       .filter((p) => p.handle)
       .map((p) => ({ handle: p.handle as string, name: getPersonName(p) }))
-      .filter((p) => p.name && p.name !== 'Unknown')
+      .filter((p) => !isUnnamed(p.name))
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [query.data])
   return { people, isLoading: query.isLoading }
@@ -85,7 +87,7 @@ export function useHandleNames(): (handle: string) => string {
     for (const person of query.data?.data ?? []) {
       if (person.handle) map.set(person.handle, getPersonName(person))
     }
-    return (handle: string) => map.get(handle) ?? 'Someone in the family'
+    return (handle: string) => map.get(handle) ?? t('Someone in the family')
   }, [query.data])
 }
 
@@ -129,7 +131,7 @@ function useDeathRecords() {
       if ('data' in response && Array.isArray(response.data)) {
         return response.data
       }
-      throw new Error('error' in response ? response.error : 'Failed to fetch events')
+      throw new Error('error' in response ? response.error : t('Failed to fetch events'))
     },
     staleTime: 5 * 60 * 1000,
   })
@@ -226,7 +228,7 @@ export function useLivingStrip(): { people: StripPerson[]; isLoading: boolean } 
     const candidates = people
       .map((person) => {
         const name = getPersonName(person)
-        if (!name || name === 'Unknown') return null
+        if (isUnnamed(name)) return null
         const { years, alive } = personYears(person)
         const birthY = extractYear(person.profile?.birth?.date)
         return {
@@ -302,7 +304,7 @@ export function useOnThisDay(): { item: OnThisDayItem | null; isLoading: boolean
       if ('data' in response && Array.isArray(response.data)) {
         return response.data
       }
-      throw new Error('error' in response ? response.error : 'Failed to fetch events')
+      throw new Error('error' in response ? response.error : t('Failed to fetch events'))
     },
     staleTime: 60 * 60 * 1000,
     retry: 1,
@@ -340,8 +342,9 @@ export function useOnThisDay(): { item: OnThisDayItem | null; isLoading: boolean
       const personHandle = event.backlinks?.person?.[0]
       const portrait = personPortrait(personHandle ? byHandle.get(personHandle) : null)
       const built: OnThisDayItem = {
-        caption: `${caption}, hôm nay năm ${year}.`,
-        metaLabel: `· ${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago`,
+        caption: t('{caption}, hôm nay năm {year}.', { caption, year }),
+        metaLabel:
+          yearsAgo === 1 ? t('· 1 year ago') : t('· {n} years ago', { n: yearsAgo }),
         personHandle,
         portrait: portrait ?? undefined,
       }

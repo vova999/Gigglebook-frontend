@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useCreatePlace } from '@/hooks/use-places'
 import { PLACE_TYPES, toPlaceName } from '@/lib/api/places'
 import { createdHandle } from '@/lib/api/gramps-write'
+import { t } from '@/lib/i18n'
 
 const newPlaceSchema = z.object({
   name: z.string().min(1, 'Place name is required'),
@@ -76,49 +77,49 @@ export default function NewPlacePage() {
           <Button variant="ghost" size="sm" asChild>
             <Link href="/places">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Places
+              {t('Back to Places')}
             </Link>
           </Button>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Add New Place</h1>
-        <p className="text-muted-foreground">Create a new place in your family tree</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Add New Place')}</h1>
+        <p className="text-muted-foreground">{t('Create a new place in your family tree')}</p>
       </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Place Information</CardTitle>
+            <CardTitle>{t('Place Information')}</CardTitle>
             <CardDescription>
-              Enter the details for this place. You can add more information later.
+              {t('Enter the details for this place. You can add more information later.')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Name */}
             <div className="space-y-2">
               <Label htmlFor="name">
-                Place Name <span className="text-destructive">*</span>
+                {t('Place Name')} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="name"
-                placeholder="e.g., New York, USA"
+                placeholder={t('e.g., New York, USA')}
                 {...register('name')}
                 autoFocus
               />
-              {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+              {errors.name && <p className="text-sm text-destructive">{t(errors.name.message ?? '')}</p>}
             </div>
 
             {/* Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Place Type</Label>
+              <Label htmlFor="type">{t('Place Type')}</Label>
               <Select value={placeType} onValueChange={(value) => setValue('type', value)}>
                 <SelectTrigger id="type">
-                  <SelectValue placeholder="Select place type" />
+                  <SelectValue placeholder={t('Select place type')} />
                 </SelectTrigger>
                 <SelectContent>
                   {PLACE_TYPES.map((type) => (
                     <SelectItem key={type} value={type}>
-                      {type}
+                      {t(type)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -127,40 +128,40 @@ export default function NewPlacePage() {
 
             {/* Code */}
             <div className="space-y-2">
-              <Label htmlFor="code">Code (optional)</Label>
-              <Input id="code" placeholder="e.g., ZIP code, postal code" {...register('code')} />
+              <Label htmlFor="code">{t('Code (optional)')}</Label>
+              <Input id="code" placeholder={t('e.g., ZIP code, postal code')} {...register('code')} />
               <p className="text-xs text-muted-foreground">
-                Optional identifier like postal code or area code
+                {t('Optional identifier like postal code or area code')}
               </p>
             </div>
 
             {/* Coordinates */}
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="lat">Latitude</Label>
+                <Label htmlFor="lat">{t('Latitude')}</Label>
                 <Input
                   id="lat"
                   type="number"
                   step="any"
-                  placeholder="e.g., 40.7128"
+                  placeholder={t('e.g., 40.7128')}
                   {...register('lat')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Decimal degrees format, between -90 and 90
+                  {t('Decimal degrees format, between -90 and 90')}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="long">Longitude</Label>
+                <Label htmlFor="long">{t('Longitude')}</Label>
                 <Input
                   id="long"
                   type="number"
                   step="any"
-                  placeholder="e.g., -74.0060"
+                  placeholder={t('e.g., -74.0060')}
                   {...register('long')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Decimal degrees format, between -180 and 180
+                  {t('Decimal degrees format, between -180 and 180')}
                 </p>
               </div>
             </div>
@@ -168,10 +169,10 @@ export default function NewPlacePage() {
             {/* Actions */}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" asChild>
-                <Link href="/places">Cancel</Link>
+                <Link href="/places">{t('Cancel')}</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Creating...' : 'Create Place'}
+                {isSubmitting ? t('Creating...') : t('Create Place')}
               </Button>
             </div>
           </CardContent>

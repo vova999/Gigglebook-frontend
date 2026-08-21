@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { useEffect, useRef, useState } from 'react'
 import { Toaster } from 'sonner'
 import { AuthProvider } from '@/contexts/auth-context'
+import { LocaleProvider } from '@/contexts/locale-context'
 import { getActiveHouse, HOUSE_CHANGED_EVENT } from '@/lib/auth/sessions'
 
 function makeQueryClient(): QueryClient {
@@ -50,7 +51,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
+        {/* Inside AuthProvider on purpose: switching language remounts what
+            LocaleProvider wraps, and the session (and the query cache above
+            it) has no business being torn down to change a label. */}
+        <LocaleProvider>{children}</LocaleProvider>
         <Toaster position="bottom-left" richColors />
         <ReactQueryDevtools initialIsOpen={false} />
       </AuthProvider>

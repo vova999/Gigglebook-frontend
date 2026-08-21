@@ -14,6 +14,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import type { TreeSettings } from '@/components/charts/base/types'
+import { t } from '@/lib/i18n'
 
 const STORAGE_KEY = 'treeSettings'
 
@@ -75,9 +76,9 @@ export function TreeSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Tree Settings</DialogTitle>
+          <DialogTitle>{t('Tree Settings')}</DialogTitle>
           <DialogDescription>
-            Configure how the family tree is displayed
+            {t('Configure how the family tree is displayed')}
           </DialogDescription>
         </DialogHeader>
 
@@ -87,7 +88,7 @@ export function TreeSettingsDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="generations">
-                  Generations shown
+                  {t('Generations shown')}
                 </Label>
                 <span className="text-sm text-muted-foreground">
                   {draft.maxDegreeOfSeparation}
@@ -104,9 +105,7 @@ export function TreeSettingsDialog({
                 }
               />
               <p className="text-xs text-muted-foreground">
-                How many generations of ancestors and descendants to show around
-                the focus person. Includes your siblings, cousins, aunts/uncles
-                and their families — but not in-law families.
+                {t('How many generations of ancestors and descendants to show around the focus person. Includes your siblings, cousins, aunts/uncles and their families — but not in-law families.')}
               </p>
             </div>
           )}
@@ -116,7 +115,7 @@ export function TreeSettingsDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="ancestor-generations">
-                  Generations back
+                  {t('Generations back')}
                 </Label>
                 <span className="text-sm text-muted-foreground">
                   {draft.ancestorGenerations}
@@ -133,8 +132,7 @@ export function TreeSettingsDialog({
                 }
               />
               <p className="text-xs text-muted-foreground">
-                How many generations of direct ancestors the pedigree reaches
-                back — parents, grandparents, and beyond.
+                {t('How many generations of direct ancestors the pedigree reaches back — parents, grandparents, and beyond.')}
               </p>
             </div>
           )}
@@ -145,7 +143,7 @@ export function TreeSettingsDialog({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="descendant-generations">
-                    Generations down
+                    {t('Generations down')}
                   </Label>
                   <span className="text-sm text-muted-foreground">
                     {draft.descendantGenerations}
@@ -162,8 +160,7 @@ export function TreeSettingsDialog({
                   }
                 />
                 <p className="text-xs text-muted-foreground">
-                  How many generations of descendants the pedigree follows down
-                  — children, grandchildren, and beyond.
+                  {t('How many generations of descendants the pedigree follows down — children, grandchildren, and beyond.')}
                 </p>
               </div>
 
@@ -177,13 +174,11 @@ export function TreeSettingsDialog({
                     }
                   />
                   <Label htmlFor="include-maternal">
-                    Include daughters&apos; children (cháu ngoại)
+                    {t("Include daughters' children (cháu ngoại)")}
                   </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  When off, the tree follows sons&apos; lines only — daughters
-                  appear, but their children are not shown (the traditional
-                  gia phả convention).
+                  {t("When off, the tree follows sons' lines only — daughters appear, but their children are not shown (the traditional gia phả convention).")}
                 </p>
               </div>
             </>
@@ -192,7 +187,7 @@ export function TreeSettingsDialog({
           {/* Orientation (for the ancestors/descendants pedigrees) */}
           {(activeView === 'ancestor' || activeView === 'descendant') && (
             <div className="space-y-2">
-              <Label>Chart Orientation</Label>
+              <Label>{t('Chart Orientation')}</Label>
               <RadioGroup
                 value={draft.pedigreeOrientation}
                 onValueChange={(value: 'horizontal' | 'vertical') =>
@@ -202,18 +197,18 @@ export function TreeSettingsDialog({
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="horizontal" id="orientation-horizontal" />
                   <Label htmlFor="orientation-horizontal">
-                    Horizontal — generations flow left to right
+                    {t('Horizontal — generations flow left to right')}
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="vertical" id="orientation-vertical" />
                   <Label htmlFor="orientation-vertical">
-                    Vertical — ancestors above, descendants below
+                    {t('Vertical — ancestors above, descendants below')}
                   </Label>
                 </div>
               </RadioGroup>
               <p className="text-xs text-muted-foreground">
-                Applies to both the Ancestors and Descendants charts.
+                {t('Applies to both the Ancestors and Descendants charts.')}
               </p>
             </div>
           )}
@@ -223,7 +218,7 @@ export function TreeSettingsDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="fan-generations">
-                  Ancestor generations
+                  {t('Ancestor generations')}
                 </Label>
                 <span className="text-sm text-muted-foreground">
                   {draft.fanGenerations}
@@ -240,15 +235,14 @@ export function TreeSettingsDialog({
                 }
               />
               <p className="text-xs text-muted-foreground">
-                How many rings of ancestors the fan reaches back — parents,
-                grandparents, and beyond.
+                {t('How many rings of ancestors the fan reaches back — parents, grandparents, and beyond.')}
               </p>
             </div>
           )}
 
           {/* Name Display Format */}
           <div className="space-y-2">
-            <Label>Name Display Format</Label>
+            <Label>{t('Name Display Format')}</Label>
             <RadioGroup
               value={draft.nameDisplayFormat}
               onValueChange={(value: 'surname-first' | 'given-first') =>
@@ -258,13 +252,13 @@ export function TreeSettingsDialog({
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="surname-first" id="surname-first" />
                 <Label htmlFor="surname-first">
-                  Surname, then given name
+                  {t('Surname, then given name')}
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="given-first" id="given-first" />
                 <Label htmlFor="given-first">
-                  Given name, then surname
+                  {t('Given name, then surname')}
                 </Label>
               </div>
             </RadioGroup>
@@ -273,13 +267,13 @@ export function TreeSettingsDialog({
 
         <div className="flex justify-between">
           <Button variant="outline" onClick={() => setDraft(DEFAULT_TREE_SETTINGS)}>
-            Reset to Defaults
+            {t('Reset to Defaults')}
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
-            <Button onClick={handleSave}>Save Settings</Button>
+            <Button onClick={handleSave}>{t('Save Settings')}</Button>
           </div>
         </div>
       </DialogContent>

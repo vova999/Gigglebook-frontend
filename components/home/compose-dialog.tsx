@@ -33,6 +33,7 @@ import { getActiveHouse, getHouse } from '@/lib/auth/sessions'
 import type { TaggablePerson } from '@/hooks/use-home-data'
 import type { PostCreateInput } from '@/types/social'
 import { PersonTagPicker } from './person-tag-picker'
+import { t } from '@/lib/i18n'
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
@@ -42,7 +43,7 @@ const composeSchema = z
     body: z.string().max(8000).optional(),
   })
   .refine((data) => Boolean(data.title?.trim() || data.body?.trim()), {
-    message: 'Write a little something first.',
+    message: 'Write a little something first.', // translated where it is shown
     path: ['body'],
   })
 
@@ -113,11 +114,11 @@ export function ComposeDialog({
   const onPickPhoto = (file: File | undefined) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      toast.error('That file is not an image')
+      toast.error(t('That file is not an image'))
       return
     }
     if (file.size > MAX_PHOTO_BYTES) {
-      toast.error('Photos can be at most 10 MB')
+      toast.error(t('Photos can be at most 10 MB'))
       return
     }
     setPhotoFile(file)
@@ -130,7 +131,7 @@ export function ComposeDialog({
   const onSubmit = async (values: ComposeValues) => {
     const house = (effectiveTarget ? getHouse(effectiveTarget) : null) ?? getActiveHouse()
     if (!house) {
-      toast.error('No family to keep this in — sign in first')
+      toast.error(t('No family to keep this in — sign in first'))
       return
     }
     let photoSrc: string | undefined
@@ -139,7 +140,7 @@ export function ComposeDialog({
       try {
         photoSrc = (await uploadHousePhoto(house, photoFile)).url
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Photo upload failed')
+        toast.error(error instanceof Error ? error.message : t('Photo upload failed'))
         setUploading(false)
         return
       }
@@ -169,7 +170,7 @@ export function ComposeDialog({
               color: 'var(--vf-fg-1)',
             }}
           >
-            What do you remember?
+            {t('What do you remember?')}
           </DialogTitle>
           <DialogDescription
             style={{
@@ -179,7 +180,7 @@ export function ComposeDialog({
               color: 'var(--vf-fg-3)',
             }}
           >
-            A small thing is enough. Tag who it&apos;s about, and it&apos;s kept on their page.
+            {t("A small thing is enough. Tag who it's about, and it's kept on their page.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -197,7 +198,7 @@ export function ComposeDialog({
                 color: 'var(--bronze-500)',
               }}
             >
-              Keep this in
+              {t('Keep this in')}
               <select
                 value={effectiveTarget ?? ''}
                 onChange={(e) => onPickFamily(e.target.value)}
@@ -233,19 +234,19 @@ export function ComposeDialog({
                 color: 'var(--bronze-500)',
               }}
             >
-              Kept in · {targetLabel}
+              {t('Kept in ·')} {targetLabel}
             </div>
           ) : null}
 
-          <Input placeholder="A title, if it wants one" {...form.register('title')} />
+          <Input placeholder={t('A title, if it wants one')} {...form.register('title')} />
           <Textarea
             rows={5}
-            placeholder="The memory, in your words…"
+            placeholder={t('The memory, in your words…')}
             {...form.register('body')}
           />
           {form.formState.errors.body ? (
             <div style={{ fontSize: 12, color: 'var(--lacquer-600)' }}>
-              {form.formState.errors.body.message}
+              {t(form.formState.errors.body.message ?? '')}
             </div>
           ) : null}
 
@@ -259,7 +260,7 @@ export function ComposeDialog({
                 color: 'var(--vf-fg-4)',
               }}
             >
-              Untagged memories stay in the feed but don&apos;t reach anyone&apos;s page.
+              {t("Untagged memories stay in the feed but don't reach anyone's page.")}
             </div>
           ) : null}
 
@@ -275,7 +276,7 @@ export function ComposeDialog({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photoPreview}
-                alt="Photo to attach"
+                alt={t('Photo to attach')}
                 style={{
                   width: '100%',
                   maxHeight: 220,
@@ -287,7 +288,7 @@ export function ComposeDialog({
               <button
                 type="button"
                 onClick={clearPhoto}
-                aria-label="Remove photo"
+                aria-label={t('Remove photo')}
                 style={{
                   position: 'absolute',
                   top: 8,
@@ -301,7 +302,7 @@ export function ComposeDialog({
                   cursor: 'pointer',
                 }}
               >
-                Remove
+                {t('Remove')}
               </button>
             </div>
           ) : (
@@ -311,7 +312,7 @@ export function ComposeDialog({
               style={{ fontSize: 13, alignSelf: 'flex-start', padding: '6px 10px' }}
               onClick={() => fileInputRef.current?.click()}
             >
-              + Add a photo
+              {t('+ Add a photo')}
             </button>
           )}
 
@@ -322,7 +323,7 @@ export function ComposeDialog({
               style={{ fontSize: 13 }}
               onClick={() => onOpenChange(false)}
             >
-              Not now
+              {t('Not now')}
             </button>
             <button
               type="submit"
@@ -331,10 +332,10 @@ export function ComposeDialog({
               disabled={createPost.isPending || uploading}
             >
               {uploading
-                ? 'Sending the photo…'
+                ? t('Sending the photo…')
                 : createPost.isPending
-                  ? 'Keeping…'
-                  : 'Keep this memory'}
+                  ? t('Keeping…')
+                  : t('Keep this memory')}
             </button>
           </div>
         </form>

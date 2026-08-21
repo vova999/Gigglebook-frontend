@@ -20,6 +20,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { useCitations } from '@/hooks/use-citations'
+import { t } from '@/lib/i18n'
 
 export interface CitationSelectorProps {
   value?: string // Citation handle
@@ -35,8 +36,8 @@ export interface CitationSelectorProps {
 export function CitationSelector({
   value,
   onChange,
-  label = 'Select Citation',
-  placeholder = 'Search citations...',
+  label = t('Select Citation'),
+  placeholder = t('Search citations...'),
   disabled,
   className,
   excludeHandles = [],
@@ -115,7 +116,7 @@ export function CitationSelector({
               </div>
             ) : (
               <span className="text-muted-foreground">
-                {isLoading ? 'Loading...' : placeholder}
+                {isLoading ? t('Loading...') : placeholder}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -143,10 +144,10 @@ export function CitationSelector({
             <CommandList>
               {isLoading ? (
                 <div className="py-6 text-center text-sm text-muted-foreground">
-                  Loading citations...
+                  {t('Loading citations...')}
                 </div>
               ) : (
-                <CommandEmpty>No citations found.</CommandEmpty>
+                <CommandEmpty>{t('No citations found.')}</CommandEmpty>
               )}
               <CommandGroup>
                 {filteredCitations.map((citation) => (
@@ -168,9 +169,11 @@ export function CitationSelector({
                         <div className="font-medium">{citation.gramps_id}</div>
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {citation.page && `Page: ${citation.page}`}
+                        {citation.page && t('Page: {page}', { page: citation.page })}
                         {citation.confidence !== undefined &&
-                          ` • Confidence: ${confidenceLabels[citation.confidence] || 'Unknown'}`}
+                          ` • ${t('Confidence: {level}', {
+                            level: t(confidenceLabels[citation.confidence] || 'Unknown'),
+                          })}`}
                       </div>
                     </div>
                   </CommandItem>

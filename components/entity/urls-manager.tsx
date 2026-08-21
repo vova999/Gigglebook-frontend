@@ -20,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { t } from '@/lib/i18n'
 
 export interface URL {
   href: string
@@ -102,7 +103,7 @@ export function URLsManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <LinkIcon className="h-5 w-5" />
-            URLs
+            {t('URLs')}
             {urls.length > 0 && <Badge variant="secondary">{urls.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -110,16 +111,16 @@ export function URLsManager({
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="mr-2 h-4 w-4" />
-                  Add URL
+                  {t('Add URL')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>{editIndex !== null ? 'Edit URL' : 'Add URL'}</DialogTitle>
+                  <DialogTitle>{editIndex !== null ? t('Edit URL') : t('Add URL')}</DialogTitle>
                   <DialogDescription>
                     {editIndex !== null
-                      ? 'Update the URL details'
-                      : 'Add a link to an external resource'}
+                      ? t('Update the URL details')
+                      : t('Add a link to an external resource')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
@@ -136,32 +137,32 @@ export function URLsManager({
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="url-desc">Description</Label>
+                    <Label htmlFor="url-desc">{t('Description')}</Label>
                     <Input
                       id="url-desc"
-                      placeholder="Describe this link..."
+                      placeholder={t('Describe this link...')}
                       value={urlDesc}
                       onChange={(e) => setUrlDesc(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="url-type">Type</Label>
+                    <Label htmlFor="url-type">{t('Type')}</Label>
                     <Input
                       id="url-type"
-                      placeholder="e.g., Website, Wikipedia, Archive"
+                      placeholder={t('e.g., Website, Wikipedia, Archive')}
                       value={urlType}
                       onChange={(e) => setUrlType(e.target.value)}
                     />
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={handleCancel}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button
                       onClick={editIndex !== null ? handleUpdate : handleAdd}
                       disabled={!urlHref.trim()}
                     >
-                      {editIndex !== null ? 'Update' : 'Add'}
+                      {editIndex !== null ? t('Update') : t('Add')}
                     </Button>
                   </div>
                 </div>
@@ -218,7 +219,7 @@ export function URLsManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No URLs defined</p>
+          <p className="text-sm text-muted-foreground">{t('No URLs defined')}</p>
         )}
       </CardContent>
     </Card>

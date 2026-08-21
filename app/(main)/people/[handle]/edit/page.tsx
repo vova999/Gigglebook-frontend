@@ -24,6 +24,7 @@ import { PortraitButton } from '@/components/people/portrait-button'
 import { ExtrasSection } from '@/components/people/edit/extras-section'
 import { TagsSection } from '@/components/people/edit/tags-section'
 import { DangerZone } from '@/components/people/edit/danger-zone'
+import { t } from '@/lib/i18n'
 
 interface EditPersonPageProps {
   params: Promise<{ handle: string }>
@@ -43,7 +44,7 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="text-muted-foreground">Loading person...</p>
+          <p className="text-muted-foreground">{t('Loading person...')}</p>
         </div>
       </div>
     )
@@ -55,14 +56,14 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">View only</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('View only')}</h2>
           <p className="mb-4 text-muted-foreground">
-            Your role in this family doesn&apos;t include editing records.
+            {t("Your role in this family doesn't include editing records.")}
           </p>
           <Button asChild>
             <Link href={`/people/${ref}`}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to profile
+              {t('Back to profile')}
             </Link>
           </Button>
         </div>
@@ -74,14 +75,14 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Person not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Person not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            {error ? 'Failed to load person data.' : 'This person does not exist.'}
+            {error ? t('Failed to load person data.') : t('This person does not exist.')}
           </p>
           <Button asChild>
             <Link href="/people">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to People
+              {t('Back to People')}
             </Link>
           </Button>
         </div>
@@ -95,7 +96,7 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
         <Button variant="ghost" size="sm" asChild>
           <Link href={`/people/${person.handle}`}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to profile
+            {t('Back to profile')}
           </Link>
         </Button>
         {/* The portrait sits with the name, and opens the photos — a person's
@@ -107,13 +108,13 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight">
-                {personName(person) || 'Edit Person'}
+                {personName(person) || t('Edit Person')}
               </h1>
               <Badge variant="outline" className="font-mono">
                 {person.gramps_id}
               </Badge>
             </div>
-            <p className="text-muted-foreground">Each section saves on its own.</p>
+            <p className="text-muted-foreground">{t('Each section saves on its own.')}</p>
           </div>
         </div>
       </div>

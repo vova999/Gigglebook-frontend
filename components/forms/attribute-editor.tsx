@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { Attribute } from '@/lib/schemas'
+import { t } from '@/lib/i18n'
 
 export interface AttributeEditorProps {
   value?: Attribute[]
@@ -22,7 +23,8 @@ export interface AttributeEditorProps {
   className?: string
 }
 
-// Common attribute types
+// Common attribute types. These are Gramps values as well as labels: the
+// value goes to the server in English, and only the label is translated.
 const COMMON_ATTRIBUTE_TYPES = [
   'Description',
   'Cause',
@@ -37,7 +39,7 @@ const COMMON_ATTRIBUTE_TYPES = [
 export function AttributeEditor({
   value = [],
   onChange,
-  label = 'Attributes',
+  label = t('Attributes'),
   disabled,
   className,
 }: AttributeEditorProps) {
@@ -79,12 +81,12 @@ export function AttributeEditor({
         {label && <Label>{label}</Label>}
         <Button type="button" variant="outline" size="sm" onClick={handleAdd} disabled={disabled}>
           <Plus className="mr-2 h-4 w-4" />
-          Add Attribute
+          {t('Add Attribute')}
         </Button>
       </div>
 
       {value.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No attributes added.</p>
+        <p className="text-sm text-muted-foreground">{t('No attributes added.')}</p>
       ) : (
         <div className="space-y-2">
           {value.map((attribute, index) => (
@@ -93,7 +95,7 @@ export function AttributeEditor({
                 {/* Type selector */}
                 <div className="space-y-1">
                   <Label htmlFor={`attr-type-${index}`} className="text-xs">
-                    Type
+                    {t('Type')}
                   </Label>
                   <Select
                     value={attribute.type}
@@ -106,7 +108,7 @@ export function AttributeEditor({
                     <SelectContent>
                       {COMMON_ATTRIBUTE_TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
-                          {type}
+                          {t(type)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -116,13 +118,13 @@ export function AttributeEditor({
                 {/* Value input */}
                 <div className="space-y-1">
                   <Label htmlFor={`attr-value-${index}`} className="text-xs">
-                    Value
+                    {t('Value')}
                   </Label>
                   <Input
                     id={`attr-value-${index}`}
                     value={attribute.value}
                     onChange={(e) => handleValueChange(index, e.target.value)}
-                    placeholder="Enter value..."
+                    placeholder={t('Enter value...')}
                     disabled={disabled}
                   />
                 </div>
@@ -138,7 +140,7 @@ export function AttributeEditor({
                     className="h-4 w-4 rounded border-gray-300"
                   />
                   <Label htmlFor={`attr-private-${index}`} className="text-xs">
-                    Private
+                    {t('Private')}
                   </Label>
                 </div>
               </div>

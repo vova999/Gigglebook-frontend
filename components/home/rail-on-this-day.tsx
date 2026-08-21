@@ -18,6 +18,7 @@
 import Link from 'next/link'
 import { mediaApi } from '@/lib/api/media'
 import { useOnThisDay } from '@/hooks/use-home-data'
+import { getLocale, LOCALE_TAGS, t } from '@/lib/i18n'
 
 const LABEL_STYLE = {
   fontFamily: 'var(--vf-font-mono)',
@@ -46,7 +47,10 @@ const META_STYLE = {
 } as const
 
 function todayLabel(): string {
-  return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+  return new Date().toLocaleDateString(LOCALE_TAGS[getLocale()], {
+    day: 'numeric',
+    month: 'long',
+  })
 }
 
 export function RailOnThisDay() {
@@ -59,16 +63,16 @@ export function RailOnThisDay() {
   let body
   if (isLoading) {
     body = (
-      <div style={{ ...CAPTION_STYLE, color: 'var(--vf-fg-3)' }}>Reading the record…</div>
+      <div style={{ ...CAPTION_STYLE, color: 'var(--vf-fg-3)' }}>{t('Reading the record…')}</div>
     )
   } else if (!item) {
     body = (
       <div>
         <div style={{ ...CAPTION_STYLE, color: 'var(--vf-fg-3)' }}>
-          Nothing in the record for {todayLabel()} — not yet.
+          {t('Nothing in the record for {date} — not yet.', { date: todayLabel() })}
         </div>
         <Link href="/events/new" style={{ ...META_STYLE, display: 'block', color: 'var(--bronze-500)', textDecoration: 'none' }}>
-          · Add a date you know
+          {t('· Add a date you know')}
         </Link>
       </div>
     )
@@ -113,7 +117,7 @@ export function RailOnThisDay() {
 
   return (
     <div id="on-this-day" style={{ scrollMarginTop: '5.5rem' }}>
-      <div style={LABEL_STYLE}>· On this day</div>
+      <div style={LABEL_STYLE}>{t('· On this day')}</div>
       {body}
     </div>
   )

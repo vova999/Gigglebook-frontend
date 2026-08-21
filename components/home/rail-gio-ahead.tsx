@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { useMergedGio } from '@/hooks/use-merged-gio'
 import { useCrossHouseNav } from '@/hooks/use-houses'
 import { calendarTag, monthTag, ordinal } from '@/lib/home/gio'
+import { t } from '@/lib/i18n'
 
 interface Row {
   day: string
@@ -23,11 +24,11 @@ interface Row {
 }
 
 function lastSyncedLabel(ms: number | null): string {
-  if (!ms) return 'never synced'
+  if (!ms) return t('never synced')
   const days = Math.floor((Date.now() - ms) / (24 * 60 * 60 * 1000))
-  if (days <= 0) return 'last synced today'
-  if (days === 1) return 'last synced yesterday'
-  return `last synced ${days} days ago`
+  if (days <= 0) return t('last synced today')
+  if (days === 1) return t('last synced yesterday')
+  return t('last synced {n} days ago', { n: days })
 }
 
 export function RailGioAhead() {
@@ -45,7 +46,7 @@ export function RailGioAhead() {
       ordinal(entry.nth),
       calendarTag(entry),
       multiHouse ? entry.houseLabel : null,
-      entry.daysUntil === 0 ? 'today' : `in ${entry.daysUntil}d`,
+      entry.daysUntil === 0 ? t('today') : t('in {n}d', { n: entry.daysUntil }),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -83,10 +84,10 @@ export function RailGioAhead() {
             textTransform: 'uppercase',
           }}
         >
-          Giỗ · ahead
+          {t('Giỗ · ahead')}
         </span>
         <Link href="/lich-gio" style={{ fontSize: 11, color: 'var(--vf-fg-3)' }}>
-          full →
+          {t('full →')}
         </Link>
       </div>
       {rows.map((row, index) => {
@@ -185,13 +186,12 @@ export function RailGioAhead() {
           }}
         >
           {isLoading ? (
-            'Reading the record…'
+            t('Reading the record…')
           ) : (
             <>
-              No remembrance in the next four months. A giỗ appears here once a death date is
-              in the record —{' '}
+              {t('No remembrance in the next four months. A giỗ appears here once a death date is in the record —')}{' '}
               <Link href="/people" style={{ color: 'var(--bronze-700)' }}>
-                add one
+                {t('add one')}
               </Link>
               .
             </>
@@ -214,7 +214,7 @@ export function RailGioAhead() {
         >
           {house.label} · {lastSyncedLabel(house.lastSyncedAt)} ·{' '}
           <Link href="/login?add=1" style={{ color: 'var(--lacquer-600)' }}>
-            sign in again
+            {t('sign in again')}
           </Link>
         </div>
       ))}

@@ -15,6 +15,7 @@ import { withTagHandles } from '@/lib/people/edit-lists'
 import { useUpdatePerson } from '@/hooks/use-people'
 import { EditSection } from './section'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export function TagsSection({ person, refreshing }: { person: Person; refreshing?: boolean }) {
   const queryClient = useQueryClient()
@@ -45,7 +46,7 @@ export function TagsSection({ person, refreshing }: { person: Person; refreshing
         data: withTagHandles(person, [...handles, tag.handle]),
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add the tag.')
+      setError(err instanceof Error ? err.message : t('Could not add the tag.'))
     }
   }
 
@@ -62,12 +63,12 @@ export function TagsSection({ person, refreshing }: { person: Person; refreshing
         ),
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove the tag.')
+      setError(err instanceof Error ? err.message : t('Could not remove the tag.'))
     }
   }
 
   return (
-    <EditSection title="Tags" description="Labels shared across the whole tree.">
+    <EditSection title={t('Tags')} description={t('Labels shared across the whole tree.')}>
       <TagsManager tags={names} onAdd={busy ? undefined : add} onRemove={busy ? undefined : remove} />
       {error && (
         <p className="flex items-start gap-2 text-sm text-destructive">

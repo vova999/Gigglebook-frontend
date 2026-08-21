@@ -16,6 +16,7 @@ import { useHandleNames } from '@/hooks/use-home-data'
 import { extractYMD } from '@/lib/home/gramps-dates'
 import { SectionMark } from '@/components/home/primitives'
 import type { Media } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 type MediaWithBacklinks = Media & {
   backlinks?: Record<string, string[]>
@@ -26,7 +27,7 @@ async function fetchMedia(handle: string): Promise<MediaWithBacklinks> {
     `/api/media/${handle}?backlinks=1`
   )
   if (!('data' in response) || !response.data) {
-    throw new Error(('error' in response && response.error) || 'Failed to fetch the photo')
+    throw new Error(('error' in response && response.error) || t('Failed to fetch the photo'))
   }
   return response.data
 }
@@ -67,7 +68,7 @@ export default function MediaDetailPage() {
             marginBottom: 16,
           }}
         >
-          <SectionMark>From the family album</SectionMark>
+          <SectionMark>{t('From the family album')}</SectionMark>
           <Link
             href="/media"
             style={{
@@ -78,7 +79,7 @@ export default function MediaDetailPage() {
               textDecoration: 'none',
             }}
           >
-            ← All photos
+            {t('← All photos')}
           </Link>
         </div>
 
@@ -100,7 +101,7 @@ export default function MediaDetailPage() {
               color: 'var(--vf-fg-3)',
             }}
           >
-            This photo could not be found in the family&apos;s record.
+            {t("This photo could not be found in the family's record.")}
           </p>
         ) : (
           <article
@@ -116,7 +117,7 @@ export default function MediaDetailPage() {
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={mediaApi.getMediaFileUrl(media.handle as string)}
-                alt={media.desc || 'Family photo'}
+                alt={media.desc || t('Family photo')}
                 style={{
                   width: '100%',
                   maxHeight: '68vh',
@@ -137,14 +138,14 @@ export default function MediaDetailPage() {
                   background: 'var(--paper-50)',
                 }}
               >
-                This isn&apos;t a photo ({media.mime || 'unknown type'}) —{' '}
+                {t("This isn't a photo ({type}) —", { type: media.mime || t('unknown type') })}{' '}
                 <a
                   href={mediaApi.getMediaFileUrl(media.handle as string)}
                   target="_blank"
                   rel="noreferrer"
                   style={{ color: 'var(--bronze-700)' }}
                 >
-                  open the file
+                  {t('open the file')}
                 </a>
                 .
               </div>
@@ -189,7 +190,7 @@ export default function MediaDetailPage() {
                       marginBottom: 8,
                     }}
                   >
-                    In this photo
+                    {t('In this photo')}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {people.map((personHandle) => (
@@ -227,7 +228,7 @@ export default function MediaDetailPage() {
                       color: 'var(--vf-fg-3)',
                     }}
                   >
-                    Open the original →
+                    {t('Open the original →')}
                   </a>
                 </div>
               ) : null}

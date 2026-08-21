@@ -5,6 +5,7 @@ import * as d3 from 'd3'
 import type { ChartNode, FanChartOptions } from '@/lib/charts/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChartDimensions } from '@/hooks/use-chart'
+import { t } from '@/lib/i18n'
 
 interface FanChartProps {
   data: ChartNode
@@ -99,7 +100,7 @@ export function FanChart({ data, options = {}, className }: FanChartProps) {
           d3.select(this).attr('opacity', 0.8)
         })
         .append('title')
-        .text(node.name || 'Unknown')
+        .text(node.name || t('Unknown'))
     })
 
     // Add center circle
@@ -128,7 +129,7 @@ export function FanChart({ data, options = {}, className }: FanChartProps) {
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>Fan Chart</CardTitle>
+        <CardTitle>{t('Fan Chart')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div ref={containerRef} className="h-[600px] w-full">

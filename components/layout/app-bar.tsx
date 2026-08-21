@@ -3,7 +3,7 @@
 import '@/app/vietfam.css'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, Menu, Search, User } from 'lucide-react'
+import { Bell, Menu, Search, Settings, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -21,10 +21,7 @@ import { useMySocialProfile } from '@/hooks/use-social'
 import { useMergedUnread } from '@/hooks/use-houses'
 import { avatarInitial } from '@/lib/identity/avatar'
 import { navItems, isNavItemActive } from './main-menu'
-import { FamilyChip } from './family-chip'
-import { FamilySwitcher } from './family-switcher'
-import { AllFamiliesNote } from './family-scope'
-import { scopeOf } from '@/lib/family-scope'
+import { t } from '@/lib/i18n'
 
 interface AppBarProps {
   onMenuClick: () => void
@@ -42,9 +39,6 @@ export function AppBar({ onMenuClick }: AppBarProps) {
   // One bell across every family — unread summed over all houses.
   const unread = useMergedUnread()
   const identitySubtitle = socialProfile?.genLabel || socialProfile?.city || ''
-  // Family is a property of the page: the chip appears only where one
-  // family is actually being rendered (lib/family-scope.ts).
-  const scope = scopeOf(pathname)
 
   const visibleItems = navItems.filter(
     (item) => item.requiresPermission !== 'canUseChat' || canUseChat
@@ -66,7 +60,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           size="icon"
           className="md:hidden"
           onClick={onMenuClick}
-          aria-label="Toggle menu"
+          aria-label={t('Toggle menu')}
           style={{ color: 'var(--vf-fg-2)' }}
         >
           <Menu className="h-5 w-5" />
@@ -94,14 +88,12 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           </span>
         </Link>
 
-        {/* Scoped pages carry their family here; merged pages say so plainly
-            (the page-level selector lives in each scoped page's header). */}
-        <div className="ml-1.5 hidden sm:flex items-center">
-          {scope === 'scoped' ? <FamilyChip /> : scope === 'merged' ? <AllFamiliesNote /> : null}
-        </div>
+        {/* No family here, on purpose. The bar is the app's — navigation and
+            the account. Which family a page shows, and switching it, live in
+            that page's own header (components/layout/family-scope.tsx). */}
 
         {/* Horizontal Nav (desktop) */}
-        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label={t('Primary')}>
           {visibleItems.map((item) => {
             const active = isNavItemActive(item, pathname)
             return (
@@ -128,7 +120,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
                   if (!active) e.currentTarget.style.color = 'var(--vf-fg-2)'
                 }}
               >
-                {item.title}
+                {t(item.title)}
                 {active && (
                   <span
                     style={{
@@ -161,7 +153,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
           className="md:hidden"
           style={{ color: 'var(--vf-fg-2)' }}
         >
-          <Link href="/search" aria-label="Search">
+          <Link href="/search" aria-label={t('Search')}>
             <Search className="h-5 w-5" />
           </Link>
         </Button>
@@ -170,8 +162,8 @@ export function AppBar({ onMenuClick }: AppBarProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Notifications"
-          title={unread > 0 ? `${unread} new` : 'Notifications'}
+          aria-label={t('Notifications')}
+          title={unread > 0 ? `${unread} new` : t('Notifications')}
           style={{ color: 'var(--vf-fg-2)' }}
         >
           <span style={{ position: 'relative', display: 'inline-flex' }}>
@@ -257,13 +249,20 @@ export function AppBar({ onMenuClick }: AppBarProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {/* Families are an account-level concern: join, found, switch. */}
-            <FamilySwitcher />
-            <DropdownMenuSeparator />
+            {/* The account's two pages. No family switcher here: switching
+                belongs where it visibly changes the page — the chip and the
+                page-header selector on scoped pages (lib/family-scope.ts).
+                From Home, a global switch would change nothing you can see. */}
+            <DropdownMenuItem asChild>
+              <Link href="/profile">
+                <UserRound className="mr-2 h-4 w-4" />
+                {t('Profile')}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/settings">
-                <User className="mr-2 h-4 w-4" />
-                Settings
+                <Settings className="mr-2 h-4 w-4" />
+                {t('Settings')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -272,7 +271,7 @@ export function AppBar({ onMenuClick }: AppBarProps) {
                 opens them all, so closing just one strands a session the
                 user can't reopen without visiting /login. */}
             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={logout}>
-              Sign out
+              {t('Sign out')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

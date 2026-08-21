@@ -12,6 +12,7 @@ import { useMyName } from '@/hooks/use-user'
 import { givenName } from '@/lib/home/greeting'
 import { ComposeBar, MemoryCard } from './feed-cards'
 import { SectionMark } from './primitives'
+import { t } from '@/lib/i18n'
 
 export function PersonMemories({ handle, name }: { handle: string; name: string }) {
   const memories = usePersonMemories(handle)
@@ -25,7 +26,7 @@ export function PersonMemories({ handle, name }: { handle: string; name: string 
     >
       <div style={{ maxWidth: 680 }}>
         <div style={{ marginBottom: 12 }}>
-          <SectionMark>Memories</SectionMark>
+          <SectionMark>{t('Memories')}</SectionMark>
         </div>
         <p
           style={{
@@ -36,13 +37,13 @@ export function PersonMemories({ handle, name }: { handle: string; name: string 
             margin: '0 0 18px',
           }}
         >
-          What the family remembers of {name}.
+          {t('What the family remembers of {name}.', { name })}
         </p>
 
         <ComposeBar
           givenName={myName ? givenName(myName) : undefined}
           about={{ handle, name }}
-          prompt={`Share a memory of ${name}…`}
+          prompt={t('Share a memory of {name}…', { name })}
         />
 
         {memories.isLoading ? (
@@ -54,7 +55,7 @@ export function PersonMemories({ handle, name }: { handle: string; name: string 
               color: 'var(--vf-fg-3)',
             }}
           >
-            Gathering memories…
+            {t('Gathering memories…')}
           </div>
         ) : posts.length === 0 ? (
           <div
@@ -66,7 +67,9 @@ export function PersonMemories({ handle, name }: { handle: string; name: string 
               padding: '8px 0',
             }}
           >
-            Nothing here yet. Be the first to remember {name} — a photo, a story, a small thing.
+            {t('Nothing here yet. Be the first to remember {name} — a photo, a story, a small thing.', {
+              name,
+            })}
           </div>
         ) : (
           posts.map((post) => <MemoryCard key={post.id} post={post} />)

@@ -26,7 +26,9 @@ import {
 import { getIdentity, type Identity } from '@/lib/auth/identity'
 import { signOutEverywhere } from '@/lib/auth/tokens'
 import { renameHouse, upsertHouseFromLogin } from '@/lib/auth/sessions'
+import { t } from '@/lib/i18n'
 
+// English keys; `t()` at the point of display (they are read once, here).
 const ROLE_LABEL: Record<number, string> = {
   1: 'member',
   2: 'contributor',
@@ -47,6 +49,9 @@ export default function InviteAcceptPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  // A targeted invite proposes "you are {person}" — this is the joiner
+  // saying the link reached the wrong hands, politely.
+  const [notMe, setNotMe] = useState(false)
 
   useEffect(() => {
     setIdentity(getIdentity())
@@ -67,21 +72,21 @@ export default function InviteAcceptPage() {
     if (!inviteId) return
     setBusy(true)
     try {
-      const grant = await acceptInvite(inviteId)
+      const grant = await acceptInvite(inviteId, !notMe)
       const house = upsertHouseFromLogin(
         grant.accessToken,
         grant.refreshToken ?? null,
         grant.serverUrl
       )
       renameHouse(house.id, grant.familyLabel)
-      toast.success(`Welcome to ${grant.familyLabel}`)
+      toast.success(t('Welcome to {family}', { family: grant.familyLabel }))
       // Land on the family's own page, not the merged Home: this is the one
       // moment they're motivated to answer "who am I here?", and the page
       // leads with it — recognition for a targeted invite, "find yourself"
       // otherwise. Founders already land here.
       router.push(`/family/${house.id}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not join')
+      toast.error(error instanceof Error ? error.message : t('Could not join'))
       setBusy(false)
     }
   }
@@ -97,7 +102,14 @@ export default function InviteAcceptPage() {
       setIdentity(getIdentity())
       await join()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Sign-in failed')
+      const message = error instanceof Error ? error.message : ''
+      if (mode === 'register' && /exists/i.test(message)) {
+        // They already have an account — flip to sign-in with the email kept.
+        setMode('login')
+        toast.info(t('This email already has an account — sign in below.'))
+      } else {
+        toast.error(message || t('Sign-in failed'))
+      }
       setBusy(false)
     }
   }
@@ -106,7 +118,7 @@ export default function InviteAcceptPage() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-center text-2xl">This invite has closed</CardTitle>
+          <CardTitle className="text-center text-2xl">{t('This invite has closed')}</CardTitle>
           <CardDescription className="text-center">{loadError}</CardDescription>
         </CardHeader>
       </Card>
@@ -117,7 +129,7 @@ export default function InviteAcceptPage() {
     return (
       <Card>
         <CardHeader>
-          <CardDescription className="text-center">Reading the invitation…</CardDescription>
+          <CardDescription className="text-center">{t('Reading the invitation…')}</CardDescription>
         </CardHeader>
       </Card>
     )
@@ -127,25 +139,54 @@ export default function InviteAcceptPage() {
     <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="text-center text-2xl">
-          {invite.personLabel
-            ? `${invite.familyLabel} knows you as ${invite.personLabel}`
-            : `${invite.familyLabel} invites you`}
+          {invite.personLabel && !notMe
+            ? t('{family} knows you as {person}', {
+                family: invite.familyLabel,
+                person: invite.personLabel,
+              })
+            : t('{family} invites you', { family: invite.familyLabel })}
         </CardTitle>
         <CardDescription className="text-center">
-          {invite.personLabel
-            ? `Joining recognizes you as ${invite.personLabel} in the family tree — your page, your place. You'll join as ${ROLE_LABEL[invite.role] ?? 'member'}.`
-            : `You'll join as ${ROLE_LABEL[invite.role] ?? 'member'} — this family will appear beside any others in your VietFam account.`}
+          {invite.personLabel && !notMe
+            ? t(
+                "Joining recognizes you as {person} in the family tree — your page, your place. You'll join as {role}.",
+                { person: invite.personLabel, role: t(ROLE_LABEL[invite.role] ?? 'member') }
+              )
+            : t(
+                "You'll join as {role} — this family will appear beside any others in your VietFam account.",
+                { role: t(ROLE_LABEL[invite.role] ?? 'member') }
+              )}
         </CardDescription>
+        {invite.personLabel ? (
+          <button
+            type="button"
+            className="mx-auto block text-xs text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => {
+              const next = !notMe
+              setNotMe(next)
+              // The prefilled name belongs to the named person, not to
+              // whoever actually opened the link.
+              setName((current) => {
+                if (next) return current === invite.personLabel ? '' : current
+                return current || invite.personLabel!
+              })
+            }}
+          >
+            {notMe
+              ? t('Actually, I am {person}', { person: invite.personLabel })
+              : t("I'm not {person}", { person: invite.personLabel })}
+          </button>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-4">
         {identity ? (
           <div className="space-y-3">
             <p className="text-center text-sm text-muted-foreground">
-              Signed in as <strong>{identity.account.displayName}</strong> (
+              {t('Signed in as')} <strong>{identity.account.displayName}</strong> (
               {identity.account.email})
             </p>
             <Button className="w-full" disabled={busy} onClick={join}>
-              {busy ? 'Joining…' : `Join ${invite.familyLabel}`}
+              {busy ? t('Joining…') : t('Join {family}', { family: invite.familyLabel })}
             </Button>
             <button
               type="button"
@@ -158,7 +199,7 @@ export default function InviteAcceptPage() {
                 setIdentity(null)
               }}
             >
-              Not you? Use a different account
+              {t('Not you? Use a different account')}
             </button>
           </div>
         ) : (
@@ -169,29 +210,29 @@ export default function InviteAcceptPage() {
                 className={mode === 'register' ? 'font-semibold underline' : 'text-muted-foreground'}
                 onClick={() => setMode('register')}
               >
-                I&apos;m new
+                {t("I'm new")}
               </button>
               <button
                 type="button"
                 className={mode === 'login' ? 'font-semibold underline' : 'text-muted-foreground'}
                 onClick={() => setMode('login')}
               >
-                I have an account
+                {t('I have an account')}
               </button>
             </div>
             {mode === 'register' && (
               <div className="space-y-2">
-                <Label htmlFor="invite-name">Your name</Label>
+                <Label htmlFor="invite-name">{t('Your name')}</Label>
                 <Input
                   id="invite-name"
-                  placeholder="How the family knows you"
+                  placeholder={t('How the family knows you')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="invite-email">Email</Label>
+              <Label htmlFor="invite-email">{t('Email')}</Label>
               <Input
                 id="invite-email"
                 type="email"
@@ -201,7 +242,7 @@ export default function InviteAcceptPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="invite-password">Password</Label>
+              <Label htmlFor="invite-password">{t('Password')}</Label>
               <Input
                 id="invite-password"
                 type="password"
@@ -209,17 +250,25 @@ export default function InviteAcceptPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              {mode === 'register' && password.length > 0 && password.length < 8 ? (
+                <p className="text-xs text-muted-foreground">{t('At least 8 characters.')}</p>
+              ) : null}
             </div>
             <Button
               className="w-full"
-              disabled={busy || !email || !password || (mode === 'register' && !name)}
+              disabled={
+                busy ||
+                !email ||
+                !password ||
+                (mode === 'register' && (!name || password.length < 8))
+              }
               onClick={authenticateThenJoin}
             >
               {busy
-                ? 'One moment…'
+                ? t('One moment…')
                 : mode === 'register'
-                  ? `Create account & join`
-                  : `Sign in & join`}
+                  ? t('Create account & join')
+                  : t('Sign in & join')}
             </Button>
           </div>
         )}

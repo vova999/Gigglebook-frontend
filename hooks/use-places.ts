@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/places'
 import type { Place } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all places
@@ -53,13 +54,13 @@ export function useCreatePlace() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['places'] })
-        toast.success('Place created successfully')
+        toast.success(t('Place created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create place')
+        toast.error(result.error || t('Failed to create place'))
       }
     },
     onError: () => {
-      toast.error('Failed to create place')
+      toast.error(t('Failed to create place'))
     },
   })
 }
@@ -77,13 +78,13 @@ export function useUpdatePlace() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['places'] })
         queryClient.invalidateQueries({ queryKey: ['places', variables.handle] })
-        toast.success('Place updated successfully')
+        toast.success(t('Place updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update place')
+        toast.error(result.error || t('Failed to update place'))
       }
     },
     onError: () => {
-      toast.error('Failed to update place')
+      toast.error(t('Failed to update place'))
     },
   })
 }
@@ -99,13 +100,13 @@ export function useDeletePlace() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['places'] })
-        toast.success('Place deleted successfully')
+        toast.success(t('Place deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete place')
+        toast.error(result.error || t('Failed to delete place'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete place')
+      toast.error(t('Failed to delete place'))
     },
   })
 }

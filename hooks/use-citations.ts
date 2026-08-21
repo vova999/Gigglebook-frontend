@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/citations'
 import type { Citation } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all citations
@@ -53,13 +54,13 @@ export function useCreateCitation() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['citations'] })
-        toast.success('Citation created successfully')
+        toast.success(t('Citation created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create citation')
+        toast.error(result.error || t('Failed to create citation'))
       }
     },
     onError: () => {
-      toast.error('Failed to create citation')
+      toast.error(t('Failed to create citation'))
     },
   })
 }
@@ -77,13 +78,13 @@ export function useUpdateCitation() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['citations'] })
         queryClient.invalidateQueries({ queryKey: ['citations', variables.handle] })
-        toast.success('Citation updated successfully')
+        toast.success(t('Citation updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update citation')
+        toast.error(result.error || t('Failed to update citation'))
       }
     },
     onError: () => {
-      toast.error('Failed to update citation')
+      toast.error(t('Failed to update citation'))
     },
   })
 }
@@ -99,13 +100,13 @@ export function useDeleteCitation() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['citations'] })
-        toast.success('Citation deleted successfully')
+        toast.success(t('Citation deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete citation')
+        toast.error(result.error || t('Failed to delete citation'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete citation')
+      toast.error(t('Failed to delete citation'))
     },
   })
 }

@@ -25,6 +25,7 @@ import { TagsManager } from '@/components/entity/tags-manager'
 import { PersonMemories } from '@/components/home/person-memories'
 import { IdentityClaim } from '@/components/people/identity-claim'
 import { PortraitButton } from '@/components/people/portrait-button'
+import { t } from '@/lib/i18n'
 
 interface PersonPageProps {
   params: Promise<{ handle: string }>
@@ -36,20 +37,20 @@ function ParentFamily({ familyHandle }: { familyHandle: string }) {
   const { data: father } = usePerson(family?.father_handle || '', { enabled: !!family?.father_handle })
   const { data: mother } = usePerson(family?.mother_handle || '', { enabled: !!family?.mother_handle })
 
-  if (!family) return <div className="text-sm text-muted-foreground">Loading...</div>
+  if (!family) return <div className="text-sm text-muted-foreground">{t('Loading...')}</div>
 
   return (
     <div className="rounded-lg border p-4">
       <div className="mb-2 flex items-center justify-between">
-        <h4 className="font-medium">Parents</h4>
+        <h4 className="font-medium">{t('Parents')}</h4>
         <Button variant="ghost" size="sm" asChild>
-          <Link href={`/families/${family.handle}`}>View Family</Link>
+          <Link href={`/families/${family.handle}`}>{t('View Family')}</Link>
         </Button>
       </div>
       <div className="space-y-2 text-sm">
         {father && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Father:</span>
+            <span className="text-muted-foreground">{t('Father:')}</span>
             <Link href={`/people/${father.handle}`} className="text-primary hover:underline">
               {getPersonName(father)}
             </Link>
@@ -57,14 +58,14 @@ function ParentFamily({ familyHandle }: { familyHandle: string }) {
         )}
         {mother && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Mother:</span>
+            <span className="text-muted-foreground">{t('Mother:')}</span>
             <Link href={`/people/${mother.handle}`} className="text-primary hover:underline">
               {getPersonName(mother)}
             </Link>
           </div>
         )}
         {!father && !mother && (
-          <span className="text-muted-foreground">No parents recorded</span>
+          <span className="text-muted-foreground">{t('No parents recorded')}</span>
         )}
       </div>
     </div>
@@ -86,7 +87,7 @@ function MediaItem({ mediaHandle }: { mediaHandle: string }) {
         {thumbnailUrl ? (
           <img
             src={thumbnailUrl}
-            alt={media.desc || 'Media'}
+            alt={media.desc || t('Media')}
             className="h-48 w-full object-cover transition-transform group-hover:scale-105"
             loading="lazy"
           />
@@ -110,7 +111,7 @@ function SpouseFamily({ familyHandle, personHandle }: { familyHandle: string; pe
   const spouseHandle = family?.father_handle === personHandle ? family?.mother_handle : family?.father_handle
   const { data: spouse } = usePerson(spouseHandle || '', { enabled: !!spouseHandle })
 
-  if (!family) return <div className="text-sm text-muted-foreground">Loading...</div>
+  if (!family) return <div className="text-sm text-muted-foreground">{t('Loading...')}</div>
 
   const children = family.child_ref_list || []
 
@@ -118,16 +119,16 @@ function SpouseFamily({ familyHandle, personHandle }: { familyHandle: string; pe
     <div className="rounded-lg border p-4">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="font-medium">
-          {spouse ? getPersonName(spouse) : 'Family'}
+          {spouse ? getPersonName(spouse) : t('Family')}
         </h4>
         <Button variant="ghost" size="sm" asChild>
-          <Link href={`/families/${family.handle}`}>View Family</Link>
+          <Link href={`/families/${family.handle}`}>{t('View Family')}</Link>
         </Button>
       </div>
       <div className="space-y-2 text-sm">
         {spouse && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Spouse:</span>
+            <span className="text-muted-foreground">{t('Spouse:')}</span>
             <Link href={`/people/${spouse.handle}`} className="text-primary hover:underline">
               {getPersonName(spouse)}
             </Link>
@@ -136,7 +137,7 @@ function SpouseFamily({ familyHandle, personHandle }: { familyHandle: string; pe
         {children.length > 0 && (
           <div>
             <span className="text-muted-foreground">
-              {children.length} {children.length === 1 ? 'child' : 'children'}
+              {children.length === 1 ? t('1 child') : t('{n} children', { n: children.length })}
             </span>
           </div>
         )}
@@ -175,7 +176,7 @@ export default function PersonPage({ params }: PersonPageProps) {
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="text-muted-foreground">Loading person...</p>
+          <p className="text-muted-foreground">{t('Loading person...')}</p>
         </div>
       </div>
     )
@@ -186,14 +187,14 @@ export default function PersonPage({ params }: PersonPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Person not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Person not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            {error ? 'Failed to load person data.' : 'The person you\'re looking for doesn\'t exist.'}
+            {error ? t('Failed to load person data.') : t("The person you're looking for doesn't exist.")}
           </p>
           <Button asChild>
             <Link href="/people">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to People
+              {t('Back to People')}
             </Link>
           </Button>
         </div>
@@ -213,7 +214,7 @@ export default function PersonPage({ params }: PersonPageProps) {
     formatDateLike(date) ||
     (typeof date === 'string' ? date.trim() : '') ||
     (year ? String(year) : '') ||
-    'Date unknown'
+    t('Date unknown')
 
   // The stated lunar date outranks derivation; while the event is still
   // loading (or none exists) the profile date's derived echo stands in.
@@ -234,7 +235,7 @@ export default function PersonPage({ params }: PersonPageProps) {
         <Button variant="ghost" size="sm" asChild>
           <Link href="/people">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {t('Back')}
           </Link>
         </Button>
         <div className="flex items-start gap-4">
@@ -253,7 +254,7 @@ export default function PersonPage({ params }: PersonPageProps) {
                 </Badge>
               )}
               {birthYear && !deathYear && (
-                <Badge variant="secondary">b. {birthYear}</Badge>
+                <Badge variant="secondary">{t('b. {year}', { year: birthYear })}</Badge>
               )}
             </div>
             {/* Who is this record, among the living members? */}
@@ -266,7 +267,7 @@ export default function PersonPage({ params }: PersonPageProps) {
             <Button asChild>
               <Link href={`/people/${handle}/edit`}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit
+                {t('Edit')}
               </Link>
             </Button>
           )}
@@ -278,12 +279,12 @@ export default function PersonPage({ params }: PersonPageProps) {
       {/* Tabbed Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="memories">Memories</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="families">Families</TabsTrigger>
-          <TabsTrigger value="media">Media</TabsTrigger>
-          <TabsTrigger value="references">References</TabsTrigger>
+          <TabsTrigger value="overview">{t('Overview')}</TabsTrigger>
+          <TabsTrigger value="memories">{t('Memories')}</TabsTrigger>
+          <TabsTrigger value="events">{t('Events')}</TabsTrigger>
+          <TabsTrigger value="families">{t('Families')}</TabsTrigger>
+          <TabsTrigger value="media">{t('Media')}</TabsTrigger>
+          <TabsTrigger value="references">{t('References')}</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -294,22 +295,22 @@ export default function PersonPage({ params }: PersonPageProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Personal Information
+                  {t('Personal Information')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Full Name</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">{t('Full Name')}</dt>
                   <dd className="text-base">{fullName}</dd>
                 </div>
                 {person.name_nick && (
                   <div>
-                    <dt className="text-sm font-medium text-muted-foreground">Nickname</dt>
+                    <dt className="text-sm font-medium text-muted-foreground">{t('Nickname')}</dt>
                     <dd className="text-base">{person.name_nick}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Gender</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">{t('Gender')}</dt>
                   <dd className="text-base">{gender}</dd>
                 </div>
               </CardContent>
@@ -320,24 +321,24 @@ export default function PersonPage({ params }: PersonPageProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Calendar className="h-5 w-5" />
-                  Life Summary
+                  {t('Life Summary')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {birthYear && (
                   <div>
-                    <dt className="text-sm font-medium text-muted-foreground">Birth</dt>
+                    <dt className="text-sm font-medium text-muted-foreground">{t('Birth')}</dt>
                     <dd className="text-base">{birthYear}</dd>
                   </div>
                 )}
                 {deathYear && (
                   <div>
-                    <dt className="text-sm font-medium text-muted-foreground">Death</dt>
+                    <dt className="text-sm font-medium text-muted-foreground">{t('Death')}</dt>
                     <dd className="text-base">{deathYear}</dd>
                   </div>
                 )}
                 {!birthYear && !deathYear && (
-                  <p className="text-sm text-muted-foreground">No life events recorded</p>
+                  <p className="text-sm text-muted-foreground">{t('No life events recorded')}</p>
                 )}
               </CardContent>
             </Card>
@@ -346,7 +347,7 @@ export default function PersonPage({ params }: PersonPageProps) {
           {/* Quick Actions */}
           <Card>
             <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
+              <CardTitle>{t('Quick Actions')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
@@ -359,7 +360,7 @@ export default function PersonPage({ params }: PersonPageProps) {
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/tree?person=${person.gramps_id}`}>
                     <Users className="mr-2 h-4 w-4" />
-                    View in Tree
+                    {t('View in Tree')}
                   </Link>
                 </Button>
                 <Button variant="outline" size="sm" asChild>
@@ -367,12 +368,12 @@ export default function PersonPage({ params }: PersonPageProps) {
                       standalone /charts/fan route. */}
                   <Link href={`/tree?person=${person.gramps_id}&view=fan`}>
                     <Calendar className="mr-2 h-4 w-4" />
-                    Fan Chart
+                    {t('Fan Chart')}
                   </Link>
                 </Button>
                 <Button variant="outline" size="sm" disabled>
                   <MapPin className="mr-2 h-4 w-4" />
-                  Show on Map
+                  {t('Show on Map')}
                 </Button>
               </div>
             </CardContent>
@@ -390,14 +391,14 @@ export default function PersonPage({ params }: PersonPageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
-                Life Events
+                {t('Life Events')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {hasProfileEvent(person.profile?.birth) && (
                   <div className="border-b pb-4">
-                    <dt className="text-sm font-medium text-muted-foreground">Birth</dt>
+                    <dt className="text-sm font-medium text-muted-foreground">{t('Birth')}</dt>
                     <dd className="mt-1 text-base">
                       {profileDate(person.profile?.birth?.date, birthYear)}
                     </dd>
@@ -414,7 +415,7 @@ export default function PersonPage({ params }: PersonPageProps) {
                 )}
                 {hasProfileEvent(person.profile?.death) && (
                   <div className="border-b pb-4">
-                    <dt className="text-sm font-medium text-muted-foreground">Death</dt>
+                    <dt className="text-sm font-medium text-muted-foreground">{t('Death')}</dt>
                     <dd className="mt-1 text-base">
                       {profileDate(person.profile?.death?.date, deathYear)}
                     </dd>
@@ -430,7 +431,7 @@ export default function PersonPage({ params }: PersonPageProps) {
                   </div>
                 )}
                 {!hasProfileEvent(person.profile?.birth) && !hasProfileEvent(person.profile?.death) && (
-                  <p className="text-sm text-muted-foreground">No events recorded</p>
+                  <p className="text-sm text-muted-foreground">{t('No events recorded')}</p>
                 )}
               </div>
             </CardContent>
@@ -445,7 +446,7 @@ export default function PersonPage({ params }: PersonPageProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Parents
+                  {t('Parents')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -462,7 +463,7 @@ export default function PersonPage({ params }: PersonPageProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Spouses & Children
+                  {t('Spouses & Children')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -484,11 +485,11 @@ export default function PersonPage({ params }: PersonPageProps) {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
-                    Family Relationships
+                    {t('Family Relationships')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground">No family relationships recorded</p>
+                  <p className="text-sm text-muted-foreground">{t('No family relationships recorded')}</p>
                 </CardContent>
               </Card>
             )}
@@ -500,7 +501,7 @@ export default function PersonPage({ params }: PersonPageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5" />
-                Media Gallery ({person.media_list?.length || 0})
+                {t('Media Gallery ({n})', { n: person.media_list?.length || 0 })}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -511,7 +512,7 @@ export default function PersonPage({ params }: PersonPageProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No media attached</p>
+                <p className="text-sm text-muted-foreground">{t('No media attached')}</p>
               )}
             </CardContent>
           </Card>

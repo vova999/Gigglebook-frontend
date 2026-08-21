@@ -29,6 +29,7 @@ import { EVENT_TYPES } from '@/lib/api/events'
 import { createdHandle } from '@/lib/api/gramps-write'
 import { lunarStatedDate } from '@/lib/dates/fuzzy-date'
 import { lunarDateAttribute } from '@/lib/dates/lunar-attribute'
+import { t } from '@/lib/i18n'
 
 const newEventSchema = z.object({
   type: z.string().min(1, 'Event type is required'),
@@ -85,60 +86,60 @@ export default function NewEventPage() {
           <Button variant="ghost" size="sm" asChild>
             <Link href="/events">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Events
+              {t('Back to Events')}
             </Link>
           </Button>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Add New Event</h1>
-        <p className="text-muted-foreground">Create a new event in your family tree</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Add New Event')}</h1>
+        <p className="text-muted-foreground">{t('Create a new event in your family tree')}</p>
       </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Event Information</CardTitle>
+            <CardTitle>{t('Event Information')}</CardTitle>
             <CardDescription>
-              Enter the details for this event. You can add more information later.
+              {t('Enter the details for this event. You can add more information later.')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Event Type */}
             <div className="space-y-2">
               <Label htmlFor="type">
-                Event Type <span className="text-destructive">*</span>
+                {t('Event Type')} <span className="text-destructive">*</span>
               </Label>
               <Select value={eventType} onValueChange={(value) => setValue('type', value)}>
                 <SelectTrigger id="type">
-                  <SelectValue placeholder="Select event type" />
+                  <SelectValue placeholder={t('Select event type')} />
                 </SelectTrigger>
                 <SelectContent>
                   {EVENT_TYPES.map((type) => (
                     <SelectItem key={type} value={type}>
-                      {type}
+                      {t(type)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.type && <p className="text-sm text-destructive">{errors.type.message}</p>}
+              {errors.type && <p className="text-sm text-destructive">{t(errors.type.message ?? '')}</p>}
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">{t('Description')}</Label>
               <Input
                 id="description"
-                placeholder="Brief description of the event"
+                placeholder={t('Brief description of the event')}
                 {...register('description')}
               />
               {errors.description && (
-                <p className="text-sm text-destructive">{errors.description.message}</p>
+                <p className="text-sm text-destructive">{t(errors.description.message ?? '')}</p>
               )}
             </div>
 
             {/* Date — solar or lunar (âm lịch), fuzzy parts allowed */}
             <div className="space-y-2">
-              <Label>Date</Label>
+              <Label>{t('Date')}</Label>
               <FuzzyDateField
                 idPrefix="new-event"
                 value={date}
@@ -150,10 +151,10 @@ export default function NewEventPage() {
             {/* Actions */}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" asChild>
-                <Link href="/events">Cancel</Link>
+                <Link href="/events">{t('Cancel')}</Link>
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Creating...' : 'Create Event'}
+                {isSubmitting ? t('Creating...') : t('Create Event')}
               </Button>
             </div>
           </CardContent>

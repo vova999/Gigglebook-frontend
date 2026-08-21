@@ -14,6 +14,7 @@ import { PersonSelector } from '@/components/forms/person-selector'
 import { UpdateFamilySchema } from '@/lib/schemas/family'
 import { useFamily, useUpdateFamily, useDeleteFamily } from '@/hooks/use-families'
 import type { z } from 'zod'
+import { t } from '@/lib/i18n'
 
 type FamilyFormData = z.infer<typeof UpdateFamilySchema>
 
@@ -61,7 +62,7 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="text-muted-foreground">Loading family...</p>
+          <p className="text-muted-foreground">{t('Loading family...')}</p>
         </div>
       </div>
     )
@@ -72,14 +73,14 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Family not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Family not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            {error ? 'Failed to load family data.' : 'This family does not exist.'}
+            {error ? t('Failed to load family data.') : t('This family does not exist.')}
           </p>
           <Button asChild>
             <Link href="/families">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Families
+              {t('Back to Families')}
             </Link>
           </Button>
         </div>
@@ -98,7 +99,7 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
   }
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this family? This action cannot be undone.')) {
+    if (!confirm(t('Are you sure you want to delete this family? This action cannot be undone.'))) {
       return
     }
 
@@ -120,11 +121,11 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
             <Button variant="ghost" size="sm" asChild>
               <Link href={`/families/${handle}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Cancel
+                {t('Cancel')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Family</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Edit Family')}</h1>
           <Badge variant="outline" className="font-mono">
             {family.gramps_id}
           </Badge>
@@ -136,7 +137,7 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
           disabled={deleteFamily.isPending || updateFamily.isPending}
         >
           <Trash2 className="mr-2 h-4 w-4" />
-          Delete
+          {t('Delete')}
         </Button>
       </div>
 
@@ -144,13 +145,13 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Family Information</CardTitle>
+            <CardTitle>{t('Family Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid gap-6 sm:grid-cols-2">
               {/* Father */}
               <div className="space-y-2">
-                <Label htmlFor="father_handle">Father</Label>
+                <Label htmlFor="father_handle">{t('Father')}</Label>
                 <Controller
                   name="father_handle"
                   control={control}
@@ -158,19 +159,19 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
                     <PersonSelector
                       value={field.value}
                       onChange={field.onChange}
-                      placeholder="Select father"
+                      placeholder={t('Select father')}
                       disabled={updateFamily.isPending}
                     />
                   )}
                 />
                 {errors.father_handle && (
-                  <p className="text-sm text-destructive">{errors.father_handle.message}</p>
+                  <p className="text-sm text-destructive">{t(errors.father_handle.message ?? '')}</p>
                 )}
               </div>
 
               {/* Mother */}
               <div className="space-y-2">
-                <Label htmlFor="mother_handle">Mother</Label>
+                <Label htmlFor="mother_handle">{t('Mother')}</Label>
                 <Controller
                   name="mother_handle"
                   control={control}
@@ -178,13 +179,13 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
                     <PersonSelector
                       value={field.value}
                       onChange={field.onChange}
-                      placeholder="Select mother"
+                      placeholder={t('Select mother')}
                       disabled={updateFamily.isPending}
                     />
                   )}
                 />
                 {errors.mother_handle && (
-                  <p className="text-sm text-destructive">{errors.mother_handle.message}</p>
+                  <p className="text-sm text-destructive">{t(errors.mother_handle.message ?? '')}</p>
                 )}
               </div>
             </div>
@@ -192,7 +193,7 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
             {/* Actions */}
             <div className="flex items-center justify-between border-t pt-6">
               <Button variant="outline" asChild disabled={updateFamily.isPending}>
-                <Link href={`/families/${handle}`}>Cancel</Link>
+                <Link href={`/families/${handle}`}>{t('Cancel')}</Link>
               </Button>
               <Button type="submit" disabled={updateFamily.isPending || !isDirty}>
                 {updateFamily.isPending ? (
@@ -216,12 +217,12 @@ export default function EditFamilyPage({ params }: EditFamilyPageProps) {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       />
                     </svg>
-                    Saving...
+                    {t('Saving...')}
                   </>
                 ) : (
                   <>
                     <Save className="mr-2 h-4 w-4" />
-                    Save Changes
+                    {t('Save Changes')}
                   </>
                 )}
               </Button>

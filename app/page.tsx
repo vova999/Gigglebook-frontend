@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
+import { t } from '@/lib/i18n'
 
 export default function HomePage() {
   const { isAuthenticated, isLoading } = useAuth()
@@ -51,15 +52,12 @@ export default function HomePage() {
         </h1>
 
         <p className="mb-8 text-xl text-muted-foreground">
-          Research & organize your family tree together
+          {t('Research & organize your family tree together')}
         </p>
 
         <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:justify-center">
           <Button asChild size="lg" className="text-base">
-            <Link href="/login">Get Started</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg" className="text-base">
-            <Link href="/register">Create Account</Link>
+            <Link href="/login">{t('Get Started')}</Link>
           </Button>
         </div>
 
@@ -80,9 +78,9 @@ export default function HomePage() {
                 />
               </svg>
             </div>
-            <h3 className="mb-2 font-semibold">Secure & Private</h3>
+            <h3 className="mb-2 font-semibold">{t('Secure & Private')}</h3>
             <p className="text-sm text-muted-foreground">
-              Your family data stays safe with enterprise-grade security
+              {t('Your family data stays safe with enterprise-grade security')}
             </p>
           </div>
 
@@ -102,9 +100,9 @@ export default function HomePage() {
                 />
               </svg>
             </div>
-            <h3 className="mb-2 font-semibold">Collaborate</h3>
+            <h3 className="mb-2 font-semibold">{t('Collaborate')}</h3>
             <p className="text-sm text-muted-foreground">
-              Work together with family members in real-time
+              {t('Work together with family members in real-time')}
             </p>
           </div>
 
@@ -124,15 +122,15 @@ export default function HomePage() {
                 />
               </svg>
             </div>
-            <h3 className="mb-2 font-semibold">Visualize</h3>
+            <h3 className="mb-2 font-semibold">{t('Visualize')}</h3>
             <p className="text-sm text-muted-foreground">
-              Beautiful charts, maps, and timelines for your family history
+              {t('Beautiful charts, maps, and timelines for your family history')}
             </p>
           </div>
         </div>
 
         <div className="mt-16 text-sm text-muted-foreground">
-          <p>Powered by Next.js 15, React 18, TypeScript, and shadcn/ui</p>
+          <p>{t('Powered by Next.js 15, React 18, TypeScript, and shadcn/ui')}</p>
         </div>
       </div>
     </div>

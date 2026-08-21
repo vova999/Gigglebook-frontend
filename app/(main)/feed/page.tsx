@@ -12,6 +12,7 @@ import { useMyName } from '@/hooks/use-user'
 import { givenName } from '@/lib/home/greeting'
 import { SectionMark } from '@/components/home/primitives'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
+import { t } from '@/lib/i18n'
 
 export default function FeedPage() {
   const feed = useMergedFeed('all')
@@ -22,11 +23,11 @@ export default function FeedPage() {
     <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
       <div style={{ maxWidth: 680, margin: '0 auto' }}>
         <div style={{ marginBottom: 8 }}>
-          <SectionMark>{feed.multiHouse ? 'The feed · all your families' : 'The feed'}</SectionMark>
+          <SectionMark>{feed.multiHouse ? t('The feed · all your families') : t('The feed')}</SectionMark>
         </div>
 
         <h1 className="vf-display" style={{ fontSize: 40, margin: '0 0 20px' }}>
-          The week, and the weeks before.
+          {t('The week, and the weeks before.')}
         </h1>
 
         <ComposeBar givenName={myName ? givenName(myName) : undefined} />
@@ -43,7 +44,10 @@ export default function FeedPage() {
               padding: '6px 0 10px',
             }}
           >
-            · {house.label} could not be reached — its memories are missing here
+            ·{' '}
+            {t('{family} could not be reached — its memories are missing here', {
+              family: house.label,
+            })}
           </div>
         ))}
 
@@ -57,7 +61,7 @@ export default function FeedPage() {
                 color: 'var(--vf-fg-3)',
               }}
             >
-              Gathering the week…
+              {t('Gathering the week…')}
             </div>
           ) : posts.length === 0 ? (
             <div
@@ -68,7 +72,7 @@ export default function FeedPage() {
                 color: 'var(--vf-fg-3)',
               }}
             >
-              Nothing here yet. Be the first to write something down.
+              {t('Nothing here yet. Be the first to write something down.')}
             </div>
           ) : (
             posts.map((post) => <MemoryCard key={`${post.houseId}:${post.id}`} post={post} />)

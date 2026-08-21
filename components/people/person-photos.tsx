@@ -38,6 +38,7 @@ import {
 } from '@/lib/people/edit-lists'
 import { useUpdatePerson } from '@/hooks/use-people'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export function PersonPhotos({
   person,
@@ -86,7 +87,7 @@ export function PersonPhotos({
       const media = await mediaApi.uploadMedia(file)
       queryClient.invalidateQueries({ queryKey: ['media'] })
       await putPerson(withMediaRefAdded(person, media.handle))
-    }, 'Could not upload the photo.')
+    }, t('Could not upload the photo.'))
 
   const attach = () =>
     run(async () => {
@@ -94,18 +95,18 @@ export function PersonPhotos({
       await putPerson(withMediaRefAdded(person, attachHandle))
       setAttaching(false)
       setAttachHandle(undefined)
-    }, 'Could not attach the photo.')
+    }, t('Could not attach the photo.'))
 
   const setPortrait = (handle: string) =>
-    run(() => putPerson(withPortrait(person, handle)), 'Could not set the portrait.')
+    run(() => putPerson(withPortrait(person, handle)), t('Could not set the portrait.'))
 
   const detach = (handle: string) =>
-    run(() => putPerson(withMediaRefRemoved(person, handle)), 'Could not remove the photo.')
+    run(() => putPerson(withMediaRefRemoved(person, handle)), t('Could not remove the photo.'))
 
   return (
     <div className="space-y-5">
       {refs.length === 0 && (
-        <p className="text-sm text-muted-foreground">No photos attached yet.</p>
+        <p className="text-sm text-muted-foreground">{t('No photos attached yet.')}</p>
       )}
 
       {refs.length > 0 && (
@@ -123,7 +124,7 @@ export function PersonPhotos({
               />
               {index === 0 && (
                 <Badge className="absolute left-1.5 top-1.5" variant="secondary">
-                  Portrait
+                  {t('Portrait')}
                 </Badge>
               )}
               <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
@@ -135,7 +136,7 @@ export function PersonPhotos({
                     className="h-7 px-2"
                     onClick={() => setPortrait(ref.ref)}
                     disabled={disabled}
-                    title="Set as portrait"
+                    title={t('Set as portrait')}
                   >
                     <Star className="h-3.5 w-3.5" />
                   </Button>
@@ -147,7 +148,7 @@ export function PersonPhotos({
                   className="h-7 px-2"
                   onClick={() => detach(ref.ref)}
                   disabled={disabled}
-                  title="Remove from this person (the photo itself stays in the tree)"
+                  title={t('Remove from this person (the photo itself stays in the tree)')}
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>
@@ -167,8 +168,7 @@ export function PersonPhotos({
       {attaching && (
         <div className="space-y-3 rounded-md border bg-muted/30 p-3">
           <p className="text-sm text-muted-foreground">
-            The same photo can sit on several records — a wedding picture belongs to both
-            spouses.
+            {t('The same photo can sit on several records — a wedding picture belongs to both spouses.')}
           </p>
           <MediaSelector
             value={attachHandle}
@@ -188,11 +188,11 @@ export function PersonPhotos({
               }}
               disabled={busy}
             >
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="button" size="sm" onClick={attach} disabled={busy || !attachHandle}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Attach
+              {t('Attach')}
             </Button>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function PersonPhotos({
           disabled={disabled || attaching}
         >
           <Link2 className="mr-2 h-4 w-4" />
-          Attach existing
+          {t('Attach existing')}
         </Button>
         <Button
           type="button"
@@ -219,7 +219,7 @@ export function PersonPhotos({
           ) : (
             <ImagePlus className="mr-2 h-4 w-4" />
           )}
-          Upload photo
+          {t('Upload photo')}
         </Button>
         <input
           ref={fileInput}

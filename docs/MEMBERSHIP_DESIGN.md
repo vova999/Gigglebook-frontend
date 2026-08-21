@@ -64,8 +64,12 @@ legacy; "sign in once per house" becomes "sign in once, period".
 | `POST /v1/me/memberships/{id}/session` | identity | fresh house token pair (device restore / re-entry) |
 | `POST /v1/invites` | gramps w/ `EditOtherUser` | admin creates an invite link for their tree |
 | `GET /v1/invites/{id}` | open | preview: family label, role — the accept page before login |
-| `POST /v1/invites/{id}/accept` | identity | provision shadow user, create membership, return house tokens |
+| `POST /v1/invites/{id}/accept` | identity | provision shadow user, create membership, return house tokens; body `{asPerson:false}` declines a targeted invite's recognition |
 | `DELETE /v1/invites/{id}` | gramps w/ `EditOtherUser` | revoke |
+| `GET /v1/invites` | gramps w/ `EditOtherUser` | the keeper's ledger — every link minted for the tree |
+| `GET /v1/members` | gramps (any member) | who is in this family; keepers also see emails |
+| `DELETE /v1/members/{id}` | gramps w/ `EditOtherUser` | remove a member: shadow user deleted, membership gone |
+| `DELETE /v1/me/memberships/{id}` | identity | leave a family (refused for its last keeper) |
 
 Invite authority is proved by the **Gramps token** (its `permissions` claim
 contains `EditOtherUser` for tree owners) — an invite can only be minted by
@@ -90,10 +94,28 @@ would turn this into a per-server credential registry.
 ## 7. Failure & abuse notes
 
 - Invite links are bearer capabilities: unguessable UUIDs, revocable,
-  optional expiry. Treat like a group invite link — anyone with the link
-  and a VietFam account can join until revoked.
+  optional expiry. The invite dialog defaults new links to a 30-day life;
+  "until revoked" is an explicit choice. Keepers see and revoke every open
+  link from the same dialog.
 - Accepting twice is idempotent (existing membership → fresh session).
-- Removing a member (later phase): delete membership + disable shadow user.
+  Keepers get a `joined` notification for each fresh membership.
+- Removing a member (implemented): the shadow Gramps user is deleted first
+  (no new sessions can be minted even if the membership delete is retried),
+  then the membership row. Profiles and posts stay — leaving a group
+  doesn't unsay what you said in it. Members can leave on their own; the
+  last keeper cannot (a family must never lose its only owner).
+- Open-door throttles (in-process sliding windows, per app instance):
+  login counts *failures* only (8/10min per email, 30/10min per address),
+  register 5/hour per address, reset-burn 10/10min per address. Founding
+  is capped at `MAX_FOUNDED_FAMILIES` (default 10) trees per account —
+  trees are irreversible, so they cannot be mintable without bound.
+- Recovery corners the keeper path can't reach (the family's only keeper;
+  an account with no memberships): the operator runs
+  `python -m scripts.mint_reset --email …` inside the social container.
+- Trust note, on purpose: a keeper of ANY family you belong to can mint a
+  reset for your whole account. Recovery authority is family authority —
+  the people who could re-invite you are the people who can help you back
+  in. Join families whose keepers you trust.
 - If upstream ever ships native one-user-many-trees: swap shadow
   provisioning for real token issuance; invites, memberships, and all UI
   stay identical.

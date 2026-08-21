@@ -46,6 +46,7 @@ import {
 } from '@/lib/tree/add-relative'
 import { FEMALE, MALE, UNKNOWN, type GenderCode } from '@/lib/people/gender'
 import type { PersonNode } from '@/components/charts/base/types'
+import { t } from '@/lib/i18n'
 
 export interface AddRelativeRequest {
   anchor: PersonNode
@@ -125,11 +126,11 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
   const submit = async (openEditor: boolean) => {
     if (saving) return
     if (!given.trim() && !surname.trim()) {
-      setError('Please give them a name.')
+      setError(t('Please give them a name.'))
       return
     }
     if (mustChooseFamily && !familyHandle) {
-      setError('Please choose which family this child belongs to.')
+      setError(t('Please choose which family this child belongs to.'))
       return
     }
     setSaving(true)
@@ -147,9 +148,9 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
       onOpenChange(false)
     } catch (err) {
       if (err instanceof AmbiguousFamilyError) {
-        setError('Please choose which family this child belongs to.')
+        setError(t('Please choose which family this child belongs to.'))
       } else {
-        setError(err instanceof Error ? err.message : 'Could not add this person.')
+        setError(err instanceof Error ? err.message : t('Could not add this person.'))
       }
       setSaving(false)
     }
@@ -165,8 +166,14 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
           <DialogTitle>{relativeLabel(kind)}</DialogTitle>
           <DialogDescription>
             {kind === 'partner'
-              ? `A ${relativeKin(kind)} of ${anchorName} — wife, husband, or the person they share a life with.`
-              : `The ${relativeKin(kind)} of ${anchorName}. A name is enough — record what else is known, or add it later.`}
+              ? t('A {kin} of {name} — wife, husband, or the person they share a life with.', {
+                  kin: relativeKin(kind),
+                  name: anchorName,
+                })
+              : t(
+                  'The {kin} of {name}. A name is enough — record what else is known, or add it later.',
+                  { kin: relativeKin(kind), name: anchorName }
+                )}
           </DialogDescription>
         </DialogHeader>
 
@@ -179,39 +186,39 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
         >
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="add-surname">Surname</Label>
+              <Label htmlFor="add-surname">{t('Surname')}</Label>
               <Input
                 id="add-surname"
                 value={surname}
                 onChange={(e) => setSurname(e.target.value)}
-                placeholder="Nguyễn"
+                placeholder={t('Nguyễn')}
                 autoComplete="off"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-given">Given name</Label>
+              <Label htmlFor="add-given">{t('Given name')}</Label>
               <Input
                 id="add-given"
                 value={given}
                 onChange={(e) => setGiven(e.target.value)}
-                placeholder="Ngọc Tú"
+                placeholder={t('Ngọc Tú')}
                 autoComplete="off"
                 autoFocus
               />
             </div>
             <div className={showGender ? 'space-y-2' : 'col-span-2 space-y-2'}>
-              <Label htmlFor="add-nickname">Nickname</Label>
+              <Label htmlFor="add-nickname">{t('Nickname')}</Label>
               <Input
                 id="add-nickname"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Bé Tư"
+                placeholder={t('Bé Tư')}
                 autoComplete="off"
               />
             </div>
             {showGender && (
               <div className="space-y-2">
-                <Label>Gender</Label>
+                <Label>{t('Gender')}</Label>
                 <div className="flex gap-2">
                   {([MALE, FEMALE, UNKNOWN] as GenderCode[]).map((code) => (
                     <button
@@ -224,7 +231,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
                           : 'border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                       }`}
                     >
-                      {code === MALE ? 'Male' : code === FEMALE ? 'Female' : 'Unknown'}
+                      {code === MALE ? t('Male') : code === FEMALE ? t('Female') : t('Unknown')}
                     </button>
                   ))}
                 </div>
@@ -233,7 +240,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
           </div>
 
           <div className="space-y-2 border-t pt-4">
-            <Label>Birth</Label>
+            <Label>{t('Birth')}</Label>
             <FuzzyDateField
               idPrefix="add-birth"
               value={birthDate}
@@ -244,7 +251,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
               value={birthPlace}
               onChange={setBirthPlace}
               disabled={saving}
-              placeholder="Where were they born?"
+              placeholder={t('Where were they born?')}
               // A new place named in the death field is offered for reuse.
               pendingNew={deceased && deathPlace?.kind === 'new' ? [deathPlace.name] : undefined}
             />
@@ -257,7 +264,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
                 onCheckedChange={(checked) => setDeceased(checked === true)}
                 disabled={saving}
               />
-              They have passed away
+              {t('They have passed away')}
             </label>
             {deceased && (
               <div className="space-y-3 pl-6">
@@ -271,7 +278,7 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
                   value={deathPlace}
                   onChange={setDeathPlace}
                   disabled={saving}
-                  placeholder="Where did they pass away?"
+                  placeholder={t('Where did they pass away?')}
                   pendingNew={birthPlace?.kind === 'new' ? [birthPlace.name] : undefined}
                 />
               </div>
@@ -280,10 +287,12 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
 
           {mustChooseFamily && (
             <div className="space-y-2 border-t pt-4">
-              <Label>Which family?</Label>
+              <Label>{t('Which family?')}</Label>
               <p className="text-xs text-neutral-500">
-                {anchorName} has more than one family on record, so we can&apos;t tell which one
-                this child belongs to.
+                {t(
+                  "{name} has more than one family on record, so we can't tell which one this child belongs to.",
+                  { name: anchorName }
+                )}
               </p>
               <div className="space-y-1.5">
                 {families.map((family, index) => {
@@ -303,14 +312,18 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
                       }`}
                     >
                       <span className="font-medium">
-                        {partner ? `with ${partner}` : `Family ${index + 1}`}
+                        {partner
+                          ? t('with {name}', { name: partner })
+                          : t('Family {n}', { n: index + 1 })}
                       </span>
                       <span className="ml-2 text-neutral-500">
-                        {!partner && otherHandle ? 'partner not loaded · ' : ''}
-                        {!otherHandle ? 'no partner recorded · ' : ''}
+                        {!partner && otherHandle ? t('partner not loaded · ') : ''}
+                        {!otherHandle ? t('no partner recorded · ') : ''}
                         {family.children.length === 0
-                          ? 'no children yet'
-                          : `${family.children.length} child${family.children.length === 1 ? '' : 'ren'}`}
+                          ? t('no children yet')
+                          : family.children.length === 1
+                            ? t('1 child')
+                            : t('{n} children', { n: family.children.length })}
                       </span>
                     </button>
                   )
@@ -333,14 +346,14 @@ export function AddRelativeDialog({ request, onOpenChange, onAdded }: AddRelativ
               onClick={() => onOpenChange(false)}
               disabled={saving}
             >
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="button" variant="outline" onClick={() => submit(true)} disabled={saving}>
-              Add &amp; open full profile
+              {t('Add & open full profile')}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {saving ? 'Adding…' : 'Add to the tree'}
+              {saving ? t('Adding…') : t('Add to the tree')}
             </Button>
           </div>
         </form>

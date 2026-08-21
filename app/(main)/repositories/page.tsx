@@ -18,6 +18,7 @@ import { usePermission } from '@/contexts/auth-context'
 import { useRepositories } from '@/hooks/use-repositories'
 import { getRepositoryIcon, getRepositoryLabel, REPOSITORY_TYPES } from '@/lib/api/repositories'
 import type { Repository } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export default function RepositoriesPage() {
   const router = useRouter()
@@ -48,14 +49,14 @@ export default function RepositoriesPage() {
   const columns: Column<Repository>[] = [
     {
       key: 'gramps_id',
-      title: 'ID',
+      title: t('ID'),
       render: (repository) => (
         <span className="font-mono text-sm text-muted-foreground">{repository.gramps_id}</span>
       ),
     },
     {
       key: 'name',
-      title: 'Name',
+      title: t('Name'),
       render: (repository) => (
         <div className="flex items-center gap-2">
           <span className="text-xl">{getRepositoryIcon(repository.type)}</span>
@@ -65,9 +66,9 @@ export default function RepositoriesPage() {
     },
     {
       key: 'type',
-      title: 'Type',
+      title: t('Type'),
       render: (repository) => (
-        <span className="text-sm text-muted-foreground">{repository.type || '-'}</span>
+        <span className="text-sm text-muted-foreground">{repository.type ? t(repository.type) : '-'}</span>
       ),
     },
   ]
@@ -81,17 +82,18 @@ export default function RepositoriesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Repositories</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Repositories')}</h1>
           <p className="text-muted-foreground">
-            {filteredRepositories.length}{' '}
-            {filteredRepositories.length === 1 ? 'repository' : 'repositories'} in your collection
+            {filteredRepositories.length === 1
+              ? t('1 repository in your collection')
+              : t('{n} repositories in your collection', { n: filteredRepositories.length })}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/repositories/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Repository
+              {t('Add Repository')}
             </Link>
           </Button>
         )}
@@ -102,7 +104,7 @@ export default function RepositoriesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by name, type, or ID..."
+            placeholder={t('Search by name, type, or ID...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -110,13 +112,13 @@ export default function RepositoriesPage() {
         </div>
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-full sm:w-[200px]">
-            <SelectValue placeholder="Filter by type" />
+            <SelectValue placeholder={t('Filter by type')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
+            <SelectItem value="all">{t('All Types')}</SelectItem>
             {REPOSITORY_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
-                {getRepositoryIcon(type)} {type}
+                {getRepositoryIcon(type)} {t(type)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -128,7 +130,7 @@ export default function RepositoriesPage() {
         columns={columns}
         data={filteredRepositories}
         isLoading={isLoading}
-        emptyMessage="No repositories found. Add your first repository to get started!"
+        emptyMessage={t('No repositories found. Add your first repository to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

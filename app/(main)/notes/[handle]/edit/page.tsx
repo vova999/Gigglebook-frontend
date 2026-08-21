@@ -23,6 +23,7 @@ import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { NoteFormSchema, type NoteForm, NoteTypeSchema } from '@/lib/schemas/note'
 import { getNoteIcon } from '@/lib/api/notes'
 import type { Note } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 /**
  * The types to offer for a note that currently has `current`.
@@ -50,7 +51,7 @@ export default function EditNotePage({ params }: EditNotePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading note...</p>
+          <p className="text-muted-foreground">{t('Loading note...')}</p>
         </div>
       </div>
     )
@@ -60,14 +61,14 @@ export default function EditNotePage({ params }: EditNotePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Note not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Note not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            The note you're trying to edit doesn't exist.
+            {t("The note you're trying to edit doesn't exist.")}
           </p>
           <Button asChild>
             <Link href="/notes">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Notes
+              {t('Back to Notes')}
             </Link>
           </Button>
         </div>
@@ -136,11 +137,11 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
             <Button variant="ghost" size="sm" asChild>
               <Link href={`/notes/${handle}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Note
+                {t('Back to Note')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Note</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Edit Note')}</h1>
           <p className="text-muted-foreground">{note.gramps_id}</p>
         </div>
       </div>
@@ -149,12 +150,12 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Note Information</CardTitle>
+            <CardTitle>{t('Note Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Type</Label>
+              <Label htmlFor="type">{t('Type')}</Label>
               {/* `Controller`, not `watch` + `setValue`: a controlled Select is
                   driven by the value React hands it, so it needs the field
                   registered rather than read. */}
@@ -171,7 +172,7 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
                         <SelectItem key={type} value={type}>
                           <div className="flex items-center gap-2">
                             <span>{getNoteIcon(type)}</span>
-                            <span>{type}</span>
+                            <span>{t(type)}</span>
                           </div>
                         </SelectItem>
                       ))}
@@ -180,13 +181,13 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
                 )}
               />
               {errors.type && (
-                <p className="text-sm text-destructive">{errors.type.message}</p>
+                <p className="text-sm text-destructive">{t(errors.type.message ?? '')}</p>
               )}
             </div>
 
             {/* Format */}
             <div className="space-y-2">
-              <Label htmlFor="format">Format</Label>
+              <Label htmlFor="format">{t('Format')}</Label>
               <Controller
                 control={control}
                 name="format"
@@ -196,32 +197,32 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="plain">Plain Text</SelectItem>
-                      <SelectItem value="styled">Styled Text (Gramps)</SelectItem>
+                      <SelectItem value="plain">{t('Plain Text')}</SelectItem>
+                      <SelectItem value="styled">{t('Styled Text (Gramps)')}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
               />
               {errors.format && (
-                <p className="text-sm text-destructive">{errors.format.message}</p>
+                <p className="text-sm text-destructive">{t(errors.format.message ?? '')}</p>
               )}
             </div>
 
             {/* Text */}
             <div className="space-y-2">
               <Label htmlFor="text">
-                Note Text <span className="text-destructive">*</span>
+                {t('Note Text')} <span className="text-destructive">*</span>
               </Label>
               <Textarea
                 id="text"
-                placeholder="Enter your note text..."
+                placeholder={t('Enter your note text...')}
                 rows={12}
                 {...register('text')}
                 aria-invalid={!!errors.text}
                 className="font-mono"
               />
               {errors.text && (
-                <p className="text-sm text-destructive">{errors.text.message}</p>
+                <p className="text-sm text-destructive">{t(errors.text.message ?? '')}</p>
               )}
             </div>
 
@@ -236,7 +237,7 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -245,10 +246,10 @@ function EditNoteForm({ note, handle }: { note: Note; handle: string }) {
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href={`/notes/${handle}`}>Cancel</Link>
+            <Link href={`/notes/${handle}`}>{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>

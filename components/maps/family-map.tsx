@@ -13,6 +13,8 @@ import Link from 'next/link'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { MapPlaceInfo } from '@/hooks/use-map-data'
+import { FamilyScopeBar } from '@/components/layout/family-scope'
+import { t } from '@/lib/i18n'
 
 const LIST_CAP = 400
 
@@ -111,12 +113,16 @@ function PlaceRow({
           {place.name}
         </span>
         {!place.coords && (
-          <span style={{ ...MONO_LABEL, color: 'var(--vf-fg-4)', flexShrink: 0 }}>unmapped</span>
+          <span style={{ ...MONO_LABEL, color: 'var(--vf-fg-4)', flexShrink: 0 }}>
+            {t('unmapped')}
+          </span>
         )}
       </div>
       <div style={{ fontSize: 11, color: 'var(--vf-fg-3)', marginTop: 2 }}>
         {place.placeType && <span>{place.placeType} · </span>}
-        {place.events.length} {place.events.length === 1 ? 'event' : 'events'}
+        {place.events.length === 1
+          ? t('1 event')
+          : t('{n} events', { n: place.events.length })}
         {place.living.length > 0 && (
           <span style={{ color: 'var(--jade-700)' }}>
             {' '}
@@ -132,7 +138,7 @@ function PlaceRow({
                 verticalAlign: 'middle',
               }}
             />
-            {place.living.length} living
+            {t('{n} living', { n: place.living.length })}
           </span>
         )}
       </div>
@@ -252,8 +258,14 @@ export function FamilyMap({
           .setHTML(
             `<div style="font-family: Georgia, serif; font-size: 13px; line-height: 1.35;">` +
               `<strong>${place.name.replace(/</g, '&lt;')}</strong><br/>` +
-              `<span style="font-size: 11px; color: #6b5f4e;">${place.events.length} events` +
-              (place.living.length > 0 ? ` · ${place.living.length} living` : '') +
+              `<span style="font-size: 11px; color: #6b5f4e;">${
+                place.events.length === 1
+                  ? t('1 event')
+                  : t('{n} events', { n: place.events.length })
+              }` +
+              (place.living.length > 0
+                ? ` · ${t('{n} living', { n: place.living.length })}`
+                : '') +
               `</span></div>`
           )
           .addTo(map)
@@ -342,7 +354,7 @@ export function FamilyMap({
                   marginBottom: 8,
                 }}
               >
-                ← All places
+                {t('← All places')}
               </button>
               <h2
                 style={{
@@ -370,7 +382,7 @@ export function FamilyMap({
                 </div>
               )}
               <div style={{ ...MONO_LABEL, marginTop: 6 }}>
-                {[selected.placeType, selected.grampsId, !selected.coords && 'no coordinates']
+                {[selected.placeType, selected.grampsId, !selected.coords && t('no coordinates')]
                   .filter(Boolean)
                   .join(' · ')}
               </div>
@@ -385,7 +397,7 @@ export function FamilyMap({
               {selected.living.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
                   <div style={{ ...MONO_LABEL, color: 'var(--jade-700)', marginBottom: 6 }}>
-                    · Living, roots here
+                    {t('· Living, roots here')}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {selected.living.map((person) => (
@@ -416,13 +428,13 @@ export function FamilyMap({
                         marginTop: 6,
                       }}
                     >
-                      Born or married here — the tree records no home addresses yet.
+                      {t('Born or married here — the tree records no home addresses yet.')}
                     </div>
                   )}
                 </div>
               )}
 
-              <div style={{ ...MONO_LABEL, marginBottom: 4 }}>· What happened here</div>
+              <div style={{ ...MONO_LABEL, marginBottom: 4 }}>{t('· What happened here')}</div>
               {selected.events.length === 0 ? (
                 <div
                   style={{
@@ -433,7 +445,7 @@ export function FamilyMap({
                     padding: '6px 0',
                   }}
                 >
-                  No recorded events at this place.
+                  {t('No recorded events at this place.')}
                 </div>
               ) : (
                 selected.events.map((event) => (
@@ -454,7 +466,7 @@ export function FamilyMap({
                       </span>
                       <span style={{ fontSize: 12.5, color: 'var(--vf-fg-2)', minWidth: 0 }}>
                         <span style={{ fontWeight: 500, color: 'var(--vf-fg-1)' }}>
-                          {event.type}
+                          {t(event.type)}
                         </span>
                         {event.people.length > 0 && (
                           <>
@@ -486,26 +498,42 @@ export function FamilyMap({
           /* ─ places list ─ */
           <>
             <div style={{ padding: '14px 16px 10px', borderBottom: '1px solid var(--vf-border)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <h2
-                  style={{
-                    fontFamily: 'var(--vf-font-display)',
-                    fontWeight: 500,
-                    fontSize: 19,
-                    color: 'var(--vf-fg-1)',
-                    margin: 0,
-                  }}
-                >
-                  Places
-                </h2>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '4px 10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <h2
+                    style={{
+                      fontFamily: 'var(--vf-font-display)',
+                      fontWeight: 500,
+                      fontSize: 19,
+                      color: 'var(--vf-fg-1)',
+                      margin: 0,
+                    }}
+                  >
+                    {t('Places')}
+                  </h2>
+                  {/* Which family's places — the map is full-bleed, so the
+                      selector every scoped page carries lives in this panel. */}
+                  <FamilyScopeBar inline />
+                </div>
                 <span style={MONO_LABEL}>
-                  {totals.mapped} of {totals.places} mapped
+                  {t('{mapped} of {total} mapped', {
+                    mapped: totals.mapped,
+                    total: totals.places,
+                  })}
                 </span>
               </div>
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Find a place…"
+                placeholder={t('Find a place…')}
                 style={{
                   width: '100%',
                   marginTop: 10,
@@ -531,7 +559,7 @@ export function FamilyMap({
                     padding: '14px 2px',
                   }}
                 >
-                  Reading the record…
+                  {t('Reading the record…')}
                 </div>
               ) : filtered.length === 0 ? (
                 <div
@@ -543,7 +571,7 @@ export function FamilyMap({
                     padding: '14px 2px',
                   }}
                 >
-                  No places match “{search}”.
+                  {t('No places match “{query}”.', { query: search })}
                 </div>
               ) : (
                 <>
@@ -552,7 +580,7 @@ export function FamilyMap({
                   ))}
                   {filtered.length > LIST_CAP && (
                     <div style={{ ...MONO_LABEL, padding: '10px 2px' }}>
-                      +{filtered.length - LIST_CAP} more — refine the search
+                      +{filtered.length - LIST_CAP} {t('more — refine the search')}
                     </div>
                   )}
                 </>
@@ -591,7 +619,7 @@ export function FamilyMap({
               marginRight: 6,
             }}
           />
-          living family have roots here
+          {t('living family have roots here')}
         </span>
         <span>
           <span
@@ -604,7 +632,7 @@ export function FamilyMap({
               marginRight: 6,
             }}
           />
-          lives in the record · size = events
+          {t('lives in the record · size = events')}
         </span>
       </div>
     </div>

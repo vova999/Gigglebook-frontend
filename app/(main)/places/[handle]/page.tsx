@@ -35,6 +35,7 @@ import { NotesManager } from '@/components/entity/notes-manager'
 import { MediaManager } from '@/components/entity/media-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
 import { URLsManager } from '@/components/entity/urls-manager'
+import { t } from '@/lib/i18n'
 
 // Dynamically import map component (client-side only)
 const InteractiveMap = dynamic(
@@ -43,7 +44,7 @@ const InteractiveMap = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-[300px] items-center justify-center rounded-lg bg-muted">
-        <p className="text-sm text-muted-foreground">Loading map...</p>
+        <p className="text-sm text-muted-foreground">{t('Loading map...')}</p>
       </div>
     ),
   }
@@ -72,7 +73,7 @@ export default function PlacePage({ params }: PlacePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading place...</p>
+          <p className="text-muted-foreground">{t('Loading place...')}</p>
         </div>
       </div>
     )
@@ -82,12 +83,12 @@ export default function PlacePage({ params }: PlacePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Place not found</h2>
-          <p className="mb-4 text-muted-foreground">The place you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Place not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The place you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/places">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Places
+              {t('Back to Places')}
             </Link>
           </Button>
         </div>
@@ -111,11 +112,11 @@ export default function PlacePage({ params }: PlacePageProps) {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/places">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+                {t('Back')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{name || 'Unnamed Place'}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{name || t('Unnamed Place')}</h1>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="font-mono">
               {place.gramps_id}
@@ -133,7 +134,7 @@ export default function PlacePage({ params }: PlacePageProps) {
             <Button asChild>
               <Link href={`/places/${handle}/edit`}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit
+                {t('Edit')}
               </Link>
             </Button>
           )}
@@ -142,19 +143,19 @@ export default function PlacePage({ params }: PlacePageProps) {
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t('Delete')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Place?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('Delete Place?')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete this place. This action cannot be undone.
+                    {t('This will permanently delete this place. This action cannot be undone.')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                  <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('Delete')}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -172,28 +173,28 @@ export default function PlacePage({ params }: PlacePageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Info className="h-5 w-5" />
-                Place Information
+                {t('Place Information')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="text-base">{name || 'Unnamed Place'}</dd>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Name')}</dt>
+                <dd className="text-base">{name || t('Unnamed Place')}</dd>
               </div>
               {type && (
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Type</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">{t('Type')}</dt>
                   <dd className="text-base">{typeLabel}</dd>
                 </div>
               )}
               {place.code && (
                 <div>
-                  <dt className="text-sm font-medium text-muted-foreground">Code</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">{t('Code')}</dt>
                   <dd className="text-base">{place.code}</dd>
                 </div>
               )}
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Coordinates</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Coordinates')}</dt>
                 <dd className="text-base">{formatCoordinates(place)}</dd>
               </div>
             </CardContent>
@@ -204,7 +205,7 @@ export default function PlacePage({ params }: PlacePageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MapPin className="h-5 w-5" />
-                Location
+                {t('Location')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -226,7 +227,7 @@ export default function PlacePage({ params }: PlacePageProps) {
                 </div>
               ) : (
                 <div className="flex h-[300px] items-center justify-center rounded-lg bg-muted">
-                  <p className="text-sm text-muted-foreground">No coordinates available</p>
+                  <p className="text-sm text-muted-foreground">{t('No coordinates available')}</p>
                 </div>
               )}
             </CardContent>
@@ -236,14 +237,14 @@ export default function PlacePage({ params }: PlacePageProps) {
         {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle>{t('Quick Actions')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" asChild disabled={!hasCoordinates(place)}>
                 <Link href={`/map?place=${handle}`}>
                   <MapPin className="mr-2 h-4 w-4" />
-                  View on Full Map
+                  {t('View on Full Map')}
                 </Link>
               </Button>
             </div>

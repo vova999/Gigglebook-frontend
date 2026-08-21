@@ -9,6 +9,7 @@ import type { ReactionKind, Reply } from '@/types/social'
 import { MemberFace } from './member-face'
 import { PersonNameLink } from './person-name-link'
 import { ReactionRow } from './reaction-row'
+import { kinLabel, whenLabel } from '@/lib/home/social-labels'
 
 export function FeedReply({
   reply,
@@ -49,10 +50,10 @@ export function FeedReply({
               color: 'var(--vf-fg-3)',
             }}
           >
-            {reply.author.kinLabel}
+            {kinLabel(reply.author.kinLabel)}
           </span>
           <span style={{ fontSize: 11, color: 'var(--vf-fg-4)', marginLeft: 'auto' }}>
-            {reply.whenLabel}
+            {whenLabel(reply.createdAt) || reply.whenLabel}
           </span>
         </div>
         <div style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--vf-fg-2)' }}>{reply.body}</div>

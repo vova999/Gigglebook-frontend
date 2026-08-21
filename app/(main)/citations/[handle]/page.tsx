@@ -26,12 +26,13 @@ import { formatGrampsDate } from '@/components/forms/date-picker'
 import { NotesManager } from '@/components/entity/notes-manager'
 import { MediaManager } from '@/components/entity/media-manager'
 import { TagsManager } from '@/components/entity/tags-manager'
+import { t } from '@/lib/i18n'
 
 interface CitationPageProps {
   params: Promise<{ handle: string }>
 }
 
-// Confidence level labels
+// Confidence level labels — English keys, translated where they are shown.
 const CONFIDENCE_LABELS: Record<number, string> = {
   0: 'Very Low',
   1: 'Low',
@@ -62,7 +63,7 @@ export default function CitationPage({ params }: CitationPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading citation...</p>
+          <p className="text-muted-foreground">{t('Loading citation...')}</p>
         </div>
       </div>
     )
@@ -72,12 +73,12 @@ export default function CitationPage({ params }: CitationPageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Citation not found</h2>
-          <p className="mb-4 text-muted-foreground">The citation you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Citation not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The citation you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/citations">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Citations
+              {t('Back to Citations')}
             </Link>
           </Button>
         </div>
@@ -85,7 +86,7 @@ export default function CitationPage({ params }: CitationPageProps) {
     )
   }
 
-  const confidenceLabel = CONFIDENCE_LABELS[citation.confidence ?? 2] || 'Normal'
+  const confidenceLabel = t(CONFIDENCE_LABELS[citation.confidence ?? 2] || 'Normal')
 
   return (
     <div className="space-y-6">
@@ -96,13 +97,13 @@ export default function CitationPage({ params }: CitationPageProps) {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/citations">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+                {t('Back')}
               </Link>
             </Button>
           </div>
           <div className="flex items-center gap-3">
             <Quote className="h-8 w-8 text-muted-foreground" />
-            <h1 className="text-3xl font-bold tracking-tight">Citation</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t('Citation')}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="font-mono">
@@ -116,7 +117,7 @@ export default function CitationPage({ params }: CitationPageProps) {
             <Button asChild>
               <Link href={`/citations/${handle}/edit`}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit
+                {t('Edit')}
               </Link>
             </Button>
           )}
@@ -125,19 +126,19 @@ export default function CitationPage({ params }: CitationPageProps) {
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t('Delete')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Citation?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('Delete Citation?')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete this citation. This action cannot be undone.
+                    {t('This will permanently delete this citation. This action cannot be undone.')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                  <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('Delete')}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -154,23 +155,23 @@ export default function CitationPage({ params }: CitationPageProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Quote className="h-5 w-5" />
-              Citation Information
+              {t('Citation Information')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {citation.page && (
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Page / Location</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Page / Location')}</dt>
                 <dd className="text-base">{citation.page}</dd>
               </div>
             )}
             <div>
-              <dt className="text-sm font-medium text-muted-foreground">Confidence</dt>
+              <dt className="text-sm font-medium text-muted-foreground">{t('Confidence')}</dt>
               <dd className="text-base">{confidenceLabel}</dd>
             </div>
             {citation.date && (
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Date</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Date')}</dt>
                 <dd className="text-base">{formatGrampsDate(citation.date)}</dd>
               </div>
             )}
@@ -182,7 +183,7 @@ export default function CitationPage({ params }: CitationPageProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Book className="h-5 w-5" />
-              Source
+              {t('Source')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -192,17 +193,19 @@ export default function CitationPage({ params }: CitationPageProps) {
                   href={`/sources/${source.handle}`}
                   className="text-lg font-medium text-primary hover:underline"
                 >
-                  {source.title || 'Untitled Source'}
+                  {source.title || t('Untitled Source')}
                 </Link>
                 {source.author && (
-                  <p className="text-sm text-muted-foreground">by {source.author}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('by {author}', { author: source.author })}
+                  </p>
                 )}
                 {source.pubinfo && (
                   <p className="text-sm text-muted-foreground">{source.pubinfo}</p>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Loading source...</p>
+              <p className="text-sm text-muted-foreground">{t('Loading source...')}</p>
             )}
           </CardContent>
         </Card>

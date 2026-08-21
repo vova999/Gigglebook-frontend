@@ -5,6 +5,7 @@
 
 import { apiClient } from './client'
 import type { Family } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 /**
  * Families API endpoints
@@ -122,14 +123,9 @@ export const familiesApi = {
  * Get relationship type label
  */
 export function getRelationshipLabel(relationship?: string): string {
-  const labels: Record<string, string> = {
-    Married: 'Married',
-    Unmarried: 'Unmarried',
-    'Civil Union': 'Civil Union',
-    Unknown: 'Unknown',
-    Other: 'Other',
-  }
-  return labels[relationship || 'Unknown'] || relationship || 'Unknown'
+  // Gramps stores these strings; the dictionary turns the known ones into the
+  // reader's language and leaves a tree's own wording alone.
+  return t(relationship || 'Unknown')
 }
 
 /**

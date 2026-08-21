@@ -3,6 +3,7 @@
 import { Home, ChevronLeft, ChevronRight, Settings, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
+import { t } from '@/lib/i18n'
 
 interface TreeControlsProps {
   onBack: () => void
@@ -30,7 +31,7 @@ export function TreeControls({
         variant="outline"
         size="icon"
         onClick={onHome}
-        title="Go to home person"
+        title={t('Go to home person')}
         className="bg-background"
       >
         <Home className="h-4 w-4" />
@@ -42,7 +43,7 @@ export function TreeControls({
         size="icon"
         onClick={onBack}
         disabled={!canGoBack}
-        title="Go back"
+        title={t('Go back')}
         className="bg-background"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -54,7 +55,7 @@ export function TreeControls({
         size="icon"
         onClick={onForward}
         disabled={!canGoForward}
-        title="Go forward"
+        title={t('Go forward')}
         className="bg-background"
       >
         <ChevronRight className="h-4 w-4" />
@@ -66,7 +67,7 @@ export function TreeControls({
           <Button
             variant="outline"
             size="icon"
-            title="View person details"
+            title={t('View person details')}
             className="bg-background"
           >
             <User className="h-4 w-4" />
@@ -80,7 +81,7 @@ export function TreeControls({
           variant="outline"
           size="icon"
           onClick={onSettings}
-          title="Tree settings"
+          title={t('Tree settings')}
           className="bg-background"
         >
           <Settings className="h-4 w-4" />

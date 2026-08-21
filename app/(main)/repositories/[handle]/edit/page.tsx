@@ -23,6 +23,7 @@ import { grampsUpdatePayload } from '@/lib/api/gramps-write'
 import { RepositoryFormSchema, type RepositoryForm, RepositoryTypeSchema } from '@/lib/schemas/repository'
 import { getRepositoryIcon } from '@/lib/api/repositories'
 import type { Repository } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 /**
  * The types to offer for a repository that currently has `current`.
@@ -49,7 +50,7 @@ export default function EditRepositoryPage({ params }: EditRepositoryPageProps) 
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading repository...</p>
+          <p className="text-muted-foreground">{t('Loading repository...')}</p>
         </div>
       </div>
     )
@@ -59,14 +60,14 @@ export default function EditRepositoryPage({ params }: EditRepositoryPageProps) 
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Repository not found</h2>
+          <h2 className="mb-2 text-2xl font-bold">{t('Repository not found')}</h2>
           <p className="mb-4 text-muted-foreground">
-            The repository you're trying to edit doesn't exist.
+            {t("The repository you're trying to edit doesn't exist.")}
           </p>
           <Button asChild>
             <Link href="/repositories">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Repositories
+              {t('Back to Repositories')}
             </Link>
           </Button>
         </div>
@@ -127,11 +128,11 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
             <Button variant="ghost" size="sm" asChild>
               <Link href={`/repositories/${handle}`}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Repository
+                {t('Back to Repository')}
               </Link>
             </Button>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Repository</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Edit Repository')}</h1>
           <p className="text-muted-foreground">{repository.gramps_id}</p>
         </div>
       </div>
@@ -140,28 +141,28 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
       <form onSubmit={handleSubmit(onSubmit)}>
         <Card>
           <CardHeader>
-            <CardTitle>Repository Information</CardTitle>
+            <CardTitle>{t('Repository Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Name */}
             <div className="space-y-2">
               <Label htmlFor="name">
-                Name <span className="text-destructive">*</span>
+                {t('Name')} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="name"
-                placeholder="Enter repository name"
+                placeholder={t('Enter repository name')}
                 {...register('name')}
                 aria-invalid={!!errors.name}
               />
               {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
+                <p className="text-sm text-destructive">{t(errors.name.message ?? '')}</p>
               )}
             </div>
 
             {/* Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Type</Label>
+              <Label htmlFor="type">{t('Type')}</Label>
               {/* `Controller`, not `watch` + `setValue`: a controlled Select is
                   driven by the value React hands it, so it needs the field
                   registered rather than read. */}
@@ -178,7 +179,7 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
                         <SelectItem key={type} value={type}>
                           <div className="flex items-center gap-2">
                             <span>{getRepositoryIcon(type)}</span>
-                            <span>{type}</span>
+                            <span>{t(type)}</span>
                           </div>
                         </SelectItem>
                       ))}
@@ -187,7 +188,7 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
                 )}
               />
               {errors.type && (
-                <p className="text-sm text-destructive">{errors.type.message}</p>
+                <p className="text-sm text-destructive">{t(errors.type.message ?? '')}</p>
               )}
             </div>
 
@@ -202,7 +203,7 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
                 htmlFor="private"
                 className="cursor-pointer font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
-                Mark as private
+                {t('Mark as private')}
               </Label>
             </div>
           </CardContent>
@@ -211,10 +212,10 @@ function EditRepositoryForm({ repository, handle }: { repository: Repository; ha
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-3">
           <Button type="button" variant="outline" asChild>
-            <Link href={`/repositories/${handle}`}>Cancel</Link>
+            <Link href={`/repositories/${handle}`}>{t('Cancel')}</Link>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>

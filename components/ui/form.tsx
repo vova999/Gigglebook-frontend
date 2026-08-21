@@ -14,6 +14,7 @@ import {
 
 import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
+import { t } from '@/lib/i18n'
 
 const Form = FormProvider
 
@@ -142,7 +143,10 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? '') : children
+  // Validation messages are written in English inside the zod schemas, which
+  // are built once at import time — so this, the one place they are shown, is
+  // where they get translated. Anything without an entry passes through.
+  const body = error ? t(String(error?.message ?? '')) : children
 
   if (!body) {
     return null

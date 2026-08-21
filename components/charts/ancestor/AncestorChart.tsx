@@ -23,6 +23,7 @@ import {
   slotW,
   slotH,
 } from '../pedigree/PedigreeCard'
+import { t } from '@/lib/i18n'
 
 const DEFAULT_ANCESTOR_GENERATIONS = 3
 
@@ -78,14 +79,14 @@ export function AncestorChart({
         const data = await getTreePeople(personId, maxGen, 1, 'en')
         if (cancelled) return
         if (!data || data.length === 0) {
-          setError('No data found for this person')
+          setError(t('No data found for this person'))
           setPeople([])
           return
         }
         setPeople(data)
       } catch (err) {
         console.error('Error loading ancestor data:', err)
-        if (!cancelled) setError('Failed to load ancestors')
+        if (!cancelled) setError(t('Failed to load ancestors'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -222,7 +223,7 @@ export function AncestorChart({
         className="flex h-full items-center justify-center"
         style={{ color: 'var(--bronze-500)', fontFamily: 'var(--vf-font-mono)', fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase' }}
       >
-        <p>Tracing the line back…</p>
+        <p>{t('Tracing the line back…')}</p>
       </div>
     )
   }
@@ -230,7 +231,7 @@ export function AncestorChart({
   if (error || slots.length === 0) {
     return (
       <div className="flex h-full items-center justify-center" style={{ color: 'var(--lacquer-600)' }}>
-        <p>{error || 'No data'}</p>
+        <p>{error || t('No data')}</p>
       </div>
     )
   }

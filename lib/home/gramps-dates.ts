@@ -15,6 +15,8 @@
  * undefined on a profile string.
  */
 
+import { getLocale, pick, type Locale } from '@/lib/i18n/locale'
+
 export interface YMD {
   /** Year, always > 0 when returned. */
   y: number
@@ -155,11 +157,29 @@ const MONTH_NAMES = [
   'December',
 ]
 
+/**
+ * A partial date in words. English names its months; Vietnamese counts them
+ * and marks each part — "ngày 30 tháng 4 năm 1975" — so the two forms are
+ * built separately rather than by translating a word at a time.
+ */
+const YMD_LABEL: Record<Locale, (ymd: YMD) => string> = {
+  en: (ymd) => {
+    const month = ymd.m >= 1 && ymd.m <= 12 ? MONTH_NAMES[ymd.m - 1] : ''
+    return [ymd.d || '', month, ymd.y].filter(Boolean).join(' ')
+  },
+  vi: (ymd) => {
+    const month = ymd.m >= 1 && ymd.m <= 12 ? `tháng ${ymd.m}` : ''
+    const day = ymd.d ? `ngày ${ymd.d}` : ''
+    // A bare year stands alone; "năm" only helps once something precedes it.
+    const year = ymd.y ? (day || month ? `năm ${ymd.y}` : String(ymd.y)) : ''
+    return [day, month, year].filter(Boolean).join(' ')
+  },
+}
+
 /** "30 April 1975", "April 1975", or "1975" — whatever precision is there. */
-export function formatYMD(ymd: YMD | null): string {
+export function formatYMD(ymd: YMD | null, locale: Locale = getLocale()): string {
   if (!ymd) return ''
-  const month = ymd.m >= 1 && ymd.m <= 12 ? MONTH_NAMES[ymd.m - 1] : ''
-  return [ymd.d || '', month, ymd.y].filter(Boolean).join(' ')
+  return pick(YMD_LABEL, locale)(ymd)
 }
 
 /**

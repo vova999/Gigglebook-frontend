@@ -26,8 +26,11 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getLocale, LOCALE_TAGS, t } from '@/lib/i18n'
 
 // Object types as the Gramps search index names them (`type=` filter values).
+// Labels are English keys: this array is built at import time, so the
+// translation happens wherever a label is rendered.
 const ENTITY_TYPES = [
   { value: 'all', label: 'All', icon: Search },
   { value: 'person', label: 'People', icon: User },
@@ -69,16 +72,25 @@ function resultsSummary(opts: {
   scope: string
 }): string {
   const { query, typeLabel, totalCount, shown, scope } = opts
+  const tag = LOCALE_TAGS[getLocale()]
 
   if (query) {
-    return totalCount === null
-      ? `Showing ${shown.toLocaleString()} ${shown === 1 ? 'result' : 'results'}`
-      : `${totalCount.toLocaleString()} ${totalCount === 1 ? 'result' : 'results'}`
+    if (totalCount === null) {
+      return shown === 1
+        ? t('Showing 1 result')
+        : t('Showing {n} results', { n: shown.toLocaleString(tag) })
+    }
+    return totalCount === 1
+      ? t('1 result')
+      : t('{n} results', { n: totalCount.toLocaleString(tag) })
   }
 
-  const what = typeLabel ? `Showing all ${typeLabel}` : 'Showing everything'
+  const what = typeLabel ? t('Showing all {type}', { type: typeLabel }) : t('Showing everything')
   if (totalCount === null) return `${what}${scope}`
-  const entries = `${totalCount.toLocaleString()} ${totalCount === 1 ? 'entry' : 'entries'}`
+  const entries =
+    totalCount === 1
+      ? t('1 entry')
+      : t('{n} entries', { n: totalCount.toLocaleString(tag) })
   return `${what} — ${entries}${scope}`
 }
 
@@ -93,37 +105,37 @@ function hitTitle(hit: SearchHit): string {
   const profile = obj.profile
   switch (hit.object_type) {
     case 'person':
-      return personName(profile) || obj.gramps_id || 'Person'
+      return personName(profile) || obj.gramps_id || t('Person')
     case 'family': {
       const father = personName(profile?.father)
       const mother = personName(profile?.mother)
       const couple = [father, mother].filter(Boolean).join(' & ')
-      return couple || obj.gramps_id || 'Family'
+      return couple || obj.gramps_id || t('Family')
     }
     case 'event': {
       const type =
         profile?.type || (typeof obj.type === 'string' ? obj.type : obj.type?.string)
-      return type || obj.gramps_id || 'Event'
+      return type || obj.gramps_id || t('Event')
     }
     case 'place':
       return (
         profile?.name ||
         (typeof obj.name === 'string' ? obj.name : obj.name?.value) ||
         obj.title ||
-        'Place'
+        t('Place')
       )
     case 'source':
-      return obj.title || obj.gramps_id || 'Source'
+      return obj.title || obj.gramps_id || t('Source')
     case 'citation':
-      return obj.page || obj.gramps_id || 'Citation'
+      return obj.page || obj.gramps_id || t('Citation')
     case 'repository':
-      return (typeof obj.name === 'string' ? obj.name : obj.name?.value) || 'Repository'
+      return (typeof obj.name === 'string' ? obj.name : obj.name?.value) || t('Repository')
     case 'note': {
       const snippet = obj.text?.string?.trim().split('\n')[0]
-      return snippet ? (snippet.length > 80 ? `${snippet.slice(0, 80)}…` : snippet) : 'Note'
+      return snippet ? (snippet.length > 80 ? `${snippet.slice(0, 80)}…` : snippet) : t('Note')
     }
     case 'media':
-      return obj.desc || obj.title || 'Media'
+      return obj.desc || obj.title || t('Media')
     default:
       return obj.gramps_id || hit.object_type
   }
@@ -250,16 +262,18 @@ export default function SearchClient() {
   // would strand the rest of the tree behind hidden pagination.
   const totalPages = totalCount === null ? null : Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const hasNextPage = totalPages === null ? hits.length === PAGE_SIZE : currentPage < totalPages
-  const scope = multiHouse && activeLabel ? ` in ${activeLabel}` : ''
+  // A trailing " in Nhà Nội" — its own phrase, so Vietnamese can put the
+  // preposition where it belongs.
+  const scope = multiHouse && activeLabel ? t(' in {family}', { family: activeLabel }) : ''
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Search</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('Search')}</h1>
         {/* Which family this searches is answered by the scope bar above
             (and the app-bar chip), so it isn't repeated here. */}
-        <p className="text-muted-foreground">Search across all entities in your family tree</p>
+        <p className="text-muted-foreground">{t('Search across all entities in your family tree')}</p>
       </div>
 
       {/* Search Controls */}
@@ -270,7 +284,7 @@ export default function SearchClient() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search for people, places, events…"
+                  placeholder={t('Search for people, places, events…')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9"
@@ -287,14 +301,14 @@ export default function SearchClient() {
             <div className="flex gap-2">
               <Select value={entityType} onValueChange={setEntityType}>
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Entity type" />
+                  <SelectValue placeholder={t('Entity type')} />
                 </SelectTrigger>
                 <SelectContent>
                   {ENTITY_TYPES.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       <div className="flex items-center gap-2">
                         <type.icon className="h-4 w-4" />
-                        {type.label}
+                        {t(type.label)}
                       </div>
                     </SelectItem>
                   ))}
@@ -303,12 +317,12 @@ export default function SearchClient() {
 
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Sort by" />
+                  <SelectValue placeholder={t('Sort by')} />
                 </SelectTrigger>
                 <SelectContent>
                   {SORT_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -329,7 +343,7 @@ export default function SearchClient() {
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
-              An error occurred while searching. Please try again.
+              {t('An error occurred while searching. Please try again.')}
             </p>
           </CardContent>
         </Card>
@@ -339,7 +353,7 @@ export default function SearchClient() {
             {resultsSummary({
               query: debouncedQuery,
               typeLabel:
-                entityType === 'all' ? null : getEntityMeta(entityType).label.toLowerCase(),
+                entityType === 'all' ? null : t(getEntityMeta(entityType).label).toLowerCase(),
               totalCount,
               shown: hits.length,
               scope,
@@ -362,7 +376,7 @@ export default function SearchClient() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{hitTitle(hit)}</h3>
-                      <Badge variant="secondary">{meta.label}</Badge>
+                      <Badge variant="secondary">{t(meta.label)}</Badge>
                       {hit.object.gramps_id && (
                         <span className="text-sm text-muted-foreground">
                           ({hit.object.gramps_id})
@@ -386,10 +400,12 @@ export default function SearchClient() {
                 onClick={() => setCurrentPage((p) => p - 1)}
               >
                 <ChevronLeft className="mr-1 h-4 w-4" />
-                Previous
+                {t('Previous')}
               </Button>
               <span className="text-sm text-muted-foreground">
-                {totalPages === null ? `Page ${currentPage}` : `Page ${currentPage} of ${totalPages}`}
+                {totalPages === null
+                  ? t('Page {current}', { current: currentPage })
+                  : t('Page {current} of {total}', { current: currentPage, total: totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -397,7 +413,7 @@ export default function SearchClient() {
                 disabled={!hasNextPage}
                 onClick={() => setCurrentPage((p) => p + 1)}
               >
-                Next
+                {t('Next')}
                 <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </div>
@@ -407,20 +423,15 @@ export default function SearchClient() {
         <Card>
           <CardContent className="py-8 text-center">
             <p className="text-muted-foreground">
-              {debouncedQuery ? (
-                <>
-                  No results found for &ldquo;{debouncedQuery}&rdquo;
-                  {multiHouse && activeLabel ? ` in ${activeLabel}` : ''}
-                </>
-              ) : entityType !== 'all' ? (
-                // Blank box, so this is the type filter coming up empty — not
-                // an empty tree.
-                `No ${getEntityMeta(entityType).label.toLowerCase()} recorded yet${
-                  multiHouse && activeLabel ? ` in ${activeLabel}` : ''
-                }`
-              ) : (
-                `Nothing recorded yet${multiHouse && activeLabel ? ` in ${activeLabel}` : ''}`
-              )}
+              {debouncedQuery
+                ? `${t('No results found for “{query}”', { query: debouncedQuery })}${scope}`
+                : entityType !== 'all'
+                  ? // Blank box, so this is the type filter coming up empty —
+                    // not an empty tree.
+                    `${t('No {type} recorded yet', {
+                      type: t(getEntityMeta(entityType).label).toLowerCase(),
+                    })}${scope}`
+                  : `${t('Nothing recorded yet')}${scope}`}
             </p>
           </CardContent>
         </Card>

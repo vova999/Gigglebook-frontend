@@ -26,6 +26,7 @@ import {
   PLACE_TYPES,
 } from '@/lib/api/places'
 import type { Place } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export default function PlacesPage() {
   const router = useRouter()
@@ -58,19 +59,19 @@ export default function PlacesPage() {
   const columns: Column<Place>[] = [
     {
       key: 'gramps_id',
-      title: 'ID',
+      title: t('ID'),
       render: (place) => (
         <span className="font-mono text-sm text-muted-foreground">{place.gramps_id}</span>
       ),
     },
     {
       key: 'name',
-      title: 'Name',
-      render: (place) => <span className="font-medium">{placeLabel(place) || 'Unnamed Place'}</span>,
+      title: t('Name'),
+      render: (place) => <span className="font-medium">{placeLabel(place) || t('Unnamed Place')}</span>,
     },
     {
       key: 'type',
-      title: 'Type',
+      title: t('Type'),
       render: (place) => {
         const type = placeType(place)
         if (!type) return <span className="text-muted-foreground">-</span>
@@ -85,16 +86,16 @@ export default function PlacesPage() {
     },
     {
       key: 'coordinates',
-      title: 'Coordinates',
+      title: t('Coordinates'),
       render: (place) => (
         <span className="text-sm text-muted-foreground">
-          {hasCoordinates(place) ? formatCoordinates(place) : 'No coordinates'}
+          {hasCoordinates(place) ? formatCoordinates(place) : t('No coordinates')}
         </span>
       ),
     },
     {
       key: 'code',
-      title: 'Code',
+      title: t('Code'),
       render: (place) => (
         <span className="text-sm text-muted-foreground">{place.code || '-'}</span>
       ),
@@ -110,17 +111,18 @@ export default function PlacesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Places</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Places')}</h1>
           <p className="text-muted-foreground">
-            {filteredPlaces.length} {filteredPlaces.length === 1 ? 'place' : 'places'} in your
-            family tree
+            {filteredPlaces.length === 1
+              ? t('1 place in your family tree')
+              : t('{n} places in your family tree', { n: filteredPlaces.length })}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/places/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Place
+              {t('Add Place')}
             </Link>
           </Button>
         )}
@@ -132,7 +134,7 @@ export default function PlacesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by name, ID, or type..."
+            placeholder={t('Search by name, ID, or type...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -143,13 +145,13 @@ export default function PlacesPage() {
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-[180px]">
             <MapPin className="mr-2 h-4 w-4" />
-            <SelectValue placeholder="All types" />
+            <SelectValue placeholder={t('All types')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
+            <SelectItem value="all">{t('All types')}</SelectItem>
             {PLACE_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
-                {type}
+                {t(type)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -161,7 +163,7 @@ export default function PlacesPage() {
         columns={columns}
         data={filteredPlaces}
         isLoading={isLoading}
-        emptyMessage="No places found. Add your first place to get started!"
+        emptyMessage={t('No places found. Add your first place to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

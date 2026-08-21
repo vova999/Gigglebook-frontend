@@ -20,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { t } from '@/lib/i18n'
 
 export interface Attribute {
   type: string
@@ -94,7 +95,7 @@ export function AttributesManager({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <List className="h-5 w-5" />
-            Attributes
+            {t('Attributes')}
             {attributes.length > 0 && <Badge variant="secondary">{attributes.length}</Badge>}
           </CardTitle>
           {!readOnly && onAdd && (
@@ -102,48 +103,48 @@ export function AttributesManager({
               <DialogTrigger asChild>
                 <Button size="sm" variant="outline">
                   <Plus className="mr-2 h-4 w-4" />
-                  Add Attribute
+                  {t('Add Attribute')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>
-                    {editIndex !== null ? 'Edit Attribute' : 'Add Attribute'}
+                    {editIndex !== null ? t('Edit Attribute') : t('Add Attribute')}
                   </DialogTitle>
                   <DialogDescription>
                     {editIndex !== null
-                      ? 'Update the attribute type and value'
-                      : 'Add a custom attribute to this entity'}
+                      ? t('Update the attribute type and value')
+                      : t('Add a custom attribute to this entity')}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="attr-type">Type</Label>
+                    <Label htmlFor="attr-type">{t('Type')}</Label>
                     <Input
                       id="attr-type"
-                      placeholder="e.g., SSN, Phone, Email"
+                      placeholder={t('e.g., SSN, Phone, Email')}
                       value={attributeType}
                       onChange={(e) => setAttributeType(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="attr-value">Value</Label>
+                    <Label htmlFor="attr-value">{t('Value')}</Label>
                     <Input
                       id="attr-value"
-                      placeholder="Enter value..."
+                      placeholder={t('Enter value...')}
                       value={attributeValue}
                       onChange={(e) => setAttributeValue(e.target.value)}
                     />
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button variant="outline" onClick={handleCancel}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button
                       onClick={editIndex !== null ? handleUpdate : handleAdd}
                       disabled={!attributeType.trim() || !attributeValue.trim()}
                     >
-                      {editIndex !== null ? 'Update' : 'Add'}
+                      {editIndex !== null ? t('Update') : t('Add')}
                     </Button>
                   </div>
                 </div>
@@ -182,7 +183,7 @@ export function AttributesManager({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No attributes defined</p>
+          <p className="text-sm text-muted-foreground">{t('No attributes defined')}</p>
         )}
       </CardContent>
     </Card>

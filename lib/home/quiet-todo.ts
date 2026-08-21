@@ -5,6 +5,7 @@
 
 import type { Person } from '@/types/models'
 import { getPersonName } from '@/lib/api/people'
+import { isUnnamed } from '@/lib/people/person-name'
 
 export interface QuietTodo {
   question: string
@@ -38,7 +39,7 @@ export function deriveQuietTodos(people: Person[], max: number = 3): QuietTodo[]
 
   for (const person of people) {
     const name = getPersonName(person)
-    if (!name || name === 'Unknown') continue
+    if (isUnnamed(name)) continue
 
     const birth = person.profile?.birth
     const death = person.profile?.death

@@ -8,6 +8,7 @@
 
 import { ensureFreshAccessToken } from '@/lib/auth/refresh'
 import { getIdentity, storeIdentity, type Identity } from '@/lib/auth/identity'
+import { t } from '@/lib/i18n'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
 
@@ -41,6 +42,17 @@ export interface MembershipInfo {
   joinedAt: string
 }
 
+export interface MemberInfo {
+  membershipId: string
+  displayName: string
+  avatarUrl?: string | null
+  role: number
+  joinedAt: string
+  isMe: boolean
+  /** The recovery key — the backend sends it to keepers only. */
+  email?: string | null
+}
+
 export function isMembershipAvailable(): boolean {
   return BASE_URL !== ''
 }
@@ -63,6 +75,8 @@ async function request<T>(
       .catch(() => undefined)
     throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status})`)
   }
+  // 204 (revoke) has no body to parse.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -100,7 +114,8 @@ export async function getInvitePreview(inviteId: string): Promise<InvitePreview>
 export async function createInvite(
   familyLabel: string,
   role: number = 1,
-  person?: { handle: string; label: string } | null
+  person?: { handle: string; label: string } | null,
+  expiresInDays: number | null = null
 ): Promise<InvitePreview> {
   const grampsToken = await ensureFreshAccessToken()
   return request<InvitePreview>(
@@ -110,6 +125,7 @@ export async function createInvite(
       body: JSON.stringify({
         familyLabel,
         role,
+        expiresInDays,
         personHandle: person?.handle ?? null,
         personLabel: person?.label ?? null,
       }),
@@ -118,12 +134,54 @@ export async function createInvite(
   )
 }
 
-export async function acceptInvite(inviteId: string): Promise<HouseSessionGrant> {
+/** Owner-only: every invite ever minted for the active house, newest first. */
+export async function listInvites(): Promise<InvitePreview[]> {
+  const grampsToken = await ensureFreshAccessToken()
+  return request<InvitePreview[]>('/v1/invites', {}, grampsToken)
+}
+
+/** Owner-only: close the door — the link stops working immediately. */
+export async function revokeInvite(inviteId: string): Promise<void> {
+  const grampsToken = await ensureFreshAccessToken()
+  await request<void>(`/v1/invites/${inviteId}`, { method: 'DELETE' }, grampsToken)
+}
+
+/** `asPerson: false` declines a targeted invite's recognition — the link
+ * named someone else; join as a plain member instead. */
+export async function acceptInvite(
+  inviteId: string,
+  asPerson: boolean = true
+): Promise<HouseSessionGrant> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   return request<HouseSessionGrant>(
     `/v1/invites/${inviteId}/accept`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ asPerson }) },
+    identity.token
+  )
+}
+
+// ── members ─────────────────────────────────────────────────────────────────
+
+/** Everyone in the ACTIVE house. Any member may look; keepers also see emails. */
+export async function listMembers(): Promise<MemberInfo[]> {
+  const grampsToken = await ensureFreshAccessToken()
+  return request<MemberInfo[]>('/v1/members', {}, grampsToken)
+}
+
+/** Keeper-only: remove a member — their membership and family access go. */
+export async function removeMember(membershipId: string): Promise<void> {
+  const grampsToken = await ensureFreshAccessToken()
+  await request<void>(`/v1/members/${membershipId}`, { method: 'DELETE' }, grampsToken)
+}
+
+/** Walk out of a family yourself. Blocked for the last keeper. */
+export async function leaveFamily(membershipId: string): Promise<void> {
+  const identity = getIdentity()
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
+  await request<void>(
+    `/v1/me/memberships/${membershipId}`,
+    { method: 'DELETE' },
     identity.token
   )
 }
@@ -138,7 +196,7 @@ export async function myMemberships(): Promise<MembershipInfo[]> {
 
 export async function membershipSession(membershipId: string): Promise<HouseSessionGrant> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   return request<HouseSessionGrant>(
     `/v1/me/memberships/${membershipId}/session`,
     { method: 'POST' },
@@ -149,7 +207,7 @@ export async function membershipSession(membershipId: string): Promise<HouseSess
 /** Found a brand-new family: new tree, the founder as its keeper. */
 export async function foundFamily(name: string): Promise<HouseSessionGrant> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   return request<HouseSessionGrant>(
     '/v1/families',
     { method: 'POST', body: JSON.stringify({ name }) },
@@ -170,7 +228,7 @@ export async function updateAccount(changes: {
   avatarUrl?: string
 }): Promise<Identity> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   const fresh = await request<Identity>(
     '/v1/me/account',
     { method: 'PATCH', body: JSON.stringify(changes) },
@@ -185,7 +243,7 @@ export async function changePassword(
   newPassword: string
 ): Promise<Identity> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   const fresh = await request<Identity>(
     '/v1/auth/change-password',
     { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
@@ -219,9 +277,9 @@ export async function resetPassword(code: string, newPassword: string): Promise<
 
 export async function linkCurrentHouse(familyLabel: string): Promise<MembershipInfo> {
   const identity = getIdentity()
-  if (!identity) throw new Error('Sign in to your VietFam account first')
+  if (!identity) throw new Error(t('Sign in to your VietFam account first'))
   const grampsToken = await ensureFreshAccessToken()
-  if (!grampsToken) throw new Error('No active family session to link')
+  if (!grampsToken) throw new Error(t('No active family session to link'))
   return request<MembershipInfo>(
     '/v1/me/link-current-house',
     {

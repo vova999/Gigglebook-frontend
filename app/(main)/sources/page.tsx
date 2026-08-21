@@ -11,6 +11,7 @@ import { usePermission } from '@/contexts/auth-context'
 import { useSources } from '@/hooks/use-sources'
 import { getSourceLabel } from '@/lib/api/sources'
 import type { Source } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 export default function SourcesPage() {
   const router = useRouter()
@@ -34,26 +35,26 @@ export default function SourcesPage() {
   const columns: Column<Source>[] = [
     {
       key: 'gramps_id',
-      title: 'ID',
+      title: t('ID'),
       render: (source) => (
         <span className="font-mono text-sm text-muted-foreground">{source.gramps_id}</span>
       ),
     },
     {
       key: 'title',
-      title: 'Title',
+      title: t('Title'),
       render: (source) => <span className="font-medium">{getSourceLabel(source)}</span>,
     },
     {
       key: 'author',
-      title: 'Author',
+      title: t('Author'),
       render: (source) => (
         <span className="text-sm text-muted-foreground">{source.author || '-'}</span>
       ),
     },
     {
       key: 'pubinfo',
-      title: 'Publication Info',
+      title: t('Publication Info'),
       render: (source) => (
         <span className="text-sm text-muted-foreground">{source.pubinfo || '-'}</span>
       ),
@@ -69,17 +70,18 @@ export default function SourcesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sources</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Sources')}</h1>
           <p className="text-muted-foreground">
-            {filteredSources.length} {filteredSources.length === 1 ? 'source' : 'sources'} in your
-            research
+            {filteredSources.length === 1
+              ? t('1 source in your research')
+              : t('{n} sources in your research', { n: filteredSources.length })}
           </p>
         </div>
         {canAdd && (
           <Button asChild>
             <Link href="/sources/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Source
+              {t('Add Source')}
             </Link>
           </Button>
         )}
@@ -90,7 +92,7 @@ export default function SourcesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by title, author, or ID..."
+            placeholder={t('Search by title, author, or ID...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -103,7 +105,7 @@ export default function SourcesPage() {
         columns={columns}
         data={filteredSources}
         isLoading={isLoading}
-        emptyMessage="No sources found. Add your first source to get started!"
+        emptyMessage={t('No sources found. Add your first source to get started!')}
         onRowClick={handleRowClick}
         pageSize={20}
       />

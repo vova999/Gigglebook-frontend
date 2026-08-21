@@ -17,6 +17,7 @@ import type {
 import { getActiveHouse, getHouse } from '@/lib/auth/sessions'
 import { fetchHouseIncense, setHouseIncense } from '@/lib/api/social/house-gio'
 import { applyReactionToggle } from '@/lib/api/social/reactions'
+import { t } from '@/lib/i18n'
 
 export function useFeed(filter: FeedFilter = 'all') {
   return useQuery({
@@ -41,10 +42,10 @@ export function useCreatePost() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['social', 'feed'] })
       queryClient.invalidateQueries({ queryKey: ['social', 'memories'] })
-      toast.success('Written down.')
+      toast.success(t('Written down.'))
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not save the post')
+      toast.error(error.message || t('Could not save the post'))
     },
   })
 }
@@ -58,7 +59,7 @@ export function useAddReply() {
       queryClient.invalidateQueries({ queryKey: ['social', 'feed'] })
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Could not send the reply')
+      toast.error(error.message || t('Could not send the reply'))
     },
   })
 }

@@ -16,6 +16,7 @@ import { useHouses } from '@/hooks/use-houses'
 import { useMyClaim } from '@/hooks/use-identity'
 import { isIdentityAvailable } from '@/lib/api/social/identity-claims'
 import { readSnooze, shouldShowClaimPrompt, snooze } from '@/lib/home/claim-prompt'
+import { t } from '@/lib/i18n'
 
 export function ClaimPrompt() {
   const { houses, activeId } = useHouses()
@@ -65,8 +66,8 @@ export function ClaimPrompt() {
           minWidth: 0,
         }}
       >
-        <strong style={{ fontWeight: 500 }}>{active.label}</strong> doesn&apos;t know who you
-        are on the family tree yet.
+        <strong style={{ fontWeight: 500 }}>{active.label}</strong>{' '}
+        {t("doesn't know who you are on the family tree yet.")}
       </p>
       <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
         <button
@@ -78,14 +79,14 @@ export function ClaimPrompt() {
             setSnoozedUntil(readSnooze(treeId))
           }}
         >
-          Later
+          {t('Later')}
         </button>
         <Link
           href={`/family/${active.id}`}
           className="vf-btn vf-btn-primary"
           style={{ fontSize: 12, textDecoration: 'none' }}
         >
-          Find yourself
+          {t('Find yourself')}
         </Link>
       </div>
     </aside>

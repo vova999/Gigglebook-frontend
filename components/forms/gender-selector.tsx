@@ -10,6 +10,7 @@ import { Check, User, Users } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { FEMALE, GENDER_OPTIONS, MALE, OTHER, UNKNOWN } from '@/lib/people/gender'
 import { cn } from '@/lib/utils'
+import { t } from '@/lib/i18n'
 
 export interface GenderSelectorProps {
   value?: number
@@ -35,7 +36,7 @@ const genders = GENDER_OPTIONS.map((option) => ({ ...option, ...LOOK(option.valu
 export function GenderSelector({ value = UNKNOWN, onChange, disabled, className }: GenderSelectorProps) {
   return (
     <div className={cn('space-y-2', className)}>
-      <Label>Gender</Label>
+      <Label>{t('Gender')}</Label>
       <div className="grid grid-cols-4 gap-2">
         {genders.map((gender) => {
           const Icon = gender.icon
@@ -56,7 +57,7 @@ export function GenderSelector({ value = UNKNOWN, onChange, disabled, className 
               )}
             >
               <Icon className={cn('h-5 w-5', isSelected ? 'text-primary' : gender.color)} />
-              <span className="text-xs font-medium">{gender.label}</span>
+              <span className="text-xs font-medium">{t(gender.label)}</span>
               {isSelected && (
                 <div className="absolute right-1 top-1">
                   <Check className="h-4 w-4 text-primary" />

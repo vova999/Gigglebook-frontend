@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/sources'
 import type { Source } from '@/types/models'
 import { toast } from 'sonner'
+import { t } from '@/lib/i18n'
 
 /**
  * Hook to fetch all sources
@@ -53,13 +54,13 @@ export function useCreateSource() {
     onSuccess: (result) => {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['sources'] })
-        toast.success('Source created successfully')
+        toast.success(t('Source created successfully'))
       } else {
-        toast.error(result.error || 'Failed to create source')
+        toast.error(result.error || t('Failed to create source'))
       }
     },
     onError: () => {
-      toast.error('Failed to create source')
+      toast.error(t('Failed to create source'))
     },
   })
 }
@@ -77,13 +78,13 @@ export function useUpdateSource() {
       if ('data' in result) {
         queryClient.invalidateQueries({ queryKey: ['sources'] })
         queryClient.invalidateQueries({ queryKey: ['sources', variables.handle] })
-        toast.success('Source updated successfully')
+        toast.success(t('Source updated successfully'))
       } else {
-        toast.error(result.error || 'Failed to update source')
+        toast.error(result.error || t('Failed to update source'))
       }
     },
     onError: () => {
-      toast.error('Failed to update source')
+      toast.error(t('Failed to update source'))
     },
   })
 }
@@ -99,13 +100,13 @@ export function useDeleteSource() {
     onSuccess: (result) => {
       if ('data' in result || !('error' in result)) {
         queryClient.invalidateQueries({ queryKey: ['sources'] })
-        toast.success('Source deleted successfully')
+        toast.success(t('Source deleted successfully'))
       } else {
-        toast.error(result.error || 'Failed to delete source')
+        toast.error(result.error || t('Failed to delete source'))
       }
     },
     onError: () => {
-      toast.error('Failed to delete source')
+      toast.error(t('Failed to delete source'))
     },
   })
 }

@@ -5,6 +5,7 @@ import { PersonNode } from '../base/types'
 import { GENDER_COLOR as genderColor, ROOT_RING as rootRing } from '../base/palette'
 import { getPersonName, getBirthDate, getDeathDate, getPersonImageUrl } from '../utils/tree-builder'
 import { PORTRAIT_PLACEHOLDER } from '@/lib/people/portrait'
+import { t } from '@/lib/i18n'
 
 // Card + spacing constants shared by the pedigree charts (ancestors,
 // descendants). Internal px units — D3 zoom scales them on screen.
@@ -200,7 +201,11 @@ export function PersonCard({
 
   const x = slot.x - CARD_W / 2
   const y = slot.y - CARD_H / 2
-  const dates = death ? `${birth ?? '…'} – ${death}` : birth ? `Born ${birth}` : ''
+  const dates = death
+    ? `${birth ?? '…'} – ${death}`
+    : birth
+      ? t('Born {date}', { date: birth })
+      : ''
   const photoCx = x + 34
   const photoCy = slot.y
   const photoR = 22

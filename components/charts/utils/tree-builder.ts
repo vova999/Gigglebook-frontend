@@ -1,6 +1,7 @@
 import { PersonNode, TreeNode } from '../base/types'
 import { mediaApi } from '@/lib/api/media'
 import { personPortrait } from '@/lib/people/portrait'
+import { t } from '@/lib/i18n'
 
 // Get person by handle from array of people
 export function getPersonByHandle(people: PersonNode[], handle: string): PersonNode | undefined {
@@ -32,7 +33,7 @@ export function getPersonName(person: PersonNode, format: 'surname-first' | 'giv
     if (surname) return surname
   }
 
-  return '(Unknown)'
+  return t('(Unknown)')
 }
 
 // Extract birth date

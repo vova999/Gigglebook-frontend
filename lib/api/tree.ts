@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client'
 import { PersonNode } from '@/components/charts/base/types'
+import { t } from '@/lib/i18n'
 
 interface FilterRule {
   name: string
@@ -74,7 +75,7 @@ export async function getTreePeople(
       })
     }
 
-    throw new Error('Failed to fetch tree data')
+    throw new Error(t('Failed to fetch tree data'))
   } catch (error) {
     console.error('Error fetching tree people:', error)
     return []
@@ -130,7 +131,7 @@ export async function getRelationshipPeople(
       })
     }
 
-    throw new Error('Failed to fetch relationship data')
+    throw new Error(t('Failed to fetch relationship data'))
   } catch (error) {
     console.error('Error fetching relationship people:', error)
     return []
@@ -166,7 +167,7 @@ export async function getPersonData(
       }
     }
 
-    throw new Error('Failed to fetch person data')
+    throw new Error(t('Failed to fetch person data'))
   } catch (error) {
     console.error('Error fetching person data:', error)
     return null

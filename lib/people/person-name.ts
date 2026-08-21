@@ -20,6 +20,8 @@
  * so it is used only as a last resort, comma normalised away.
  */
 
+import { t } from '@/lib/i18n'
+
 export interface NameSources {
   name_given?: string
   name_surname?: string
@@ -38,6 +40,19 @@ export interface NameSources {
 
 const clean = (value?: string | null): string => (value ?? '').trim()
 
+/**
+ * What a person with no recorded name is called. Kept as its own export
+ * because several callers test for it ("skip the nameless") — comparing
+ * against a translated string by hand is how that check quietly stops
+ * working in the other language.
+ */
+export const UNNAMED = 'Unknown'
+
+/** True when `personName` had nothing to work with. */
+export function isUnnamed(name: string): boolean {
+  return !name || name === UNNAMED || name === t(UNNAMED)
+}
+
 /** "Nguyễn, Ngọc Tú" → "Nguyễn Ngọc Tú"; ", محمد" → "محمد". */
 function withoutCommas(display: string): string {
   return display
@@ -48,7 +63,7 @@ function withoutCommas(display: string): string {
 }
 
 export function personName(person: NameSources | null | undefined): string {
-  if (!person) return 'Unknown'
+  if (!person) return t(UNNAMED)
 
   const given =
     clean(person.name_given) ||
@@ -64,5 +79,5 @@ export function personName(person: NameSources | null | undefined): string {
   if (composed) return composed
 
   const display = withoutCommas(clean(person.profile?.name_display))
-  return display || 'Unknown'
+  return display || t(UNNAMED)
 }

@@ -26,6 +26,8 @@ import { FeedReply } from './feed-bits'
 import { PersonNameLink } from './person-name-link'
 import { ReactionRow } from './reaction-row'
 import { ComposeDialog } from './compose-dialog'
+import { kinLabel, whenLabel } from '@/lib/home/social-labels'
+import { t } from '@/lib/i18n'
 
 /** A Post, possibly tagged with the house it came from (merged stream). */
 export type FeedPost = Post & { houseId?: string; houseLabel?: string }
@@ -87,13 +89,16 @@ export function ComposeBar({
             minWidth: 0,
           }}
         >
-          {prompt ?? (givenName ? `What do you remember, ${givenName}?` : 'What do you remember?')}
+          {prompt ??
+            (givenName
+              ? t('What do you remember, {name}?', { name: givenName })
+              : t('What do you remember?'))}
         </span>
         <span
           className="vf-btn vf-btn-secondary"
           style={{ fontSize: 12, padding: '7px 12px', pointerEvents: 'none' }}
         >
-          Share a memory
+          {t('Share a memory')}
         </span>
       </div>
       <ComposeDialog open={open} onOpenChange={setOpen} about={about} targetHouseId={targetHouseId} />
@@ -134,9 +139,9 @@ function ReplyPill({ post }: { post: FeedPost }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={`Reply to ${post.author.displayName}…`}
+          placeholder={t('Reply to {name}…', { name: post.author.displayName })}
           disabled={pending}
-          aria-label={`Reply to ${post.author.displayName}`}
+          aria-label={t('Reply to {name}', { name: post.author.displayName })}
         />
       </div>
     </div>
@@ -177,7 +182,7 @@ function AnchorLine({
   }
   return (
     <div style={ANCHOR_STYLE}>
-      · about{' '}
+      {t('· about')}{' '}
       {handles.map((handle, i) => (
         <span key={handle}>
           {i > 0 ? ', ' : ''}
@@ -235,7 +240,7 @@ function AuthorName({ post }: { post: FeedPost }) {
             color: 'var(--jade-700)',
           }}
         >
-          YOU
+          {t('YOU')}
         </span>
       ) : null}
     </>
@@ -300,7 +305,7 @@ export function MemoryCard({
                 color: 'var(--vf-fg-3)',
               }}
             >
-              {post.author.kinLabel}
+              {kinLabel(post.author.kinLabel)}
             </div>
           </div>
         </div>
@@ -322,7 +327,11 @@ export function MemoryCard({
             </Link>
           ) : null}
           <AnchorLine handles={anchors} topic={post.topic} houseId={post.houseId} />
-          <div style={{ fontSize: 11, color: 'var(--vf-fg-4)', marginTop: 2 }}>{post.whenLabel}</div>
+          {/* The server's own "2w ago" is English-only; ours reads the same
+              timestamp in whatever language the page is in. */}
+          <div style={{ fontSize: 11, color: 'var(--vf-fg-4)', marginTop: 2 }}>
+            {whenLabel(post.createdAt) || post.whenLabel}
+          </div>
         </div>
       </div>
 
@@ -430,7 +439,10 @@ export function MemoryCard({
             onToggle={(kind, on) => onToggleReaction(kind, on)}
           />
           <span>
-            · {post.replies.length} {post.replies.length === 1 ? 'reply' : 'replies'}
+            ·{' '}
+            {post.replies.length === 1
+              ? t('1 reply')
+              : t('{n} replies', { n: post.replies.length })}
           </span>
         </div>
         {post.replies.map((reply, index) => (

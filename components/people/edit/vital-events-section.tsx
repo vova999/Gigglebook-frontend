@@ -40,6 +40,7 @@ import { lunarMismatchHint } from '@/lib/dates/lunar'
 import type { LunarDate } from '@/lib/home/amlich'
 import { EditSection } from './section'
 import type { Person } from '@/types/models'
+import { t } from '@/lib/i18n'
 
 interface VitalFields {
   date: FuzzyDateValue
@@ -152,8 +153,10 @@ function VitalFieldsRow({
       {fields.complexDate ? (
         <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          Recorded as “{fields.complexDate}” — a date shape this form can&apos;t edit without
-          flattening it. Change it in Gramps desktop; the place below is still editable.
+          {t(
+            'Recorded as “{date}” — a date shape this form can\'t edit without flattening it. Change it in Gramps desktop; the place below is still editable.',
+            { date: fields.complexDate }
+          )}
         </p>
       ) : (
         <>
@@ -185,7 +188,7 @@ function VitalFieldsRow({
         value={fields.place}
         onChange={(place) => onChange({ ...fields, place })}
         disabled={disabled}
-        placeholder={which === 'birth' ? 'Where were they born?' : 'Where did they pass away?'}
+        placeholder={which === 'birth' ? t('Where were they born?') : t('Where did they pass away?')}
         pendingNew={pendingNew}
       />
     </div>
@@ -284,7 +287,7 @@ export function VitalEventsSection({
         queryClient.invalidateQueries({ queryKey: ['people'] })
         queryClient.invalidateQueries({ queryKey: ['person', person.handle] })
         queryClient.invalidateQueries({ queryKey: ['person-ref'] })
-        toast.success('Life events saved')
+        toast.success(t('Life events saved'))
       }
       queryClient.invalidateQueries({ queryKey: ['event'] })
       // The profile page reads vital events through useEvent (['events', h]).
@@ -292,7 +295,7 @@ export function VitalEventsSection({
       queryClient.invalidateQueries({ queryKey: ['places'] })
       setDirty(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the life events.')
+      setError(err instanceof Error ? err.message : t('Could not save the life events.'))
     } finally {
       setSaving(false)
     }
@@ -302,9 +305,9 @@ export function VitalEventsSection({
   const notReady = birth.loading || (deceased && death.loading) || birth.failed || death.failed
 
   return (
-    <EditSection title="Life events" description="Birth and passing — a year is enough.">
+    <EditSection title={t('Life events')} description={t('Birth and passing — a year is enough.')}>
       <div className="space-y-2">
-        <Label>Birth</Label>
+        <Label>{t('Birth')}</Label>
         <VitalFieldsRow
           which="birth"
           fields={birth.fields}
@@ -325,7 +328,7 @@ export function VitalEventsSection({
             onCheckedChange={touch((checked) => setDeceased(checked === true))}
             disabled={busy || hasDeathEvent}
           />
-          They have passed away
+          {t('They have passed away')}
         </label>
         {deceased && (
           <div className="pl-6">
@@ -345,7 +348,7 @@ export function VitalEventsSection({
       {(birth.failed || death.failed) && (
         <p className="flex items-start gap-2 text-sm text-destructive">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          Could not load the recorded event — saving is disabled so nothing gets overwritten.
+          {t('Could not load the recorded event — saving is disabled so nothing gets overwritten.')}
         </p>
       )}
       {error && (
@@ -358,7 +361,7 @@ export function VitalEventsSection({
       <div className="flex justify-end border-t pt-4">
         <Button type="button" onClick={save} disabled={busy || refreshing || !dirty || notReady}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          {busy ? 'Saving…' : 'Save life events'}
+          {busy ? t('Saving…') : t('Save life events')}
         </Button>
       </div>
     </EditSection>

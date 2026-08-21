@@ -22,6 +22,7 @@ import { usePermission } from '@/contexts/auth-context'
 import { useNote, useDeleteNote } from '@/hooks/use-notes'
 import { getNoteIcon } from '@/lib/api/notes'
 import { useRouter } from 'next/navigation'
+import { getLocale, LOCALE_TAGS, t } from '@/lib/i18n'
 
 interface NotePageProps {
   params: Promise<{ handle: string }>
@@ -46,7 +47,7 @@ export default function NotePage({ params }: NotePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Loading note...</p>
+          <p className="text-muted-foreground">{t('Loading note...')}</p>
         </div>
       </div>
     )
@@ -56,12 +57,12 @@ export default function NotePage({ params }: NotePageProps) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h2 className="mb-2 text-2xl font-bold">Note not found</h2>
-          <p className="mb-4 text-muted-foreground">The note you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">{t('Note not found')}</h2>
+          <p className="mb-4 text-muted-foreground">{t("The note you're looking for doesn't exist.")}</p>
           <Button asChild>
             <Link href="/notes">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Notes
+              {t('Back to Notes')}
             </Link>
           </Button>
         </div>
@@ -78,19 +79,19 @@ export default function NotePage({ params }: NotePageProps) {
             <Button variant="ghost" size="sm" asChild>
               <Link href="/notes">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+                {t('Back')}
               </Link>
             </Button>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-4xl">{getNoteIcon(note.type)}</span>
-            <h1 className="text-3xl font-bold tracking-tight">Note</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t('Note')}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="font-mono">
               {note.gramps_id}
             </Badge>
-            {note.type && <Badge>{note.type}</Badge>}
+            {note.type && <Badge>{t(note.type)}</Badge>}
           </div>
         </div>
         <div className="flex gap-2">
@@ -98,7 +99,7 @@ export default function NotePage({ params }: NotePageProps) {
             <Button asChild>
               <Link href={`/notes/${handle}/edit`}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit
+                {t('Edit')}
               </Link>
             </Button>
           )}
@@ -107,19 +108,19 @@ export default function NotePage({ params }: NotePageProps) {
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t('Delete')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Note?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('Delete Note?')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete this note. This action cannot be undone.
+                    {t('This will permanently delete this note. This action cannot be undone.')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                  <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('Delete')}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -136,7 +137,7 @@ export default function NotePage({ params }: NotePageProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Note Text
+              {t('Note Text')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -145,7 +146,7 @@ export default function NotePage({ params }: NotePageProps) {
                 <pre className="whitespace-pre-wrap font-sans">{note.text.string}</pre>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No text content</p>
+              <p className="text-sm text-muted-foreground">{t('No text content')}</p>
             )}
           </CardContent>
         </Card>
@@ -153,22 +154,22 @@ export default function NotePage({ params }: NotePageProps) {
         {/* Note Details */}
         <Card>
           <CardHeader>
-            <CardTitle>Note Information</CardTitle>
+            <CardTitle>{t('Note Information')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {note.type && (
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Type</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Type')}</dt>
                 <dd className="flex items-center gap-2 text-base">
-                  {getNoteIcon(note.type)} {note.type}
+                  {getNoteIcon(note.type)} {t(note.type)}
                 </dd>
               </div>
             )}
             {note.change && (
               <div>
-                <dt className="text-sm font-medium text-muted-foreground">Last Modified</dt>
+                <dt className="text-sm font-medium text-muted-foreground">{t('Last Modified')}</dt>
                 <dd className="text-base">
-                  {new Date(note.change * 1000).toLocaleString('en-US', {
+                  {new Date(note.change * 1000).toLocaleString(LOCALE_TAGS[getLocale()], {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
