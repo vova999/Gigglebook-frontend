@@ -13,7 +13,7 @@ interface FilterRules {
 }
 
 // Encode filter rules for API
-function encodeRules(rules: FilterRules): string {
+export function encodeRules(rules: FilterRules): string {
   return encodeURIComponent(JSON.stringify(rules))
 }
 

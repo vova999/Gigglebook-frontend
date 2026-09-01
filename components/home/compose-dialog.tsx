@@ -10,6 +10,12 @@
  * composer asks which one (defaulting to the active house); the photo, the
  * post, and the taggable people all follow that choice — a memory for Nhà
  * Ngoại uploads with Nhà Ngoại's token and tags Nhà Ngoại's people.
+ *
+ * Within a family it may be FOR ONE CHI — a branch of the house — and then
+ * only that chi reads it. The same picker offers the chi you belong to
+ * under each family; lib/home/compose-audience.ts decides the default.
+ * Tagging never widens the audience: a tagged person standing outside the
+ * chi is named out loud, not quietly let in.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -28,6 +34,17 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useHousePost, useHouseTaggablePeople } from '@/hooks/use-merged-feed'
 import { useHouses } from '@/hooks/use-houses'
+import { useBranch, useMyAudiences } from '@/hooks/use-branches'
+import {
+  audienceKey,
+  defaultAudience,
+  parseAudienceKey,
+  readLastAudience,
+  taggedOutside,
+  writeLastAudience,
+  type AudienceOption,
+  type AudienceRef,
+} from '@/lib/home/compose-audience'
 import { uploadHousePhoto } from '@/lib/api/social/house-feed'
 import { getActiveHouse, getHouse } from '@/lib/auth/sessions'
 import type { TaggablePerson } from '@/hooks/use-home-data'
@@ -49,11 +66,28 @@ const composeSchema = z
 
 type ComposeValues = z.infer<typeof composeSchema>
 
+/**
+ * "Nhà Nội — everyone" / "Nhà Nội › Chi ông Ba · 27 people". The family is
+ * named only when there is more than one to tell apart.
+ */
+function audienceLabel(option: AudienceOption, multiHouse: boolean): string {
+  if (option.branchId === null) {
+    return multiHouse
+      ? t('{family} — everyone', { family: option.houseLabel })
+      : t('Everyone in the family')
+  }
+  const chi = multiHouse
+    ? `${option.houseLabel} › ${option.branchName ?? ''}`
+    : (option.branchName ?? '')
+  return option.count === null ? chi : `${chi} · ${t('{n} people', { n: option.count })}`
+}
+
 export function ComposeDialog({
   open,
   onOpenChange,
   about,
   targetHouseId,
+  targetBranchId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -61,24 +95,54 @@ export function ComposeDialog({
   about?: TaggablePerson
   /** Lock the memory to one family (the family page). */
   targetHouseId?: string
+  /** Lock the memory to one chi of that family (the chi's page). */
+  targetBranchId?: string
 }) {
   const createPost = useHousePost()
   const { houses, activeId } = useHouses()
   const [tagged, setTagged] = useState<TaggablePerson[]>([])
-  const [targetId, setTargetId] = useState<string | null>(null)
+  const [picked, setPicked] = useState<AudienceRef | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // A pre-tagged person belongs to the ACTIVE house's tree — lock to it.
-  const lockedId = targetHouseId ?? (about ? (activeId ?? undefined) : undefined)
-  const effectiveTarget = lockedId ?? targetId ?? activeId ?? undefined
-  const showFamilyPicker = !lockedId && houses.length > 1
-  const targetLabel = useMemo(
-    () => houses.find((h) => h.id === effectiveTarget)?.label ?? null,
-    [houses, effectiveTarget]
+  const lockedHouseId = targetHouseId ?? (about ? (activeId ?? undefined) : undefined)
+  const { options: audiences } = useMyAudiences()
+  // On offer: every family and chi you can write to — or, when the page
+  // already stands in one family, that family and its chi only.
+  const offered = useMemo(
+    () => (lockedHouseId ? audiences.filter((o) => o.houseId === lockedHouseId) : audiences),
+    [audiences, lockedHouseId]
   )
+  const audience = useMemo<AudienceRef | null>(
+    () =>
+      picked ??
+      defaultAudience(offered, {
+        targetHouseId: lockedHouseId,
+        targetBranchId: targetHouseId ? targetBranchId : undefined,
+        activeId,
+        lastUsed: readLastAudience(),
+      }) ??
+      (activeId ? { houseId: activeId, branchId: null } : null),
+    [picked, offered, lockedHouseId, targetHouseId, targetBranchId, activeId]
+  )
+  const effectiveTarget = audience?.houseId ?? activeId ?? undefined
+  const showAudiencePicker = !targetBranchId && offered.length > 1
+  // The chi's seats — to say so when a tagged person stands outside them.
+  const { data: chiDetail } = useBranch(audience?.houseId, audience?.branchId)
+  const targetLabel = useMemo(() => {
+    const house = houses.find((h) => h.id === effectiveTarget)
+    if (!house) return null
+    const chi = audience?.branchId
+      ? (offered.find((o) => o.branchId === audience.branchId)?.branchName ??
+        chiDetail?.name ??
+        null)
+      : null
+    return chi ? `${house.label} › ${chi}` : house.label
+  }, [houses, offered, effectiveTarget, audience?.branchId, chiDetail?.name])
+  const outside = audience?.branchId ? taggedOutside(tagged, chiDetail?.people) : []
   const { people: taggablePeople } = useHouseTaggablePeople(effectiveTarget)
 
   const form = useForm<ComposeValues>({
@@ -99,16 +163,18 @@ export function ComposeDialog({
     if (open) {
       form.reset({ title: '', body: '' })
       setTagged(about ? [about] : [])
-      setTargetId(null)
+      setPicked(null)
       clearPhoto()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, about?.handle])
 
-  // Person handles live inside one tree — switching family drops the tags.
-  const onPickFamily = (id: string) => {
-    setTargetId(id)
-    setTagged([])
+  // Person handles live inside one tree — switching family drops the tags;
+  // moving between a family and one of its chi keeps them.
+  const onPickAudience = (key: string) => {
+    const next = parseAudienceKey(key)
+    if (next.houseId !== audience?.houseId) setTagged([])
+    setPicked(next)
   }
 
   const onPickPhoto = (file: File | undefined) => {
@@ -153,8 +219,18 @@ export function ComposeDialog({
       photoSrc,
       photoTone: photoSrc ? 'warm' : undefined,
       personHandles: tagged.map((p) => p.handle),
+      branchId: audience?.branchId ?? undefined,
     }
-    createPost.mutate({ houseId: house.id, input }, { onSuccess: () => onOpenChange(false) })
+    createPost.mutate(
+      { houseId: house.id, input },
+      {
+        onSuccess: () => {
+          // Only a choice is worth remembering — a locked page taught nothing.
+          if (showAudiencePicker && audience) writeLastAudience(audience)
+          onOpenChange(false)
+        },
+      }
+    )
   }
 
   return (
@@ -188,7 +264,7 @@ export function ComposeDialog({
           onSubmit={form.handleSubmit(onSubmit)}
           style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
         >
-          {showFamilyPicker ? (
+          {showAudiencePicker ? (
             <label
               style={{
                 fontFamily: 'var(--vf-font-mono)',
@@ -198,10 +274,10 @@ export function ComposeDialog({
                 color: 'var(--bronze-500)',
               }}
             >
-              {t('Keep this in')}
+              {t('Post to')}
               <select
-                value={effectiveTarget ?? ''}
-                onChange={(e) => onPickFamily(e.target.value)}
+                value={audience ? audienceKey(audience) : ''}
+                onChange={(e) => onPickAudience(e.target.value)}
                 style={{
                   display: 'block',
                   width: '100%',
@@ -217,14 +293,14 @@ export function ComposeDialog({
                   color: 'var(--vf-fg-1)',
                 }}
               >
-                {houses.map((house) => (
-                  <option key={house.id} value={house.id}>
-                    {house.label}
+                {offered.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {audienceLabel(option, houses.length > 1)}
                   </option>
                 ))}
               </select>
             </label>
-          ) : targetLabel && houses.length > 1 ? (
+          ) : targetLabel && (targetBranchId || houses.length > 1) ? (
             <div
               style={{
                 fontFamily: 'var(--vf-font-mono)',
@@ -251,6 +327,21 @@ export function ComposeDialog({
           ) : null}
 
           <PersonTagPicker selected={tagged} onChange={setTagged} people={taggablePeople} />
+          {outside.length > 0 ? (
+            <div
+              style={{
+                fontFamily: 'var(--vf-font-display)',
+                fontStyle: 'italic',
+                fontSize: 12.5,
+                color: 'var(--lacquer-600)',
+              }}
+            >
+              {t("{names} won't see this — not in {chi}.", {
+                names: outside.map((p) => p.name).join(', '),
+                chi: chiDetail?.name ?? '',
+              })}
+            </div>
+          ) : null}
           {tagged.length === 0 ? (
             <div
               style={{

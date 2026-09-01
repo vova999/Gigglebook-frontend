@@ -45,8 +45,12 @@ export interface MembershipInfo {
 
 export interface MemberInfo {
   membershipId: string
+  /** Their Gramps username in this house — what a keeper's chi override is keyed by. */
+  username: string
   displayName: string
   avatarUrl?: string | null
+  /** The person record they claimed in this tree, if any. */
+  personHandle?: string | null
   role: number
   joinedAt: string
   isMe: boolean

@@ -45,6 +45,10 @@ function useInvalidateIdentity() {
   return () => {
     queryClient.invalidateQueries({ queryKey: ['social', 'roster'] })
     queryClient.invalidateQueries({ queryKey: ['social', 'me'] })
+    // A claim is a seat: which chi you are in, and so which memories you
+    // see, can change with it.
+    queryClient.invalidateQueries({ queryKey: ['branches'] })
+    queryClient.invalidateQueries({ queryKey: ['merged-feed'] })
   }
 }
 

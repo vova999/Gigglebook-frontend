@@ -24,6 +24,7 @@ import { tree } from './tree'
 import { forms } from './forms'
 import { settings } from './settings'
 import { errors } from './errors'
+import { chi } from './chi'
 
 export const vi: Record<string, string> = {
   ...common,
@@ -36,6 +37,7 @@ export const vi: Record<string, string> = {
   ...forms,
   ...settings,
   ...errors,
+  ...chi,
 }
 
 /**

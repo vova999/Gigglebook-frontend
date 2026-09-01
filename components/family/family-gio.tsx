@@ -8,6 +8,9 @@
  *
  * The failure rule holds at this scale too: if this house can't be reached,
  * the card says so — it never quietly shows nothing.
+ *
+ * A chi's room narrows it further with `seats`: only the people the chi
+ * seats — its ancestor and their line — so a branch remembers its own.
  */
 
 import Link from 'next/link'
@@ -16,12 +19,24 @@ import { useCrossHouseNav, useHouses } from '@/hooks/use-houses'
 import { calendarTag, monthTag, ordinal } from '@/lib/home/gio'
 import { t } from '@/lib/i18n'
 
-export function FamilyGio({ houseId }: { houseId: string }) {
+export function FamilyGio({
+  houseId,
+  seats,
+  label,
+}: {
+  houseId: string
+  /** Only these people (a chi's seats); everyone in the house when omitted. */
+  seats?: readonly string[]
+  label?: string
+}) {
   const { entries, unreachable, isLoading } = useMergedGio(120)
   const { activeId } = useHouses()
   const goToHouse = useCrossHouseNav()
 
-  const mine = entries.filter((entry) => entry.houseId === houseId).slice(0, 3)
+  const seated = seats ? new Set(seats) : null
+  const mine = entries
+    .filter((entry) => entry.houseId === houseId && (!seated || seated.has(entry.personHandle)))
+    .slice(0, 3)
   const cannotReach = unreachable.some((house) => house.houseId === houseId)
   const crossHouse = houseId !== activeId
 
@@ -52,7 +67,7 @@ export function FamilyGio({ houseId }: { houseId: string }) {
             textTransform: 'uppercase',
           }}
         >
-          {t('Giỗ · ahead')}
+          {label ?? t('Giỗ · ahead')}
         </span>
         <Link href="/lich-gio" style={{ fontSize: 11, color: 'var(--vf-fg-3)' }}>
           {t('full →')}
@@ -159,7 +174,9 @@ export function FamilyGio({ houseId }: { houseId: string }) {
         >
           {isLoading
             ? t('Reading the record…')
-            : t('No remembrance in this family for the next four months. A giỗ appears here once a death date is in the record.')}
+            : seated
+              ? t('No remembrance in this chi for the next four months.')
+              : t('No remembrance in this family for the next four months. A giỗ appears here once a death date is in the record.')}
         </div>
       ) : null}
 

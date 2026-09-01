@@ -29,6 +29,7 @@ import { givenName } from '@/lib/home/greeting'
 import { newestPostAt } from '@/lib/home/family-activity'
 import { setActiveHouse } from '@/lib/auth/sessions'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
+import { ChiCard } from '@/components/family/chi-card'
 import { FamilyGio } from '@/components/family/family-gio'
 import { FamilyHeader } from '@/components/family/family-header'
 import { IdentityHub } from '@/components/family/identity-hub'
@@ -174,6 +175,7 @@ export default function FamilyPage() {
         </main>
 
         <aside className="vf-home-rail">
+          <ChiCard house={house} isActiveHouse={isActive} />
           <MembersCard isActiveHouse={isActive} houseId={house.id} />
           {isActive && canManage ? <KeeperTools /> : null}
           <div className="vf-rail-zone-label">{t('· Remembrance')}</div>

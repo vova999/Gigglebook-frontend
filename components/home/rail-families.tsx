@@ -24,6 +24,7 @@
 import Link from 'next/link'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useHouses, useHouseUnread } from '@/hooks/use-houses'
+import { useHouseBranches } from '@/hooks/use-branches'
 import { useHouseFeed } from '@/hooks/use-merged-feed'
 import { familyActivityLabel, newestPostAt } from '@/lib/home/family-activity'
 import type { HouseSession } from '@/lib/auth/sessions'
@@ -58,6 +59,37 @@ const META_STYLE = {
   lineHeight: 1.5,
 } as const
 
+/** The chi of this family you belong to — its rooms, one glance below the door. */
+function ChiRows({ house }: { house: HouseSession }) {
+  const chi = (useHouseBranches(house.id).data ?? []).filter((b) => b.isMember)
+  if (chi.length === 0) return null
+  return (
+    <div style={{ paddingLeft: 44, paddingBottom: 6 }}>
+      {chi.map((b) => (
+        <Link
+          key={b.id}
+          href={`/family/${house.id}/chi/${b.id}`}
+          style={{
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: 8,
+            padding: '5px 0',
+          }}
+        >
+          <span style={{ color: 'var(--vf-fg-4)', fontSize: 12 }}>›</span>
+          <span style={{ ...NAME_STYLE, fontSize: 13 }}>{b.name}</span>
+          <span
+            style={{ ...META_STYLE, marginTop: 0, marginLeft: 'auto', color: 'var(--vf-fg-4)' }}
+          >
+            {t('{n} people', { n: b.peopleCount })}
+          </span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
 function FamilyRow({ house, first }: { house: HouseSession; first: boolean }) {
   // Both hooks share their query keys with the bell and the merged feed, so
   // a row costs no request of its own.
@@ -71,50 +103,53 @@ function FamilyRow({ house, first }: { house: HouseSession; first: boolean }) {
   const loud = feed.isError || unread > 0
 
   return (
-    <Link
-      href={`/family/${house.id}`}
-      aria-label={t("Open {name}'s page", { name: house.label })}
-      style={{ textDecoration: 'none', display: 'block' }}
-    >
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '32px minmax(0, 1fr) auto',
-          gap: 12,
-          alignItems: 'center',
-          padding: '11px 0',
-          borderTop: first ? 'none' : '1px dotted var(--vf-border)',
-        }}
+    <>
+      <Link
+        href={`/family/${house.id}`}
+        aria-label={t("Open {name}'s page", { name: house.label })}
+        style={{ textDecoration: 'none', display: 'block' }}
       >
-        {/* The family's face: its initial on a colour that stays the same
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '32px minmax(0, 1fr) auto',
+            gap: 12,
+            alignItems: 'center',
+            padding: '11px 0',
+            borderTop: first ? 'none' : '1px dotted var(--vf-border)',
+          }}
+        >
+          {/* The family's face: its initial on a colour that stays the same
             wherever the name appears — the same mark a member without a
             photo wears, so the list reads as people, not a file tree. */}
-        <GradientAvatar size={32} name={house.label} />
-        <div style={{ minWidth: 0 }}>
-          <div style={NAME_STYLE}>{house.label}</div>
-          <div style={{ ...META_STYLE, color: loud ? 'var(--lacquer-600)' : 'var(--vf-fg-3)' }}>
-            {activity}
+          <GradientAvatar size={32} name={house.label} />
+          <div style={{ minWidth: 0 }}>
+            <div style={NAME_STYLE}>{house.label}</div>
+            <div style={{ ...META_STYLE, color: loud ? 'var(--lacquer-600)' : 'var(--vf-fg-3)' }}>
+              {activity}
+            </div>
           </div>
+          {unread > 0 ? (
+            <span
+              style={{
+                fontFamily: 'var(--vf-font-mono)',
+                fontSize: 10,
+                lineHeight: 1,
+                padding: '3px 6px',
+                borderRadius: 999,
+                background: 'var(--lacquer-500)',
+                color: '#fff',
+              }}
+            >
+              {unread}
+            </span>
+          ) : (
+            <ChevronRight className="h-4 w-4" style={{ color: 'var(--vf-fg-4)' }} />
+          )}
         </div>
-        {unread > 0 ? (
-          <span
-            style={{
-              fontFamily: 'var(--vf-font-mono)',
-              fontSize: 10,
-              lineHeight: 1,
-              padding: '3px 6px',
-              borderRadius: 999,
-              background: 'var(--lacquer-500)',
-              color: '#fff',
-            }}
-          >
-            {unread}
-          </span>
-        ) : (
-          <ChevronRight className="h-4 w-4" style={{ color: 'var(--vf-fg-4)' }} />
-        )}
-      </div>
-    </Link>
+      </Link>
+      <ChiRows house={house} />
+    </>
   )
 }
 

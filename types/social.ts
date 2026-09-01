@@ -73,6 +73,12 @@ export interface RecipeMeta {
   savedToLabel: string
 }
 
+/** The audience line on a post: the chi it was written for. */
+export interface BranchRef {
+  id: string
+  name: string
+}
+
 export interface Post {
   id: string
   kind: PostKind
@@ -97,6 +103,8 @@ export interface Post {
   recipeMeta?: RecipeMeta
   /** Gramps person handles this post is about. */
   personHandles?: string[]
+  /** Who may read it: a chi of the house, or null/absent for everyone in it. */
+  branch?: BranchRef | null
   whenLabel: string
   createdAt: string
 }
@@ -112,6 +120,8 @@ export interface PostCreateInput {
   /** URL returned by uploadPhoto — attaches the uploaded image. */
   photoSrc?: string
   personHandles?: string[]
+  /** Write it for one chi only; omit for the whole house. */
+  branchId?: string | null
 }
 
 export interface UploadedPhoto {
@@ -200,4 +210,38 @@ export interface SocialApi {
   setGioIncense(personHandle: string, year: number, lit: boolean): Promise<GioIncense>
   getNavCounts(): Promise<NavCounts>
   getNotificationsSummary(): Promise<NotificationsSummary>
+}
+
+// ── chi: branch audiences inside a house ────────────────────────────────────
+
+export type BranchOverrideMode = 'add' | 'remove'
+
+/** A chi as the whole house sees it — by name, with whether YOU are in it or run it. */
+export interface Branch {
+  id: string
+  name: string
+  /** The ancestor it is anchored to — a person handle in this house's tree. */
+  anchorPersonHandle: string
+  coverUrl: string | null
+  /** Gramps username of the founder, the chi's own keeper. */
+  createdBy: string
+  /** Seats: people the tree places under the anchor (spouses included). */
+  peopleCount: number
+  postCount: number
+  isMember: boolean
+  isAdmin: boolean
+  peopleSyncedAt: string
+  createdAt: string
+}
+
+export interface BranchOverride {
+  username: string
+  mode: BranchOverrideMode
+  createdAt: string
+}
+
+/** The inside of a chi: its seats and the keeper's corrections. */
+export interface BranchDetail extends Branch {
+  people: string[]
+  overrides: BranchOverride[]
 }

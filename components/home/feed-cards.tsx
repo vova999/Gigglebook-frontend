@@ -44,6 +44,7 @@ export function ComposeBar({
   about,
   prompt,
   targetHouseId,
+  targetBranchId,
 }: {
   /** Omitted when we have no human name for the person yet. */
   givenName?: string
@@ -51,6 +52,8 @@ export function ComposeBar({
   prompt?: string
   /** Lock composing to one family (the family page). Default: pick, or active. */
   targetHouseId?: string
+  /** Lock composing to one chi (its page). */
+  targetBranchId?: string
 }) {
   const [open, setOpen] = useState(false)
   // Your own face on the composer — same ['social','me'] query the app bar
@@ -101,7 +104,8 @@ export function ComposeBar({
           {t('Share a memory')}
         </span>
       </div>
-      <ComposeDialog open={open} onOpenChange={setOpen} about={about} targetHouseId={targetHouseId} />
+      <ComposeDialog open={open} onOpenChange={setOpen} about={about} targetHouseId={targetHouseId}
+        targetBranchId={targetBranchId} />
     </>
   )
 }
@@ -262,14 +266,27 @@ function AuthorName({ post }: { post: FeedPost }) {
 export function MemoryCard({
   post,
   showHouseTag = true,
+  showBranchTag = true,
 }: {
   post: FeedPost
   /** The family page hides the tag — every post there is from that family. */
   showHouseTag?: boolean
+  /** A chi's own page hides its name the same way. */
+  showBranchTag?: boolean
 }) {
   const toggleReaction = useToggleReaction()
   const toggleHouseReaction = useHouseReaction()
   const anchors = post.personHandles ?? []
+  // "· Nhà Nội › Chi ông Ba" — where this memory lives, as a doorway there.
+  // A memory for a chi opens the chi's room; one for the whole house, the
+  // family page.
+  const houseTag = showHouseTag && post.houseId && post.houseLabel ? post.houseLabel : null
+  const chiTag = showBranchTag && post.branch ? post.branch.name : null
+  const tagHref = !post.houseId
+    ? null
+    : chiTag && post.branch
+      ? `/family/${post.houseId}/chi/${post.branch.id}`
+      : `/family/${post.houseId}`
   const photoForward = Boolean(post.photo) && (post.body?.length ?? 0) < 120
 
   // One fork for the whole card: post reactions and reply reactions both go
@@ -310,9 +327,9 @@ export function MemoryCard({
           </div>
         </div>
         <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
-          {showHouseTag && post.houseId && post.houseLabel ? (
+          {tagHref && (houseTag || chiTag) ? (
             <Link
-              href={`/family/${post.houseId}`}
+              href={tagHref}
               style={{
                 display: 'block',
                 fontFamily: 'var(--vf-font-mono)',
@@ -323,7 +340,7 @@ export function MemoryCard({
                 textDecoration: 'none',
               }}
             >
-              · {post.houseLabel}
+              · {[houseTag, chiTag].filter(Boolean).join(' › ')}
             </Link>
           ) : null}
           <AnchorLine handles={anchors} topic={post.topic} houseId={post.houseId} />

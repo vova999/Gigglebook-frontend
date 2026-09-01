@@ -64,6 +64,7 @@ export async function houseSocialFetch<T>(
     )
   }
   touchHouse(house.id)
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -77,19 +78,33 @@ function tag(posts: Post[], house: HouseSession): HousePost[] {
  * be reached — callers surface that loudly (a shorter feed must never look
  * complete).
  */
+export interface HouseFeedQuery {
+  filter?: FeedFilter
+  /** One person's wall. */
+  person?: string
+  /** One chi's memories only — a seat in it is required, or the house answers 403. */
+  branch?: string
+}
+
 export async function fetchHouseFeed(
   house: HouseSession,
-  filter: FeedFilter = 'all',
+  filterOrQuery: FeedFilter | HouseFeedQuery = 'all',
   person?: string
 ): Promise<HousePost[]> {
+  const wanted: HouseFeedQuery =
+    typeof filterOrQuery === 'string' ? { filter: filterOrQuery, person } : filterOrQuery
+  const filter = wanted.filter ?? 'all'
   if (!BASE_URL) {
-    // Design mode: the mock knows only "the" family — the active house.
-    return isActive(house) ? tag(await getSocialApi().getFeed({ filter, person }), house) : []
+    // Design mode: the mock knows only "the" family — the active house — and no chi.
+    return isActive(house)
+      ? tag(await getSocialApi().getFeed({ filter, person: wanted.person }), house)
+      : []
   }
   const query = new URLSearchParams()
   if (filter === 'replies') query.set('mineReplied', 'true')
   else if (filter !== 'all') query.set('kind', filter)
-  if (person) query.set('person', person)
+  if (wanted.person) query.set('person', wanted.person)
+  if (wanted.branch) query.set('branch', wanted.branch)
   const qs = query.toString()
   const page = await houseSocialFetch<{ items: Post[] }>(
     house,
