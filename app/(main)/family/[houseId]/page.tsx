@@ -2,50 +2,59 @@
 
 /**
  * A family's own page — the single-family view of the merged home stream
- * (the "group page" to Home's "news feed"). Only this family's memories,
- * a composer locked to this family, and a doorway to make it the active
- * context for the rest of the app (tree, people, search).
+ * (the "group page" to Home's "news feed"), in Home's own two-column shape.
  *
- * Visiting is cheap: the feed is fetched with THIS house's own token, so
- * peeking at Nhà Ngoại never disturbs the active context.
+ * The main column is the family presented: its header (name, faces, the
+ * doorways into its tree), then what asks something of you (your unclaimed
+ * place, a keeper's queue), then the composer and this family's memories.
+ * The rail is who is here and what approaches: the member roster, the
+ * keeper's folded tools, this family's giỗ.
+ *
+ * Visiting is cheap: feed, roster and remembrance are all fetched with THIS
+ * house's own token, so peeking at Nhà Ngoại never disturbs the active
+ * context. The header's doorway chips are the honest switch — they make
+ * this family the active one AND go.
  */
 
 import '@/app/vietfam.css'
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { toast } from 'sonner'
-import { Pencil } from 'lucide-react'
-import { useHouseFeed } from '@/hooks/use-merged-feed'
-import { useHouses } from '@/hooks/use-houses'
+import { useHouseFeed, useHouseTaggablePeople } from '@/hooks/use-merged-feed'
+import { useHouses, useCrossHouseNav } from '@/hooks/use-houses'
+import { useHouseMembers } from '@/hooks/use-house-members'
 import { useMyName } from '@/hooks/use-user'
+import { usePermission } from '@/contexts/auth-context'
 import { givenName } from '@/lib/home/greeting'
-import { renameHouse, setActiveHouse } from '@/lib/auth/sessions'
-import { SectionMark } from '@/components/home/primitives'
+import { newestPostAt } from '@/lib/home/family-activity'
+import { setActiveHouse } from '@/lib/auth/sessions'
 import { ComposeBar, MemoryCard } from '@/components/home/feed-cards'
+import { FamilyGio } from '@/components/family/family-gio'
+import { FamilyHeader } from '@/components/family/family-header'
 import { IdentityHub } from '@/components/family/identity-hub'
+import { KeeperTools } from '@/components/family/keeper-tools'
 import { MembersCard } from '@/components/family/members-card'
 import { InviteDialog } from '@/components/layout/invite-dialog'
-import { Input } from '@/components/ui/input'
 import { t } from '@/lib/i18n'
+
+const QUIET_LINE = {
+  fontFamily: 'var(--vf-font-display)',
+  fontStyle: 'italic',
+  fontSize: 14,
+  color: 'var(--vf-fg-3)',
+} as const
 
 export default function FamilyPage() {
   const params = useParams<{ houseId: string }>()
   const houseId = params?.houseId ?? ''
   const { activeId } = useHouses()
+  const goToHouse = useCrossHouseNav()
   const { house, posts, isLoading, isError } = useHouseFeed(houseId)
+  const members = useHouseMembers(houseId)
+  const { people, isLoading: peopleLoading } = useHouseTaggablePeople(houseId)
+  const canManage = usePermission('canManageUsers')
   const myName = useMyName()
-  const [editingName, setEditingName] = useState<string | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
-
-  const saveName = () => {
-    const name = editingName?.trim()
-    if (house && name && name !== house.label) {
-      renameHouse(house.id, name)
-      toast.success(t('Family renamed'))
-    }
-    setEditingName(null)
-  }
 
   if (!house) {
     return (
@@ -77,169 +86,102 @@ export default function FamilyPage() {
   }
 
   const isActive = house.id === activeId
+  const feedReady = !isLoading && !isError
+
+  const openInvite = () => {
+    // Invites mint with the active house's token — step in silently first.
+    if (!isActive) setActiveHouse(house.id)
+    setInviteOpen(true)
+  }
 
   return (
-    <div className="vietfam" style={{ borderRadius: 16, padding: '40px 24px 56px' }}>
-      <div style={{ maxWidth: 680, margin: '0 auto' }}>
-        <div style={{ marginBottom: 8 }}>
-          <SectionMark>{t('Family space')}</SectionMark>
-        </div>
+    <div className="vietfam" style={{ borderRadius: 16 }}>
+      <div className="vf-home">
+        <main style={{ display: 'flex', flexDirection: 'column', gap: 26, minWidth: 0 }}>
+          <FamilyHeader
+            house={house}
+            isActive={isActive}
+            members={members.data}
+            peopleCount={peopleLoading ? null : people.length}
+            lastPostAt={newestPostAt(posts)}
+            feedReady={feedReady}
+            onInvite={openInvite}
+          />
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
-            marginBottom: 6,
-          }}
-        >
-          {editingName !== null ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}>
-              <Input
-                autoFocus
-                value={editingName}
-                onChange={(e) => setEditingName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveName()
-                  if (e.key === 'Escape') setEditingName(null)
-                }}
-                style={{ fontSize: 18 }}
-              />
-              <button
-                type="button"
-                className="vf-btn vf-btn-primary"
-                style={{ fontSize: 12 }}
-                onClick={saveName}
-              >
-                {t('Save')}
-              </button>
-            </div>
-          ) : (
-            <h1
-              className="vf-display"
-              style={{ fontSize: 40, margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}
-            >
-              {house.label}
-              <button
-                type="button"
-                aria-label={t('Rename this family')}
-                title={t('Rename — how it appears on this device')}
-                onClick={() => setEditingName(house.label)}
+          <div>
+            {/* Step 2 of the journey — rendered only while it asks something. */}
+            <IdentityHub isActiveHouse={isActive} houseId={house.id} />
+
+            <ComposeBar
+              givenName={myName ? givenName(myName) : undefined}
+              targetHouseId={house.id}
+              prompt={t('Share a memory with {family}…', { family: house.label })}
+            />
+
+            {isLoading ? (
+              <div style={QUIET_LINE}>{t("Gathering this family's memories…")}</div>
+            ) : isError ? (
+              <div style={QUIET_LINE}>
+                {t('{family} could not be reached. Its memories will return when it can.', {
+                  family: house.label,
+                })}
+              </div>
+            ) : posts.length === 0 ? (
+              // The landing spot right after founding or joining — an
+              // invitation to begin, not a shrug.
+              <div
                 style={{
-                  border: 'none',
-                  background: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--vf-fg-4)',
-                  padding: 2,
+                  background: '#fff',
+                  border: '1px solid var(--vf-border)',
+                  borderRadius: 12,
+                  boxShadow: 'var(--vf-shadow-xs)',
+                  padding: '22px 20px',
                 }}
               >
-                <Pencil className="h-4 w-4" />
-              </button>
-            </h1>
-          )}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingBottom: 6 }}>
-            {/* Inviting is a per-family act — it lives here, where the
-                family is named on the page, not in the global bar. */}
-            <button
-              type="button"
-              className="vf-btn vf-btn-secondary"
-              style={{ fontSize: 12 }}
-              onClick={() => {
-                if (!isActive) setActiveHouse(house.id)
-                setInviteOpen(true)
-              }}
-            >
-              {t('Invite to {family}', { family: house.label })}
-            </button>
-            {isActive ? (
-              <span
-                style={{
-                  fontFamily: 'var(--vf-font-mono)',
-                  fontSize: 10,
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
-                  color: 'var(--jade-700)',
-                }}
-              >
-                {t("· you're browsing this one")}
-              </span>
+                <p className="vf-lede" style={{ fontSize: 17, margin: 0 }}>
+                  {t("Nothing here yet — this is where {family}'s memories will gather.", {
+                    family: house.label,
+                  })}
+                </p>
+                <p style={{ fontSize: 13, color: 'var(--vf-fg-3)', margin: '8px 0 16px' }}>
+                  {t('A memory can be small: a photo, a dish, the way someone said your name.')}
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="vf-btn vf-btn-primary"
+                    style={{ fontSize: 13 }}
+                    onClick={openInvite}
+                  >
+                    {t('Invite someone')}
+                  </button>
+                  <button
+                    type="button"
+                    className="vf-btn vf-btn-secondary"
+                    style={{ fontSize: 13 }}
+                    onClick={() => goToHouse(house.id, '/people/new')}
+                  >
+                    {t('Add people to the tree')}
+                  </button>
+                </div>
+              </div>
             ) : (
-              <button
-                type="button"
-                className="vf-btn vf-btn-ghost"
-                style={{ fontSize: 12 }}
-                onClick={() => {
-                  setActiveHouse(house.id)
-                  toast.success(t('Now browsing {family}', { family: house.label }))
-                }}
-              >
-                {t("Browse this family's tree")}
-              </button>
+              posts.map((post) => (
+                <MemoryCard key={post.id} post={post} showHouseTag={false} />
+              ))
             )}
           </div>
-        </div>
+        </main>
 
-        <div style={{ marginBottom: 20 }} />
-
-        <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
-
-        {/* Step 2 of the journey: who are you here? */}
-        <IdentityHub isActiveHouse={isActive} />
-
-        {/* Who else is here — and the keeper's correction levers. */}
-        <MembersCard isActiveHouse={isActive} houseId={house.id} />
-
-        <ComposeBar
-          givenName={myName ? givenName(myName) : undefined}
-          targetHouseId={house.id}
-          prompt={t('Share a memory with {family}…', { family: house.label })}
-        />
-
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {isLoading ? (
-            <div
-              style={{
-                fontFamily: 'var(--vf-font-display)',
-                fontStyle: 'italic',
-                fontSize: 14,
-                color: 'var(--vf-fg-3)',
-              }}
-            >
-              {t("Gathering this family's memories…")}
-            </div>
-          ) : isError ? (
-            <div
-              style={{
-                fontFamily: 'var(--vf-font-display)',
-                fontStyle: 'italic',
-                fontSize: 14,
-                color: 'var(--vf-fg-3)',
-              }}
-            >
-              {t('{family} could not be reached. Its memories will return when it can.', {
-                family: house.label,
-              })}
-            </div>
-          ) : posts.length === 0 ? (
-            <div
-              style={{
-                fontFamily: 'var(--vf-font-display)',
-                fontStyle: 'italic',
-                fontSize: 14,
-                color: 'var(--vf-fg-3)',
-              }}
-            >
-              {t('Nothing here yet. Be the first to write something down.')}
-            </div>
-          ) : (
-            posts.map((post) => (
-              <MemoryCard key={post.id} post={post} showHouseTag={false} />
-            ))
-          )}
-        </div>
+        <aside className="vf-home-rail">
+          <MembersCard isActiveHouse={isActive} houseId={house.id} />
+          {isActive && canManage ? <KeeperTools /> : null}
+          <div className="vf-rail-zone-label">{t('· Remembrance')}</div>
+          <FamilyGio houseId={house.id} />
+        </aside>
       </div>
+
+      <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </div>
   )
 }

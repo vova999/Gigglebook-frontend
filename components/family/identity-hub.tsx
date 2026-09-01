@@ -3,16 +3,18 @@
 /**
  * "You in this family" — the identity section of a family page.
  *
- * The journey's step 2: recognized (targeted invite) → nothing to do here;
- * otherwise find yourself and claim; otherwise declare yourself to the
- * keeper ("I'm not in the tree yet"). Keepers additionally see the queue of
- * placement requests waiting for a person record.
+ * The journey's step 2, shown only while it is a call to action: find
+ * yourself and claim, or declare yourself to the keeper ("I'm not in the
+ * tree yet"). Once claimed, this section disappears — the members card's
+ * footer states who you are. Keepers additionally see the queue of
+ * placement requests waiting for a person record; the quieter keeper
+ * levers live in the rail (keeper-tools.tsx).
  */
 
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePermission } from '@/contexts/auth-context'
-import { useHandleNames, useTaggablePeople, type TaggablePerson } from '@/hooks/use-home-data'
+import { useTaggablePeople, type TaggablePerson } from '@/hooks/use-home-data'
 import {
   useClaimPerson,
   useMyClaim,
@@ -21,10 +23,9 @@ import {
   useResolvePlacement,
 } from '@/hooks/use-identity'
 import { isIdentityAvailable } from '@/lib/api/social/identity-claims'
-import { createRecoveryCode } from '@/lib/api/social/membership'
+import { useHouses } from '@/hooks/use-houses'
 import { PersonTagPicker } from '@/components/home/person-tag-picker'
 import { Input } from '@/components/ui/input'
-import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 
 const LABEL_STYLE = {
@@ -197,94 +198,16 @@ function KeeperQueue() {
   )
 }
 
-/** Keeper lever: mint a one-time password-reset link for a locked-out member. */
-function KeeperRecovery() {
-  const [email, setEmail] = useState('')
-  const [link, setLink] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const mint = async () => {
-    setBusy(true)
-    try {
-      const result = await createRecoveryCode(email.trim())
-      setLink(`${window.location.origin}/reset/${result.code}`)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('Could not create a reset link'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div style={CARD_STYLE}>
-      <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>{t('Help someone back in')}</div>
-      {link ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Input readOnly value={link} onFocus={(e) => e.target.select()} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 11.5, color: 'var(--vf-fg-4)' }}>
-              {t('One-time link, lives 24h — send it to them yourself.')}
-            </span>
-            <button
-              type="button"
-              className="vf-btn vf-btn-primary"
-              style={{ fontSize: 12 }}
-              onClick={async () => {
-                await navigator.clipboard.writeText(link)
-                toast.success(t('Reset link copied'))
-              }}
-            >
-              {t('Copy')}
-            </button>
-          </div>
-          <button
-            type="button"
-            style={{
-              alignSelf: 'flex-start',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: 0,
-              fontSize: 12,
-              color: 'var(--vf-fg-4)',
-              textDecoration: 'underline',
-              textUnderlineOffset: 3,
-            }}
-            onClick={() => {
-              setLink(null)
-              setEmail('')
-            }}
-          >
-            {t('help someone else')}
-          </button>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Input
-            type="email"
-            placeholder={t('Their account email')}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <button
-            type="button"
-            className="vf-btn vf-btn-secondary"
-            style={{ fontSize: 12, whiteSpace: 'nowrap' }}
-            disabled={busy || !email.includes('@')}
-            onClick={mint}
-          >
-            {busy ? '…' : t('Reset link')}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function IdentityHub({ isActiveHouse }: { isActiveHouse: boolean }) {
+export function IdentityHub({
+  isActiveHouse,
+  houseId,
+}: {
+  isActiveHouse: boolean
+  houseId: string
+}) {
   const available = isIdentityAvailable()
-  const { myPersonHandle } = useMyClaim()
-  const nameOf = useHandleNames()
+  const { switchHouse } = useHouses()
+  const { myPersonHandle, isLoading: claimLoading } = useMyClaim()
   const { people, isLoading: peopleLoading } = useTaggablePeople()
   const claim = useClaimPerson()
   const canManage = usePermission('canManageUsers')
@@ -297,49 +220,35 @@ export function IdentityHub({ isActiveHouse }: { isActiveHouse: boolean }) {
     return (
       <div style={{ ...CARD_STYLE, color: 'var(--vf-fg-3)', fontSize: 13 }}>
         <div style={{ ...LABEL_STYLE, marginBottom: 6 }}>{t('You in this family')}</div>
-        {t('Switch into this family to manage who you are in its tree.')}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span>{t('Switch into this family to manage who you are in its tree.')}</span>
+          <button
+            type="button"
+            className="vf-btn vf-btn-secondary"
+            style={{ fontSize: 12 }}
+            onClick={() => switchHouse(houseId)}
+          >
+            {t('Switch into this family')}
+          </button>
+        </div>
       </div>
     )
+  }
+
+  // Claimed — or not yet answered. This section only exists while it asks
+  // something of you; asking "who are you?" before the record has answered
+  // flashes the wrong question at every house switch.
+  if (myPersonHandle || claimLoading) {
+    return canManage ? <KeeperQueue /> : null
   }
 
   return (
     <>
       {canManage ? <KeeperQueue /> : null}
-      {canManage ? <KeeperRecovery /> : null}
       <div style={CARD_STYLE}>
         <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>{t('You in this family')}</div>
 
-        {myPersonHandle ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 14, color: 'var(--vf-fg-1)' }}>
-              {t('You are')}{' '}
-              <Link
-                href={`/people/${myPersonHandle}`}
-                style={{ color: 'var(--jade-700)', fontWeight: 500, textDecoration: 'none' }}
-              >
-                {nameOf(myPersonHandle)}
-              </Link>{' '}
-              {t('in this tree.')}
-            </span>
-            <button
-              type="button"
-              className="text-xs"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 12,
-                color: 'var(--vf-fg-4)',
-                textDecoration: 'underline',
-                textUnderlineOffset: 3,
-              }}
-              disabled={claim.isPending}
-              onClick={() => claim.mutate(null)}
-            >
-              {t('not you? release')}
-            </button>
-          </div>
-        ) : !peopleLoading && people.length === 0 && canManage ? (
+        {!peopleLoading && people.length === 0 && canManage ? (
           // The founder's first step: an empty tree has nobody to "find" —
           // every family starts with one person, and it's you.
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

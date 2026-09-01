@@ -84,8 +84,14 @@ export const settings: Record<string, string> = {
   'Rename — how it appears on this device': 'Đổi tên — cách hiện trên thiết bị này',
   'Family renamed': 'Đã đổi tên gia đình',
   'Invite to {family}': 'Mời vào {family}',
-  "Browse this family's tree": 'Xem gia phả của gia đình này',
-  'Now browsing {family}': 'Đang xem {family}',
+  'Add a cover photo': 'Thêm ảnh bìa',
+  'Change cover': 'Đổi ảnh bìa',
+  'Remove': 'Gỡ',
+  'Sure? Take it down': 'Chắc chứ? Gỡ xuống',
+  'Uploading…': 'Đang tải lên…',
+  'Cover photo updated': 'Đã thay ảnh bìa',
+  'Cover photo removed': 'Đã gỡ ảnh bìa',
+  'Could not change the cover photo': 'Không thay được ảnh bìa',
   "· you're browsing this one": '· bạn đang xem gia đình này',
   "Gathering this family's memories…": 'Đang gom kỷ niệm của gia đình này…',
   '{family} could not be reached. Its memories will return when it can.':
@@ -93,6 +99,19 @@ export const settings: Record<string, string> = {
   'Nothing here yet. Be the first to write something down.':
     'Chưa có gì ở đây. Hãy là người đầu tiên ghi lại một điều.',
   'Share a memory with {family}…': 'Chia sẻ một kỷ niệm với {family}…',
+  '1 member': '1 thành viên',
+  '{n} members': '{n} thành viên',
+  '{n} in the tree': '{n} người trong gia phả',
+  'Step into': 'Bước vào',
+  'Keeper tools': 'Công cụ người giữ gia phả',
+  "Nothing here yet — this is where {family}'s memories will gather.":
+    'Chưa có gì ở đây — nơi này sẽ là chỗ kỷ niệm của {family} tụ về.',
+  'A memory can be small: a photo, a dish, the way someone said your name.':
+    'Một kỷ niệm có thể rất nhỏ: một tấm ảnh, một món ăn, cách ai đó gọi tên bạn.',
+  'Invite someone': 'Mời một người',
+  'Add people to the tree': 'Thêm người vào gia phả',
+  'No remembrance in this family for the next four months. A giỗ appears here once a death date is in the record.':
+    'Bốn tháng tới gia đình này chưa có ngày giỗ nào. Ngày giỗ sẽ hiện ở đây khi ngày mất được ghi vào gia phả.',
 
   // ── the identity hub ──────────────────────────────────────────────────────
   'You in this family': 'Bạn trong gia đình này',
@@ -108,6 +127,7 @@ export const settings: Record<string, string> = {
   'Find yourself': 'Tìm chính bạn',
   'Find yourself in the tree — claiming links your account to your person record, so the family knows who you are.':
     'Tìm chính bạn trong gia phả — khi nhận, tài khoản của bạn được gắn với hồ sơ của bạn, để cả nhà biết bạn là ai.',
+  'Switch into this family': 'Chuyển sang gia đình này',
   'Switch into this family to manage who you are in its tree.':
     'Chuyển sang gia đình này để chỉnh việc bạn là ai trong gia phả của họ.',
   "I'm not in the tree yet →": 'Tôi chưa có trong gia phả →',

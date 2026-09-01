@@ -6,8 +6,9 @@
  *     (only a family owner can mint invites — proved by that token).
  */
 
-import { ensureFreshAccessToken } from '@/lib/auth/refresh'
+import { ensureFreshAccessToken, ensureFreshHouseToken } from '@/lib/auth/refresh'
 import { getIdentity, storeIdentity, type Identity } from '@/lib/auth/identity'
+import type { HouseSession } from '@/lib/auth/sessions'
 import { t } from '@/lib/i18n'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SOCIAL_API_URL ?? ''
@@ -167,6 +168,24 @@ export async function acceptInvite(
 export async function listMembers(): Promise<MemberInfo[]> {
   const grampsToken = await ensureFreshAccessToken()
   return request<MemberInfo[]>('/v1/members', {}, grampsToken)
+}
+
+/**
+ * Everyone in a SPECIFIC (possibly non-active) house, with that house's own
+ * token — a family's page shows its faces even when you're only visiting.
+ * Null on any failure: pre-membership houses (raw Gramps logins) have no
+ * member rows, and a visited house that can't answer is "unknown", not an
+ * error page.
+ */
+export async function listHouseMembers(house: HouseSession): Promise<MemberInfo[] | null> {
+  if (!BASE_URL) return null
+  try {
+    const token = await ensureFreshHouseToken(house)
+    if (!token) return null
+    return await request<MemberInfo[]>('/v1/members', {}, token)
+  } catch {
+    return null
+  }
 }
 
 /** Keeper-only: remove a member — their membership and family access go. */
