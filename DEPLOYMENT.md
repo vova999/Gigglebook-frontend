@@ -145,8 +145,35 @@ scripts/restore.sh backups/<t> --yes    # the real thing: replace live data
 What a snapshot contains: a `pg_dump` of the social Postgres; tars of the
 Gramps tree/user/media/index volumes (gramps is paused for the seconds the
 sqlite volumes are read, so archives can't be torn); social's uploaded photos;
-and `.env` — because losing `GRAMPS_JWT_SECRET` permanently orphans every
-shadow account, the secret is as much data as the trees are.
+`houses/<tree_id>.gramps`, one export per family (see below); and `.env` —
+because losing `GRAMPS_JWT_SECRET` permanently orphans every shadow account,
+the secret is as much data as the trees are.
+
+### Restoring one family
+
+`restore.sh` is all-or-nothing: it rewinds **every** family on the box to the
+snapshot. That is right for a dead disk and wrong for the far commoner case —
+one keeper mass-deletes people, or an import mangles their tree — where
+rewinding forty uninvolved families to fix one is a cure nobody would accept.
+So every snapshot also carries `houses/<tree_id>.gramps`, a complete export of
+each tree (`houses/index.tsv` maps the ids to family names).
+
+Restoring one house needs no downtime and touches nobody else:
+
+```bash
+curl -X POST "$API/api/importers/gramps/file/restore?dry_run=1" \
+     -H "Authorization: Bearer <a token for THAT house>" \
+     --data-binary @backups/<stamp>/houses/<tree_id>.gramps
+```
+
+Drop `dry_run=1` to do it for real. Upstream's restore endpoint resets the tree
+named by the token's own `tree` claim, so it *cannot* reach another family.
+Photos come back separately — extract `./<tree_id>/` out of `grampsweb_media.tgz`.
+
+Do **not** restore `grampsweb_users.tgz` or `grampsweb_index.tgz` for a single
+house: both are single files shared by every family on the box, so restoring
+either rolls back everyone's logins or everyone's search index. The tree export
+does not carry social's rows (posts, giỗ, chi) either — those stay whole-database.
 
 Retention is by count (`KEEP=30 scripts/backup.sh`, default 14). Backups land
 on the **same disk** — schedule the script (cron on a server) and sync
